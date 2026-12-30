@@ -1,6 +1,12 @@
 /* notes.js: what the Patch notes window on the main menu shows, newest update first.
    To add one, put a new block at the top: id (any new text; it lights the New tag), title, date, and short lines a player understands. */
 const NOTES=[
+{id:'2026-12-30-fixes',title:'Bug fixes',date:'December 30, 2026',items:[
+  'Zombies no longer get stuck behind see-through racks and rails.',
+  'School: zombies no longer get stuck at the empty pool, which has wider steps and handrails now.',
+  'A zombie that falls out of the map comes back at a window, so rounds can finish.',
+  'Level rewards now show up when you start a game from the menu.',
+  'Controller: B goes back in menus.']},
 {id:'2026-12-29-lobby',title:'Match lobby',date:'December 29, 2026',items:[
   'Online matches now wait in a lobby. The host starts once at least two players are in.']},
 {id:'2026-12-29-school',title:'New map: Mayhem High',date:'December 29, 2026',items:[

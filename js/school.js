@@ -201,18 +201,19 @@ railBox(X(90.42),Z(71),.15,10,U);railBox(X(93.78),Z(71),.15,10,U);railBox(X(92.1
 railBox(X(38.78),Z(11),.15,10,0,1.6);railBox(X(37),Z(5.95),3.6,.15,0,1.6);
 for(const x of[90.42,93.78]){const m=deco(X(x),U/2+1,Z(71),.09,.09,Math.hypot(10,U),M(0xc8553d),false,false);m.rotation.x=Math.atan2(U,10);boxes.push({x:X(x),z:Z(71),hx:.08,hz:5,y0:0,y1:U+1,see:true})}
 /* ---------- empty pool ---------- */
-{SLABS.push({x0:X(88),x1:X(92),z0:Z(5),z1:Z(18),y:-3,lv:2});RAMPS.push({x0:X(92),x1:X(110),z0:Z(5),z1:Z(18),axis:'x',lowAt:X(92),hi:X(110),y0:-3,y1:-1.2,lvA:2,lvB:2,under:1e9});SLABS.push({x0:X(110),x1:X(113),z0:Z(5),z1:Z(18),y:-1.2,lv:2});
+{SLABS.push({x0:X(88),x1:X(92),z0:Z(5),z1:Z(18),y:-3,lv:2});RAMPS.push({x0:X(92),x1:X(110),z0:Z(5),z1:Z(18),axis:'x',lowAt:X(92),hi:X(110),y0:-3,y1:-1.2,lvA:2,lvB:2,under:1e9});
  const fl=(x0,x1,ya,yb)=>{const L=Math.hypot(x1-x0,yb-ya),g=new THREE.PlaneGeometry(L,13),uv=g.attributes.uv;for(let i=0;i<4;i++)uv.setXY(i,uv.getX(i)*L/4,uv.getY(i)*13/4);const h=new THREE.Group(),m=new THREE.Mesh(g,FL.basin);m.rotation.x=-Math.PI/2;h.add(m);h.rotation.z=Math.atan2(yb-ya,x1-x0);h.position.set(X((x0+x1)/2),(ya+yb)/2,Z(11.5));scene.add(h);shootables.push(m)};
- fl(88,92,-3,-3);fl(92,110,-3,-1.2);fl(110,113,-1.2,-1.2);
- ramp(X(110),X(113),Z(8),Z(12),'x',X(110),-1.2,0,2,0);
+ fl(88,92,-3,-3);fl(92,110,-3,-1.2);
+ ramp(X(110),X(113),Z(5),Z(18),'x',X(110),-1.2,0,2,0);   // steps over the full width: no sides to get stuck under
+ for(const y of[4.9,18.1])railBox(X(100.5),Z(y),25,.15,0);railBox(X(87.9),Z(11.5),.15,13.2,0);   // rails round the pool except at the steps: a crowd passing by no longer slips in and walks in circles
  const wl=(x0,y0,x1,y1,lo=-3.4,hi=-.02)=>addBox(X((x0+x1)/2),Z((y0+y1)/2),x1-x0,hi-lo,y1-y0,FL.basin,lo);
- wl(87.7,4.7,113.3,5);wl(87.7,18,113.3,18.3);wl(113,5,113.3,8);wl(113,12,113.3,18);
+ wl(88,3.5,114.5,5);wl(88,18,114.5,19.5);wl(113,5,114.5,8);wl(113,12,114.5,18);wl(113,8,114.5,12);   // thick, so nobody who falls in is pushed out behind them
  for(const[x0,y0,x1,y1]of[[87.4,4.4,113.6,4.98],[87.4,18.02,113.6,18.6],[87.4,4.98,87.98,18.02],[113.02,4.98,113.6,18.02]])deco(X((x0+x1)/2),.015,Z((y0+y1)/2),x1-x0,.03,y1-y0,M(0xf0ead9),false,false);
  for(const y of[8.25,11.5,14.75])for(const[x0,x1,ya,yb]of[[88.5,92,-3,-3],[92,109,-3,-1.3]]){const L=Math.hypot(x1-x0,yb-ya),m=deco(X((x0+x1)/2),(ya+yb)/2+.012,Z(y),L,.012,.28,M(0x24436b),false,false);m.rotation.z=Math.atan2(yb-ya,x1-x0)}
  // the broken way down to the pump room
  ramp(X(83),X(88),Z(8.5),Z(13.5),'x',X(83),B,-3,2,2);for(const y of[8.42,13.58])for(let x=83;x<88;x++)addBox(X(x+.5),Z(y),1,(x-82)*.3+.7,.16,M(0x7a7a80),B);
  for(let i=0;i<9;i++){const s=.25+(i*37%10)/25,m=deco(X(86.6+(i*7%30)/10),-3+(i%3)*.05+s/2-.35*Math.max(0,1-(i*7%30)/14),Z(i%2?8.9+(i%4)*.12:13.1-(i%3)*.15),s*1.4,s,s,M(i%2?0x8fb9c6:0x9a9aa0),false);m.rotation.set(i,.4*i,.3*i)}
- label('DEEP 3 m','#1f4f6b','#ffffff',1.6,.4,X(88.02),-1.2,Z(6.6),Math.PI/2);label('SHALLOW 1.2 m','#1f4f6b','#ffffff',1.5,.36,X(112.98),-.45,Z(15),-Math.PI/2)}
+ label('DEEP 3 m','#1f4f6b','#ffffff',1.6,.4,X(88.02),-1.2,Z(6.6),Math.PI/2);label('SHALLOW 1.2 m','#1f4f6b','#ffffff',1.5,.36,X(105),-.6,Z(5.02),0)}
 /* ---------- furniture. Plan coordinates; anything that would block a doorway, a window, a machine or a stair is left out ---------- */
 const KEEP=[],SKIP=[];
 for(const d of DOOR){const h=d.w/2+.2,r=d.w>=5?1.2:2;KEEP.push(d.ax==='x'?[d.f,d.p-h,d.c-r,d.p+h,d.c+r]:[d.f,d.c-r,d.p-h,d.c+r,d.p+h])}

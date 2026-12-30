@@ -49,7 +49,7 @@ function beginPlay(){
   lock();setTimeout(tip,300);
   if(pendingDraft&&mode==='base'){pendingDraft=false;setTimeout(()=>{if(state==='play')openDraft()},400)}
 }
-function startGame(m){mode=m;resetGame();beginPlay()}
+function startGame(m){mode=m;state='play';resetGame();beginPlay()}   // [Z45] state first, so level rewards apply from the menu too
 /* ---------- [Z4] developer mode: start Zombies on any round (optionally a hound round) with chosen cash ---------- */
 function devJump(N,hound,money){
   for(const e of enemies)scene.remove(e.g);enemies.length=0;
@@ -147,6 +147,12 @@ function update(dt){
   if(keys.KeyE&&curInteract&&curInteract.bar)useInteract(); // hold E to keep rebuilding
   updateWorld(dt);
 }
+// [Z45] a zombie that drops out of the world goes back to a window (hounds to a corner), so the round can still end
+function rescueZombie(e){
+  const bar=e.hound?null:pickBarrier(),p=bar?barrierSpawn(bar):houndSpawnPoint();if(!p){e.y=0;e.vy=0;return}
+  e.x=p[0];e.z=p[1];e.y=p[2]||0;e.vy=0;e.kb=null;e.jmp=e.clb=e.clp=null;e.crawl=0;e.up=false;e.g.rotation.x=e.g.rotation.z=0;
+  if(bar){e.bar=bar;e.wph='approach'}
+}
 function updateWorld(dt){
   const sim=!NET||NET.host;
   // waves
@@ -214,6 +220,7 @@ function updateWorld(dt){
       if(od<1.7*e.s&&od>0.001&&Math.abs(o.y-e.y)<1){e.x+=ox/od*dt*3;e.z+=oz/od*dt*3}}
     if(e.zombie&&!e.bar&&!e.jmp&&!e.clb&&!e.up&&Math.abs(TP.y-e.y)<2.2){const pd=Math.hypot(TP.x-e.x,TP.z-e.z),mn=.8*e.s+.45;if(pd<mn&&pd>.001){e.x-=(TP.x-e.x)/pd*(mn-pd);e.z-=(TP.z-e.z)/pd*(mn-pd)}}
     if(!e.bar&&!e.jmp&&!e.clb){collide(e,e.up?.4*e.s:slimR(e,dt));if(e.up)upHold(e,dt);settle(e,dt)}
+    if(e.y<-20)rescueZombie(e);                                                  // [Z45] fell out of the map
     const amt=Math.min(1,mvl*spd*1.5);e.t+=e.zombie&&KINDS[e.kind]?KINDS[e.kind].cad*(e.bar&&e.wph==='climb'||e.clb||e.jmp?0:Math.hypot(e.x-qx,e.z-qz)):dt*(e.hound?13:e.runner?11:6)*amt;
     const w=Math.sin(e.t)*amt;e.legs[0].rotation.x=w*.7;e.legs[1].rotation.x=-w*.7;if(e.hound){houndAnim(e,amt)}else if(e.zombie){const sw=e.atkT>0?1-e.atkT/(e.tough?.5:.35):0,lift=sw<.6?sw/.6*.9:.9-(sw-.6)/.4*1.6;e.arms[0].rotation.x=-1.4-lift+Math.sin(e.t*.7)*.12;e.arms[1].rotation.x=-1.4-lift-Math.sin(e.t*.7)*.12}
     else e.arms[0].rotation.x=-w*.6;e.g.position.set(e.x,e.y+Math.abs(w)*.06*e.s,e.z);

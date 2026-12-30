@@ -397,7 +397,7 @@ function houndThink(e,dt,d,dx,dz){
     e.atkCd=Math.min(e.atkCd,.25);
     if(e.dashT>0){e.dashT-=dt;if(e.dashT<=0){e.dashWait=rr(.15,.3);if(Math.hypot(e.x-e.dashFrom[0],e.z-e.dashFrom[1])<e.dashLen*.45)e.stuck=3}return[e.dashDir[0],e.dashDir[1],Math.atan2(e.dashDir[0],e.dashDir[1]),HOUND_DASH/e.speed]}
     if(e.dashWait>0){e.dashWait-=dt;if(e.dashWait<=0)e.runT=Math.random()<.25?0:rr(e.runLo,e.runHi);return[0,0,face,0]}
-    const open=same&&!blockedLine(e.x,e.z,TP.x,TP.z,e.y,TP.y);
+    const open=same&&!walkBlocked(e.x,e.z,TP.x,TP.z,e.y,TP.y);
     // personal approach point: swing out to this hound's flank side, closing in as it gets near
     let ax=dx,az=dz;if(open&&d>4.5){const off=e.flank*Math.min(4.5,(d-3)*.55);ax=dx-dz/d*off;az=dz+dx/d*off}
     const al=Math.hypot(ax,az)||1;
@@ -413,12 +413,12 @@ function houndThink(e,dt,d,dx,dz){
     if(open&&d<14){
       if(d<3.6){bx=dx/d;bz=dz/d;dist=Math.max(.4,d-1.2)}                 // final straight dash into the bite
       else{const a=e.dashSide*rr(e.zigLo,e.zigHi),c=Math.cos(a),sn=Math.sin(a);bx=(ax*c-az*sn)/al;bz=(ax*sn+az*c)/al;dist=Math.min(rr(e.dashLo,e.dashHi),d-1.5)}
-      if(blockedLine(e.x,e.z,e.x+bx*dist,e.z+bz*dist,e.y,e.y)){bx=ax/al;bz=az/al}
+      if(walkBlocked(e.x,e.z,e.x+bx*dist,e.z+bz*dist,e.y,e.y)){bx=ax/al;bz=az/al}
     }else if(e.stuck>0){ // last dash hit something: take short, plain grid-path steps until clear
       e.stuck--;const f=flowDir(e.x,e.z,e.y)||[dx/d,dz/d];bx=f[0];bz=f[1];dist=1.3;
     }else{
       const f=zFlow(e)||[dx/d,dz/d],a=e.dashSide*e.zigLo*.8,c=Math.cos(a),sn=Math.sin(a);bx=f[0]*c-f[1]*sn;bz=f[0]*sn+f[1]*c;dist=rr(e.dashLo,e.dashHi)*.8;
-      if(blockedLine(e.x,e.z,e.x+bx*dist,e.z+bz*dist,e.y,e.y)){bx=f[0];bz=f[1]}
+      if(walkBlocked(e.x,e.z,e.x+bx*dist,e.z+bz*dist,e.y,e.y)){bx=f[0];bz=f[1]}
     }
     e.dashDir=[bx,bz];e.dashT=dist/HOUND_DASH;e.dashFrom=[e.x,e.z];e.dashLen=dist;houndStreak(e,bx,bz,dist);
     return[bx,bz,Math.atan2(bx,bz),HOUND_DASH/e.speed];
@@ -492,7 +492,7 @@ function zombieThink(e,dt,d,dx,dz){
     e.atkCd-=dt;spd=.25;mx=dx/d;mz=dz/d;if(e.atkCd<=0)e.atkT=e.tough?.5:.35;
   }else{
     e.atkCd=Math.min(e.atkCd,.15);
-    const open=same&&!(e.slim>0)&&!blockedLine(e.x,e.z,TP.x,TP.z,e.y,TP.y);if(e.slim>0)e.rushT=e.windT=0;   // jammed: follow the path grid, not the straight line
+    const open=same&&!(e.slim>0)&&!walkBlocked(e.x,e.z,TP.x,TP.z,e.y,TP.y);if(e.slim>0)e.rushT=e.windT=0;   // jammed: follow the path grid, not the straight line
     if(e.spit){ // [Z22] spitters keep their distance and lob acid
       if(e.spW>0){e.spW-=dt;if(e.spW<=0){e.spitCd=rr(2.6,4.2);const a=[R1(e.x+dx/d*.4),R1(e.y+1.7),R1(e.z+dz/d*.4)],b=[R1(TP.x+(TP.vx||0)*.35),R1(TP.y),R1(TP.z+(TP.vz||0)*.35)];spitAcid(a,b);if(NET)netSend({t:'ac',a,b})}return[0,0,face,0]}
       e.spitCd-=dt;if(open&&d<13&&e.spitCd<=0){e.spW=.45;sfx('bloat',{x:e.x,z:e.z,y:e.y,r:1.5,v:.7});return[0,0,face,0]}
@@ -512,7 +512,7 @@ function zombieThink(e,dt,d,dx,dz){
     if(d<3.5&&open){mx=dx/d;mz=dz/d}
     else if(d<13&&open){ // in the open: swing wide to its own side and close in at an angle
       const off=e.flank*Math.min(3.2,(d-2.5)*.45),tx=TP.x-dz/d*off-e.x,tz=TP.z+dx/d*off-e.z,tl=Math.hypot(tx,tz)||1;
-      if(!blockedLine(e.x,e.z,e.x+tx/tl*2,e.z+tz/tl*2,e.y,e.y)){mx=tx/tl;mz=tz/tl}else{mx=dx/d;mz=dz/d}}
+      if(!walkBlocked(e.x,e.z,e.x+tx/tl*2,e.z+tz/tl*2,e.y,e.y)){mx=tx/tl;mz=tz/tl}else{mx=dx/d;mz=dz/d}}
     else{const f=e.slim>0?flowDir(e.x,e.z,e.y):zFlow(e);if(f){mx=f[0];mz=f[1]}else{mx=dx/d;mz=dz/d}}
     // shambling weave + random lurches so nobody moves on a rail
     const wv=Math.sin(e.t*.55+e.swayP)*(d<3.5||e.slim>0?0:.32);const px=-mz,pz=mx;mx+=px*wv;mz+=pz*wv;

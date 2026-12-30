@@ -90,6 +90,17 @@ function blockedLine(x1,z1,x2,z2,ya=0,yb=0){
     if(ok)return true}
   return false;
 }
+// [Z45] can a zombie walk straight there? see-through racks and rails don't hide anyone, but they do stop feet
+function walkBlocked(x1,z1,x2,z2,ya=0,yb=0){
+  if(blockedLine(x1,z1,x2,z2,ya,yb))return true;
+  const dx=x2-x1,dz=z2-z1,lo=Math.min(ya,yb)+.6,hi=Math.max(ya,yb)+1.5;
+  for(const b of boxes){if(!b.see||b.y1<=lo||b.y0>=hi)continue;let t0=0,t1=1,ok=true;
+    for(const[o,dd,c,hh]of[[x1,dx,b.x,b.hx+.25],[z1,dz,b.z,b.hz+.25]]){
+      if(Math.abs(dd)<1e-9){if(o<c-hh||o>c+hh){ok=false;break}}
+      else{let p=(c-hh-o)/dd,q=(c+hh-o)/dd;if(p>q)[p,q]=[q,p];t0=Math.max(t0,p);t1=Math.min(t1,q);if(t0>t1){ok=false;break}}}
+    if(ok)return true}
+  return false;
+}
 // spawn only where no player can see: a cheap wall test, then real line-of-sight rays (floors, walls, shelves)
 const spRay=new THREE.Raycaster(),spO=new THREE.Vector3(),spD=new THREE.Vector3();let spawnFails=0;
 function viewers(){const v=[P];if(NET)for(const r of rps.values())if(r.lt&&!r.dead)v.push(r);return v}
