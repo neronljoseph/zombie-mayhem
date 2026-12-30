@@ -64,3 +64,24 @@ table.res{margin:10px auto;border-collapse:collapse;font-size:16px}table.res td,
 /* lobby */
 #lobp{display:none}#ov.sub.lobby #card>#lobp{display:block!important}
 #lobinfo,#lobstat{font-size:18px;margin-top:10px}#loblist{margin-top:8px}#loblist .mrow b{font-size:24px;font-weight:400}
+/* [Z61] phones held sideways: two columns and small buttons so the menu fits one screen; bars and notches are left clear */
+@media (orientation:landscape) and (max-height:520px){
+#ov.menu #card{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:18px;max-width:none;width:100%;margin:0;align-content:start;justify-content:space-between;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));min-height:100%}
+#ov.menu h1{font-size:30px;line-height:1;margin:0}#ov.menu #ov-msg{font-size:12px;margin:2px 0}
+#ov.menu #modes{gap:5px;margin-top:6px}#ov.menu .mode{padding:5px 12px;min-height:0}#ov.menu .mode b{font-size:16px}#ov.menu .mode span{font-size:11px;margin:0}
+#ov.menu:not(.sub) #side{grid-column:2;grid-row:1/span 9;align-self:start;margin:0;padding:10px 12px}
+#ov.menu:not(.sub) #side h2{font-size:14px;margin:0 0 4px}
+#ov.menu:not(.sub) #ov-more .btn{margin-top:6px;padding:5px 10px;font-size:14px}
+#ov.menu:not(.sub) #meta{margin-top:4px;font-size:12px}#ov.menu:not(.sub) #dev{margin-top:4px;font-size:12px}
+#ov .btn{margin-top:8px}
+}
+@media (orientation:landscape) and (max-height:520px){
+#ov.menu:not(.sub) #meta,#ov.menu:not(.sub) #meta *{font-size:11px;margin-top:2px;margin-bottom:0}
+#ov.menu:not(.sub) #ov-more .btn{margin-top:4px;padding:3px 10px}
+.touching #cash{left:122px;top:20px}.touching #objective{font-size:11px;top:112px;max-width:30vw}.touching #tstick{bottom:22px}
+}
+@media (orientation:landscape) and (max-height:520px){
+#ov.menu:not(.sub) #side{grid-row:1/span 3}
+#ov.menu:not(.sub) #ov-more,#ov.menu:not(.sub) #dev{grid-column:2;align-self:start}
+#ov.menu:not(.sub) #dev input[type=checkbox]{width:14px;height:14px}
+}

@@ -2,7 +2,8 @@
    Write for players, not developers: a few short lines saying what they get. No technical details or internal names.
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id. */
 const NOTES=[
-{id:'2026-12-30-pad',title:'Your buttons, your way',date:'December 30, 2026',items:[
+{id:'2026-12-30-phone',title:'Your buttons, your way',date:'December 30, 2026',items:[
+  'Playing on a phone held sideways now fits the screen.',
   'Controller buttons can now be changed under Settings.']},
 {id:'2026-12-30-outfits4',title:'Make it yours',date:'December 30, 2026',items:[
   'Radio quest: the radio needs power, the antenna is upstairs, the battery drains if you go down with it, and the circuit board is locked in a cage.',

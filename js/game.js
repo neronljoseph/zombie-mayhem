@@ -45,6 +45,8 @@ function lock(){
 }
 function beginPlay(){
   audioInit();
+  // [Z61] phones: hide the browser's bars where the phone allows it (not iPhone Safari)
+  if(touch.on&&!document.fullscreenElement){try{const r=document.documentElement.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>window.screen.orientation&&window.screen.orientation.lock&&window.screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
   state='play';$('ov').classList.add('hide');$('hud').style.visibility='';
   lock();setTimeout(tip,300);
   if(pendingDraft&&mode==='base'){pendingDraft=false;setTimeout(()=>{if(state==='play')openDraft()},400)}
