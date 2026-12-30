@@ -66,7 +66,7 @@ function updateMenu(now){
   if(!menuZ.length)menuScene();const t=now/1000,[x,y,z]=menuZ.cam,wide=innerWidth>900;torch.intensity=1.7;gun.visible=false;
   camera.position.set(x+Math.sin(t*.25)*.18,y+Math.sin(t*.4)*.04,z);camera.lookAt(x+(wide?.75:1.6),1.35,z-4);
   for(const e of menuZ){e.t+=.016*(e.runner?5:2.4);const w=Math.sin(e.t);e.legs[0].rotation.x=w*.28;e.legs[1].rotation.x=-w*.28;e.arms[0].rotation.x=-1.35+Math.sin(e.t*.7)*.2;e.arms[1].rotation.x=-1.35-Math.sin(e.t*.8)*.2;e.body.rotation.z=Math.sin(e.t*.5+e.swayP)*.13}}
-function openSub(k,title){closeCtrl();$('ov').classList.add('sub',k);ctrlTitle=$('ov-title').textContent;$('ov-title').textContent=title;$('ov').scrollTop=0}
+function openSub(k,title){closeCtrl();if(k==='set')showBinds(pad.on?'pad':'keys');$('ov').classList.add('sub',k);ctrlTitle=$('ov-title').textContent;$('ov-title').textContent=title;$('ov').scrollTop=0}
 function closeCtrl(){if(!$('ov').classList.contains('sub'))return false;$('ov').classList.remove('sub','ctrl','set','maps','notes','mode','join','lobby');$('ov-title').textContent=ctrlTitle;waitBind=null;renderBinds();if(NET&&NET.lobby)netLeave();return true} // backing out of a lobby leaves the match
 let ctrlTitle='',waitBind=null;
 /* host: mode screen, then the map screen. join: the list also updates once a second; Refresh reads the room again at once */
@@ -89,13 +89,18 @@ function renderBinds(){$('binds').innerHTML=BINDS.map(([n,c])=>'<div class="srow
   $('binds').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{waitBind=b.dataset.c;renderBinds()}))}
 function setBind(c,k){if(k!=='Escape'){for(const[,o]of BINDS)if(o!==c&&(SET.binds[o]||o)===k)SET.binds[o]=SET.binds[c]||c;SET.binds[c]=k;for(const o in SET.binds)if(SET.binds[o]===o)delete SET.binds[o];buildKM();saveSet()}waitBind=null;renderBinds()}
 const padBox=document.createElement('div');$('binds').after(padBox);
-function renderPad(){padBox.innerHTML='<h3>Controller</h3>'+PADBINDS.map(([n,c])=>'<div class="srow"><span>'+n+'</span><button data-p="'+c+'" class="'+(padWait===c?'wait':'')+'">'+(padWait===c?'Press a button':esc(padName(c)))+'</button></div>').join('');
+function renderPad(){padBox.innerHTML=PADBINDS.map(([n,c])=>'<div class="srow"><span>'+n+'</span><button data-p="'+c+'" class="'+(padWait===c?'wait':'')+'">'+(padWait===c?'Press a button':esc(padName(c)))+'</button></div>').join('');
   padBox.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{padWait=b.dataset.p;renderPad();const n=padBox.querySelector('[data-p="'+padWait+'"]');if(n)n.focus({preventScroll:true})}))}
 // the button the action had goes to whatever held the new one, so no two actions share a button
 function setPad(c,i){if(i!==null){const old=padBtn(c);for(const[,o]of PADBINDS)if(o!==c&&padBtn(o)===i)padSet[o]=old;padSet[c]=i;buildPad();try{localStorage.setItem('wm-pad',JSON.stringify(padSet))}catch(e){}}
   padWait=null;renderPad();const n=padBox.querySelector('[data-p="'+c+'"]');if(n)n.focus({preventScroll:true})}
-renderPad();
-$('s-reset').addEventListener('click',()=>{padSet={};padWait=null;buildPad();try{localStorage.removeItem('wm-pad')}catch(e){}renderPad();SET.binds={};buildKM();saveSet();waitBind=null;renderBinds()});renderBinds();
+/* [Z59] one scheme at a time: a Keyboard / Controller selector above the list; Reset only resets the one shown */
+const bindHead=$('binds').previousElementSibling,bindTabs=document.createElement('div');let bindTab='keys';
+bindTabs.style.cssText='display:flex;gap:8px;margin:0 0 6px';bindHead.textContent='Controls';bindHead.after(bindTabs);
+for(const[k,n]of[['keys','Keyboard'],['pad','Controller']]){const b=document.createElement('button');b.className='btn';b.style.margin='0';b.dataset.tab=k;b.textContent=n;b.addEventListener('click',()=>showBinds(k));bindTabs.appendChild(b)}
+function showBinds(k){bindTab=k;waitBind=padWait=null;renderBinds();renderPad();$('binds').style.display=k==='keys'?'':'none';padBox.style.display=k==='pad'?'':'none';$('s-reset').textContent=k==='keys'?'Reset keys':'Reset buttons';
+  for(const b of bindTabs.children){const on=b.dataset.tab===k;b.classList.toggle('alt',!on);b.setAttribute('aria-pressed',on)}}
+$('s-reset').addEventListener('click',()=>{if(bindTab==='pad'){padSet={};buildPad();try{localStorage.removeItem('wm-pad')}catch(e){}}else{SET.binds={};buildKM();saveSet()}showBinds(bindTab)});showBinds('keys');
 function applySet(){if(master)master.gain.value=muted?0:SET.vol/100;renderer.setPixelRatio(pixRatio());if(state!=='play'){camera.fov=SET.fov;camera.updateProjectionMatrix()}}
 for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
 $('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});
