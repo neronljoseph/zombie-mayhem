@@ -3,12 +3,16 @@
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-30-chase',title:'Run!',date:'December 30, 2026',at:'2026-12-30T18:20Z',items:[
+  'The home screen now shows your own character running from zombies on your last picked map.']},
+{id:'2026-12-30-grenade',title:'Grenade touch-up',date:'December 30, 2026',at:'2026-12-30T18:19Z',items:[
+  'Grenades are smaller and a darker green.']},
 {id:'2026-12-30-menus',title:'Tidier menus',date:'December 30, 2026',at:'2026-12-30T18:02Z',items:[
   'The pause menu is now one neat list.',
   'The character screen runs smoother.',
   'Patch notes show when each update arrived.']},
-{id:'2026-12-30-touch',title:'Simpler phone controls',date:'December 30, 2026',at:'2026-12-30T18:03Z',items:[
-  'Tap the right side of the screen to shoot, hold to keep firing, drag to aim.',
+{id:'2026-12-30-touch2',title:'Simpler phone controls',date:'December 30, 2026',at:'2026-12-30T18:23Z',items:[
+  'Tap the right side of the screen for one shot, drag to aim. Tap twice and hold to keep firing.',
   'Fewer buttons. Swipe down on jump to duck, and up on grenade to throw a Monkey Bomb.',
   'Tap the ammo box to swap guns, or hold it for the wheel. Shooting a zombie up close stabs it.']},
 {id:'2026-12-30-gameplay',title:'Power up',date:'December 30, 2026',at:'2026-12-30T18:01Z',items:[

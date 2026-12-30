@@ -538,7 +538,7 @@ function updateObj(dt,sim){
   voteTick(dt,sim);
   if(obj.g){for(const g of obj.g)g.rotation.y+=dt*1.6}
   const t=obj.step===0?'Escape: find radio parts '+partsGot()+'/3':obj.step===1?'Escape: fix the radio '+(SITES.radioAt||(MAP==='mall'?'in Center Court':'on the Warehouse Floor')):obj.step===2?(obj.hp<=0?'Radio damaged! Repair it ('+Math.ceil(obj.t)+'s left)':(obj.idle===2?'Get back to the radio: ':'Hold out: ')+Math.ceil(obj.t)+'s, radio '+Math.ceil(obj.hp)+'%'):obj.step===3?'Escape at the green light ('+SITES.exit[0]+'), or stay and keep playing':'';
-  const pw='Power: find the switch in the '+PSW.where,all=obj.step+'|'+obj.mask+'|'+t+'|'+POWER+'|'+obj.rev;          // [Z53] tasks: finished ones stay, crossed out; the power has its own line
+  const pw='Turn on the power',all=obj.step+'|'+obj.mask+'|'+t+'|'+POWER+'|'+obj.rev;          // [Z53] tasks: finished ones stay, crossed out; the power has its own line
   if(all!==objKey){objKey=all;const el=$('objective'),line=(text,done)=>{const n=document.createElement(done?'s':'span');n.textContent=text;n.style.cssText='display:block'+(done?';opacity:.65;text-decoration-thickness:2px':'');return n};
     const past=['Escape: find radio parts 3/3','Escape: fix the radio','Escape: hold out for rescue'].slice(0,Math.min(obj.step,3)).map(x=>line(x,true));
     const now=line(t,obj.step>3);

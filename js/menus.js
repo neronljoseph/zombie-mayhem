@@ -24,10 +24,10 @@ function pollPad(dt){
     if(hit(9)&&state==='paused')beginPlay()}
   pad.b=now}
 function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display='block';document.body.classList.add('touching');tip()}
-/* [Z66] touch: the left half moves; the right half shoots and aims (tap: one shot, hold: keep firing, drag: aim; a second finger fires at once);
+/* [Z66] touch: the left half moves; the right half shoots and aims (tap: one shot, drag: aim, tap twice and hold: keep firing);
    four buttons and pause; tap the ammo box to swap guns, hold it for the wheel. Shooting with a zombie in knife reach stabs it */
-{const T=$('touch'),st=$('tstick'),nub=$('tnub'),HOLD=180,SLOP=12,B={};T.querySelectorAll('[data-b]').forEach(b=>B[b.dataset.b]=b);
- let mid=null,cx=0,cy=0,lookId=null,ammoId=null;const R=new Map(),held={};
+{const T=$('touch'),st=$('tstick'),nub=$('tnub'),TAP=300,SLOP=12,B={};T.querySelectorAll('[data-b]').forEach(b=>B[b.dataset.b]=b);
+ let lastTap=null,mid=null,cx=0,cy=0,lookId=null,ammoId=null;const R=new Map(),held={};
  const later=f=>requestAnimationFrame(()=>requestAnimationFrame(f));                    // after the game loop has seen the press
  const down=c=>{held[c]=true;press(c,false)},up=c=>{if(held[c]){held[c]=false;release(c)}};
  const firing=()=>[...R.values()].some(f=>f.fire),stab=()=>{if(meleeCd<=0&&!P.down&&!handsBusy()&&knifeTarget()){melee();return true}return false};
@@ -40,16 +40,17 @@ function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display
  T.addEventListener('touchstart',e=>{e.preventDefault();if(state!=='play')return;for(const t of e.changedTouches){const x=t.clientX,y=t.clientY;
    if(ammoId===null&&onAmmo(t)){ammoId=t.identifier;WHL.hold=setTimeout(()=>{WHL.hold=0;wheelOpen()},280)}
    else if(x<innerWidth*.5){if(mid!==null)continue;mid=t.identifier;cx=x;cy=y;const h=st.offsetWidth/2;st.classList.add('live');st.style.left=x-h+'px';st.style.top=y-h+'px';st.style.bottom='auto'}
-   else{const f={sx:x,sy:y,x,y,moved:false,fire:false,timer:0},second=R.size>0;R.set(t.identifier,f);if(lookId===null)lookId=t.identifier;
-     if(second)fireStart(f);else f.timer=setTimeout(()=>{if(!f.moved&&R.get(t.identifier)===f)fireStart(f)},HOLD)}}},{passive:false});
+   else{const L=lastTap,f={sx:x,sy:y,x,y,ts:e.timeStamp,moved:false,fire:false};R.set(t.identifier,f);if(lookId===null)lookId=t.identifier;
+     if(L&&e.timeStamp-L.ts<TAP&&Math.hypot(x-L.x,y-L.y)<90)fireStart(f)}}},{passive:false});
  T.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===mid){let dx=(t.clientX-cx)/52,dy=(t.clientY-cy)/52;const l=Math.hypot(dx,dy);keys.ShiftLeft=l>1.35&&dy<-.8;if(l>1){dx/=l;dy/=l}touch.mx=dx;touch.my=dy;nub.style.transform='translate('+dx*36+'px,'+dy*36+'px)';continue}
-   const f=R.get(t.identifier);if(!f)continue;if(!f.moved&&Math.hypot(t.clientX-f.sx,t.clientY-f.sy)>SLOP){f.moved=true;clearTimeout(f.timer)}
+   const f=R.get(t.identifier);if(!f)continue;if(!f.moved&&Math.hypot(t.clientX-f.sx,t.clientY-f.sy)>SLOP)f.moved=true;
    if(lookId===null)lookId=t.identifier;if(t.identifier===lookId&&!WHL.open){const k=SENS*.0011*(camera.fov/75);P.yaw-=(t.clientX-f.x)*k;P.pitch=clamp(P.pitch-(t.clientY-f.y)*k*(SET.inv?-1:1),-1.45,1.45)}
    f.x=t.clientX;f.y=t.clientY}},{passive:false});
  const end=e=>{for(const t of e.changedTouches){const id=t.identifier;if(id===mid)stickHome();
    if(id===ammoId){ammoId=null;if(WHL.hold){clearTimeout(WHL.hold);WHL.hold=0;if(e.type==='touchend')switchTo(cw,1)}}
-   const f=R.get(id);if(!f)continue;clearTimeout(f.timer);R.delete(id);if(lookId===id)lookId=null;
-   if(f.fire){later(()=>{if(!firing())up('KeyF')})}else if(e.type==='touchend'&&!f.moved&&state==='play')tap()}};
+   const f=R.get(id);if(!f)continue;R.delete(id);if(lookId===id)lookId=null;
+   const quick=e.type==='touchend'&&!f.moved&&e.timeStamp-f.ts<TAP;lastTap=quick?{ts:e.timeStamp,x:f.sx,y:f.sy}:null;
+   if(f.fire){later(()=>{if(!firing())up('KeyF')})}else if(quick&&state==='play')tap()}};
  T.addEventListener('touchend',end);T.addEventListener('touchcancel',end);
  // the buttons. Each follows its own finger, so a swipe on it can mean something else
  const btn=(el,start,move,stop)=>{let id=null,y0=0;const find=e=>[...e.changedTouches].find(t=>t.identifier===id),eat=e=>{e.preventDefault();e.stopPropagation()};
@@ -69,11 +70,11 @@ function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display
  let told=false;
  LOADED.then(()=>setInterval(()=>{if(firing()&&!WEAPONS[cw].auto&&cd<=0&&!burstN&&!reloading)firePrev=false},50));   // holding keeps a pistol or shotgun shooting too
  LOADED.then(()=>setInterval(()=>{if(!touch.on)return;
-   if(state!=='play'){if(mid!==null)stickHome();for(const f of R.values())clearTimeout(f.timer);R.clear();lookId=ammoId=null;for(const c in held)up(c);return}
+   if(state!=='play'){if(mid!==null)stickHome();R.clear();lastTap=null;lookId=ammoId=null;for(const c in held)up(c);return}
    if(firing())stab();
    const a=act(),A=B.act;if(A.dataset.a!==a)A.dataset.a=a;B.aim.classList.toggle('on',adsHeld);
    const mk=P.monk>0?'\u25b2 '+P.monk:'';if($('tmk').textContent!==mk)$('tmk').textContent=mk;
-   if(!told){told=true;try{if(!localStorage.getItem('wm-touchtip')){localStorage.setItem('wm-touchtip','1');popup('Tap the right side to shoot, drag to aim','#fff')}}catch(e){}}},100))}
+   if(!told){told=true;try{if(!localStorage.getItem('wm-touchtip')){localStorage.setItem('wm-touchtip','1');popup('Right side: tap to shoot, double tap and hold to keep firing','#fff')}}catch(e){}}},100))}
 
 // a zombie that has made no headway for 1.5 s squeezes through with a slim body for a moment, so nobody jams in a doorway
 function slimR(e,dt){if(e.slim>0){e.slim-=dt;return .5}e.pt=(e.pt||0)+dt;if(e.pt>1.5){if(e.px!==undefined&&Math.hypot(e.x-e.px,e.z-e.pz)<(e.speed<1?.3:.7)&&TP&&Math.hypot(TP.x-e.x,TP.z-e.z)>3&&!(e.slamT>0)){e.jam=Math.min((e.jam||0)+1,5);e.slim=3*e.jam}e.px=e.x;e.pz=e.z;e.pt=0}return e.rad||.8*e.s}
@@ -97,17 +98,43 @@ document.querySelectorAll('[data-host]').forEach(b=>b.addEventListener('click',(
 $('ov-menu').addEventListener('click',showMenu);
 /* ---------- [Z28] menu scene, settings page ---------- */
 const menuZ=[];
-// [Z52] the nearest clear floor to a spot: nobody stands in a fountain or a bench on the start screen
-function menuSpot(x,z){const free=(x,z)=>!boxes.some(b=>b.y1>.2&&b.y0<1.8&&Math.abs(x-b.x)<b.hx+.45&&Math.abs(z-b.z)<b.hz+.45)&&!menuZ.some(e=>Math.hypot(x-e.g.position.x,z-e.g.position.z)<1);
-  for(let r=0;r<5;r+=.4)for(let i=0;i<(r?16:1);i++){const a=i*Math.PI/8,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(free(px,pz))return[px,pz]}return[x,z]}
+/* [Z64] the start screen (Neron): your own character runs from a few zombies across the last picked map, the camera running along.
+   Rig spots are [x,z] seen from the camera looking down -z; the whole rig is turned to the longest clear stretch of floor near the start */
+const CHASE={cam:[0,0],man:[.75,-3.3],dir:[-.82,.57],speed:3.2,pack:[[10,1.6,.35],[11,2.3,-.9],[12,3.4,.5],[14,4.3,-.4]]}; // pack: type, metres behind, metres aside
+CHASE.at=(back,side)=>{const[x,z]=CHASE.man,[dx,dz]=CHASE.dir;return[x-dx*back+dz*side,z-dz*back-dx*side]};
+function chaseRoute(){
+  const[sx,sz]=START,seen=new Map(),clear=(x,z)=>{const key=Math.round(x*4)+','+Math.round(z*4);let v=seen.get(key);if(v===undefined){const[i,j]=cellOf(x,z),k=j*GW+i;
+    v=[0,1,2].some(L=>WALK[L*GN+k]&&Math.abs(SY[L*GN+k])<.3)&&!boxes.some(b=>b.y1>.2&&b.y0<1.8&&Math.abs(x-b.x)<b.hx+.3&&Math.abs(z-b.z)<b.hz+.3);seen.set(key,v)}return v};
+  const rig=[CHASE.cam,[.4,-1.6],CHASE.man,...CHASE.pack.map(q=>CHASE.at(q[1],q[2]))];let best={score:-1e9,ox:sx,oz:sz,a:0,len:0};
+  for(let n=0;n<16;n++){const a=n*Math.PI/8,c=Math.cos(a),s=Math.sin(a),turn=([x,z])=>[x*c+z*s,z*c-x*s],pts=rig.map(turn),[dx,dz]=turn(CHASE.dir),[mx,mz]=turn(CHASE.man),fx=-s,fz=-c;
+    for(let ox=sx-27;ox<=sx+27;ox+=1.5)for(let oz=sz-27;oz<=sz+27;oz+=1.5){
+      let len=-.5;while(len<30&&pts.every(([x,z])=>clear(ox+x+dx*(len+.5),oz+z+dz*(len+.5))))len+=.5;
+      if(len<2)continue;
+      let open=0;while(open<14&&clear(ox+mx+fx*(open+1)+dx*len/2,oz+mz+fz*(open+1)+dz*len/2))open++;   // some room behind them, not a wall
+      const score=Math.min(len,12)+open*.4-Math.hypot(ox-sx,oz-sz)*.25;    /* near the start, so the map is recognisable */if(score>best.score)best={score,ox,oz,a,len}}}
+  return best}
 function menuScene(){
-  const[bx,bz]=START;
-  for(const[ty,dx,dz]of[[10,1.15,-2.9],[11,2.6,-4],[12,3.4,-6.6],[14,.3,-6],[10,5.2,-5.6],[15,1.7,-8]]){const[mx,mz]=menuSpot(bx+dx,bz+dz);spawnZombie({id:0,ty,x:mx,y:0,z:mz});const e=enemies.pop();e.g.scale.setScalar(e.s);e.g.rotation.y=Math.atan2(-dx,-dz)+rr(-.2,.2);menuZ.push(e)}
-  menuZ.cam=[bx,1.62,bz]}
+  for(const[ty]of CHASE.pack){spawnZombie({id:0,ty,x:START[0],y:0,z:START[1]});const e=enemies.pop();e.g.scale.setScalar(e.s);e.chase=true;menuZ.push(e)}
+  menuZ.route=chaseRoute();menuZ.run=0;menuZ.last=0;
+  const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#0b0f14;opacity:0;pointer-events:none';$('ov').before(f);menuZ.fade=f}
+// away from the start screen (playing, or dressing up) the runner and the fade are put away
+function chaseIdle(){if(menuZ.man)menuZ.man.root.visible=false;if(menuZ.fade)menuZ.fade.style.opacity=0;menuZ.last=0}
+function chaseMan(){const look=LOOK.mine||LOOK.PRE[0][1],key=(SV?1:0)+LOOK.encode(look);if(menuZ.key===key)return menuZ.man;
+  const old=menuZ.man,h=HUMAN(look);if(old){scene.remove(old.root);old.free()}scene.add(h.root);menuZ.key=key;return menuZ.man=h}
 function updateMenu(now){
-  if(!menuZ.length)menuScene();const t=now/1000,[x,y,z]=menuZ.cam,wide=innerWidth>900;torch.intensity=1.7;gun.visible=false;
-  camera.position.set(x+Math.sin(t*.25)*.18,y+Math.sin(t*.4)*.04,z);camera.lookAt(x+(wide?.75:1.6),1.35,z-4);
-  for(const e of menuZ){e.t+=.016*(e.runner?5:2.4);const w=Math.sin(e.t);e.legs[0].rotation.x=w*.28;e.legs[1].rotation.x=-w*.28;e.arms[0].rotation.x=-1.35+Math.sin(e.t*.7)*.2;e.arms[1].rotation.x=-1.35-Math.sin(e.t*.8)*.2;e.body.rotation.z=Math.sin(e.t*.5+e.swayP)*.13}}
+  if(!menuZ.route)menuScene();const t=now/1000,dt=menuZ.last?Math.min(.05,t-menuZ.last):0;menuZ.last=t;
+  const R=menuZ.route,wide=innerWidth>900,c=Math.cos(R.a),s=Math.sin(R.a),turn=([x,z])=>[x*c+z*s,z*c-x*s],[dx,dz]=turn(CHASE.dir),yaw=Math.atan2(dx,dz),V=CHASE.speed;
+  torch.intensity=1.7;gun.visible=false;
+  menuZ.run=(menuZ.run+dt*V)%Math.max(R.len,.1);const d=menuZ.run,put=q=>{const[x,z]=turn(q);return[R.ox+x+dx*d,R.oz+z+dz*d]};
+  menuZ.fade.style.opacity=R.len>2?Math.max(0,1-Math.min(d,R.len-d)/(V*.35)):0;    // a short dip hides the jump back to the start
+  const[cx,cz]=put(CHASE.cam),[lx,lz]=put([wide?.45:1,-4]);camera.position.set(cx+Math.sin(t*.25)*.06,1.55+Math.sin(t*9)*.008,cz);camera.lookAt(lx,1.05,lz);
+  // your character, flat out
+  const h=chaseMan(),ph=t*V*3,w=Math.sin(ph),[px,pz]=put(CHASE.man);h.root.visible=true;h.root.position.set(px,Math.abs(Math.cos(ph))*.07,pz);h.root.rotation.y=yaw+.15;
+  h.body.rotation.set(.2,w*.1,0);h.head.rotation.set(-.1,-w*.08,0);
+  for(let i=0;i<2;i++){const q=i?-1:1,a=w*q;h.legs[i].rotation.set(-a*.85,0,0);h.knees[i].rotation.x=.3+Math.max(0,Math.cos(ph)*q)*1.35;h.arms[i].rotation.set(a*.9-.1,0,(i?1:-1)*.12);h.elbows[i].rotation.set(-1.45,0,0)}
+  // and the pack behind, gaining and falling back a little
+  menuZ.forEach((e,k)=>{const[,back,side]=CHASE.pack[k],[x,z]=put(CHASE.at(back+Math.sin(t*.8+k*2)*.25,side));e.x=x;e.z=z;e.g.position.set(x,0,z);e.g.rotation.y=yaw+(k-1.5)*.07;
+    e.t+=dt*(8+k*.4);const u=Math.sin(e.t);e.legs[0].rotation.x=u*.6;e.legs[1].rotation.x=-u*.6;e.arms[0].rotation.x=-1.4+Math.sin(e.t*.7)*.15;e.arms[1].rotation.x=-1.25-Math.sin(e.t*.8)*.15;e.body.rotation.set(.18,0,0)})}
 function openSub(k,title){closeCtrl();if(k==='set'){showSet('visuals');showBinds(pad.on?'pad':'keys')}$('ov').classList.add('sub',k);ctrlTitle=$('ov-title').textContent;$('ov-title').textContent=title;$('ov').scrollTop=0}
 function closeCtrl(){if(!$('ov').classList.contains('sub'))return false;$('ov').classList.remove('sub','ctrl','set','maps','notes','mode','join','lobby');$('ov-title').textContent=ctrlTitle;waitBind=null;renderBinds();if(NET&&NET.lobby)netLeave();return true} // backing out of a lobby leaves the match
 let ctrlTitle='',waitBind=null;

@@ -672,7 +672,7 @@ function updateArrows(dt){
 }
 
 /* ---------- grenades + melee ---------- */
-const nades=[],nadeGeo=new THREE.SphereGeometry(.14,10,8),nadeMat=toon(0x2b8a3e),nadeLed=new THREE.MeshBasicMaterial({color:0xff3b3b});
+const nades=[],nadeGeo=new THREE.SphereGeometry(.084,10,8),nadeMat=toon(0x17542a),nadeLed=new THREE.MeshBasicMaterial({color:0xff3b3b});
 let nadeCd=0,meleeCd=0,meleeT=0;const gRay=new THREE.Raycaster();
 const NADE_FUSE=2.1;
 // unseen covers over the zombie windows and around the spawn rooms behind them: only grenades and launcher shells hit these; bullets, bolts and zombies pass
@@ -690,14 +690,14 @@ function nadeStep(p,v,dt,solid){let hit=0;
       gRay.set(h.point.clone().addScaledVector(nn,.002),nn);gRay.far=.3;const c=gRay.intersectObjects(solid,false)[0];p.copy(h.point).addScaledVector(nn,c?Math.min(.15,c.distance/2):.15);hit=1} // in a tight corner, stay between the two walls
     else p.add(step)}
   for(const b of BARS){const x=p.x-b.wx,z=p.z-b.wz,s=x*b.nx+z*b.nz;if(Math.abs(s)<b.h+.13&&Math.abs(x*b.ax+z*b.az)<.95&&p.y>b.fy&&p.y<b.fy+3){const q=b.h+.13-s,k=v.x*b.nx+v.z*b.nz;p.x+=b.nx*q;p.z+=b.nz*q;if(k<0){v.x-=b.nx*k*1.45;v.z-=b.nz*k*1.45}}} // rolling along a window: stay in the room
-  const g=heightAt(p.x,p.z,p.y);if(p.y<g+.14){p.y=g+.14;v.y=Math.abs(v.y)*.35;v.x*=.7;v.z*=.7;hit=hit||2}
+  const g=heightAt(p.x,p.z,p.y);if(p.y<g+.084){p.y=g+.084;v.y=Math.abs(v.y)*.35;v.x*=.7;v.z*=.7;hit=hit||2}
   return hit;
 }
 function throwNade(){
   if(P.dead||P.down||state!=='play'||nadeCd>0||P.gren<=0||swapT>0||handsBusy())return;
   P.gren--;nadeCd=.7;hud();
   const{p:pos,v:nv}=nadeStart();
-  const m=outlined(new THREE.Mesh(nadeGeo,nadeMat),.15),led=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),nadeLed);led.position.y=.13;m.add(led);
+  const m=outlined(new THREE.Mesh(nadeGeo,nadeMat),.15),led=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),nadeLed);led.position.y=.078;m.add(led);
   m.position.copy(pos);scene.add(m);
   nades.push({m,led,v:nv,t:NADE_FUSE});
   if(NET)netSend({t:'pj',k:1,p:[R1(pos.x),R1(pos.y),R1(pos.z)],v:[R1(nv.x),R1(nv.y),R1(nv.z)]});

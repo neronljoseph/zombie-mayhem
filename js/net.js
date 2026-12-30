@@ -211,7 +211,7 @@ function netHandle(x,from,rp){
 }
 function remoteProj(x){
   if(!Array.isArray(x.p)||!Array.isArray(x.v))return;const p=V3(x.p),v=V3(x.v);if(x.k===5){ARS.monk(p,v,true,String(x.id||''));return}
-  if(x.k===1){const m=outlined(new THREE.Mesh(nadeGeo,nadeMat),.15),led=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),nadeLed);led.position.y=.13;m.add(led);m.position.copy(p);scene.add(m);nades.push({m,led,v,t:2.1,vis:true})}
+  if(x.k===1){const m=outlined(new THREE.Mesh(nadeGeo,nadeMat),.15),led=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),nadeLed);led.position.y=.078;m.add(led);m.position.copy(p);scene.add(m);nades.push({m,led,v,t:2.1,vis:true})}
   else{const l=v.length()||1;gunAt(x.k===2?'zap':x.k===3?'launcher':'bow',p.x,p.z);if(x.k===2)spawnZap(p,v,1,true);else if(x.k===3)spawnGL(p,v,1,true);else spawnArrow(p,v.clone().divideScalar(l),l,0,true)}
 }
 function netBoom(o,x,y,z,sc,k=1){if(NET)netSend({t:'bl',o,x:R1(x),y:R1(y),z:R1(z),sc,k:+k.toFixed(2)});blast(x,y,z,sc,PRESET[o],NET?NET.me:undefined,k)}

@@ -294,7 +294,7 @@ function loop(now){
   requestAnimationFrame(loop);
   const dt=Math.min(.05,(now-last)/1000);last=now;
   const still=frozeTick(),gd=still?0:dt; // [N1] online: the host has paused
-  pollPad(dt);updateMusic();soundTick(gd);for(const e of menuZ)e.g.visible=state==='menu';$('touch').style.visibility=state==='play'?'':'hidden';
+  pollPad(dt);updateMusic();soundTick(gd);for(const e of menuZ)e.g.visible=state==='menu';if(state!=='menu')chaseIdle();$('touch').style.visibility=state==='play'?'':'hidden';
   if(still){}
   else if(state==='play')update(WHL.open&&!NET?dt*.35:dt); // solo play slows down while the wheel is open
   else if(NET&&(state==='paused'||state==='draft'))updateWorld(dt);
