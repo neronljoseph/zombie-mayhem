@@ -101,7 +101,7 @@ function doorMask(){let m=0;DOBJ.forEach((o,i)=>{if(o.open)m|=1<<i});return m}
 function barrelMask(){let m=0;barrels.forEach((b,i)=>{if(b.alive)m|=1<<i});return m}
 function netSnapshot(){
   return{hr:houndRound?1:0,nh:nextHound,ob:[obj.step,obj.mask,Math.ceil(obj.t),...obj.picks],wv:wave,ts:toSpawn,wt:waveTotal,dn:doorMask(),bm:barrelMask(),
-    e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e)]),
+    e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e),e.bar?e.bar.idx*4+(e.wph==='tear'?2:e.wph==='climb'?3:1):0]),
     dr:drops.map(d=>[d.id,PU.indexOf(d.p),R1(d.x),R1(d.y),R1(d.z)]),bb:mode==='zombie'?BARS.map(b=>b.boards):null};
 }
 function removeBarrelQuiet(b){if(!b.alive)return;b.alive=false;b.deadAt=performance.now();scene.remove(b.m);shootables.splice(shootables.indexOf(b.m),1);boxes.splice(boxes.indexOf(b.box),1);buildNav(b.box)}
@@ -121,7 +121,7 @@ function applyWorld(W){
   const ids=new Set();
   for(const a of list){if(!Array.isArray(a))continue;const id=a[0]|0,ty=a[1]|0;ids.add(id);let e=enemyById(id);
     if(!e){if((mode==='zombie')!==(ty>=10))continue;spawnEnemy({id,ty,x:a[2]/10,y:a[3]/10,z:a[4]/10});e=enemyById(id);if(!e)continue;e.sp=.2}
-    e.nt=[a[2]/10,a[3]/10,a[4]/10,a[5]/100];e.hp=a[6]/10;if(e.boss)e.maxHp=Math.max(e.maxHp,e.hp);e.nfl=a[7]|0;e.ncr=(a[8]|0)/100;{const f9=a[9]|0;e.nct=f9>0&&f9<500?(f9-1)/100:-1;e.njp=f9>=500?(f9-500)/100:-1}e.ncb=a[10]||0;e.missN=0}
+    e.nt=[a[2]/10,a[3]/10,a[4]/10,a[5]/100];e.hp=a[6]/10;if(e.boss)e.maxHp=Math.max(e.maxHp,e.hp);e.nfl=a[7]|0;e.ncr=(a[8]|0)/100;{const f9=a[9]|0;e.nct=f9>0&&f9<500?(f9-1)/100:-1;e.njp=f9>=500?(f9-500)/100:-1}e.ncb=a[10]||0;e.nwb=a[11]|0;e.missN=0}
   for(const e of enemies.slice())if(!ids.has(e.id)){e.missN=(e.missN||0)+1;if(e.missN>8)killEnemy(e,'nuke','~')}
   if(wave>0&&toSpawn+list.length===0&&!waveDone){waveDone=true;onWaveCleared()}
   // power-up drops
@@ -169,7 +169,8 @@ function netClientEnemies(dt){
   }
 }
 function netBecomeHost(){ // host left: take over the simulation with what we have
-  for(const e of enemies){e.state='hunt';e.path=null;e.cover=-1;e.sp=1;e.tgt=null;e.nt=null}
+  for(const e of enemies){e.state='hunt';e.path=null;e.cover=-1;e.sp=1;e.tgt=null;e.nt=null;
+    const b=e.nwb>0&&BARS[(e.nwb-1)>>2],c=(e.nwb-1)&3;if(b){climbDone(e);e.crawl=0;e.g.rotation.x=0;e.bar=b;e.wph=c===1?'tear':c===2?'climb':'approach';e.tearT=.7;e.climbT=0;e.landed=false}} // still outside a window: carry on from there
   waveDelay=mode==='zombie'?8:2.5;popup('You are now hosting the match','#74c0fc');
 }
 
@@ -323,6 +324,7 @@ function netTick(dt,still){ // still: the host has paused, so nothing in the gam
   if(NET.grace>0){NET.grace-=dt;if(!mates.length){NET.host=false;NET.sendT-=dt;if(NET.sendT<=0){NET.sendT=.05;netPush()}return}NET.grace=0}
   let hp={jt:NET.jt,peer:NET.me,me:true};for(const p of mates){const jt=+p.presence.jt||0;if(jt<hp.jt||(jt===hp.jt&&p.peer<hp.peer))hp={jt,peer:p.peer}}
   const was=NET.host;NET.host=!!hp.me;NET.hostPeer=hp.peer;if(NET.host&&!was&&NET.synced&&NET.coop)netBecomeHost();if(NET.host)NET.synced=true;
+  if(NET.teams&&NET.tm<0&&NET.split){NET.tm=mates.filter(p=>{const j=+p.presence.jt||0;return j<NET.jt||(j===NET.jt&&p.peer<NET.me)}).length%2;setTimeout(()=>callout('YOU ARE ON '+TEAM_NAME[NET?NET.tm:0].toUpperCase()+' TEAM',TEAM_COL[NET?NET.tm:0]),600)} // started from the lobby: alternate in join order
   if(NET.teams&&NET.tm<0){if(NET.host)NET.tm=0;else{const n=[0,0];for(const p of mates)if(p.presence.tm>=0)n[p.presence.tm&1]++;NET.tm=n[1]<n[0]?1:n[0]<n[1]?0:mates.length%2}setTimeout(()=>callout('YOU ARE ON '+TEAM_NAME[NET?NET.tm:0].toUpperCase()+' TEAM',TEAM_COL[NET?NET.tm:0]),600)}
   const seen=new Set();
   for(const p of mates){
@@ -375,14 +377,14 @@ function mpRender(){
 const LOBBY_MIN=2;
 function netHost(m){if(!ROOM)return;openSub('lobby','Lobby');NET=newNet(randCode(),m);NET.host=true;NET.lobby=true;netPush();lobbyTick()}
 function lobbyMates(){return ROOM.peers().filter(p=>!p.sameTab&&p.presence&&p.presence.g===NET.code&&Array.isArray(p.presence.s))}
-function lobbyStart(){if(!NET||!NET.lobby||!NET.host||lobbyMates().length+1<LOBBY_MIN)return;NET.lobby=false;closeCtrl();startGame(NET.mode);netPush()}
+function lobbyStart(){if(!NET||!NET.lobby||!NET.host||lobbyMates().length+1<LOBBY_MIN)return;NET.lobby=false;NET.split=1;closeCtrl();startGame(NET.mode);netPush()}
 function lobbyTick(){
   if(!NET||!NET.lobby||!ROOM)return;
   const me=ROOM.peers().find(p=>p.sameTab);if(me)NET.me=me.peer;
   const mates=lobbyMates();let first=null;for(const p of mates)if(!first||(+p.presence.jt||0)<(+first.presence.jt||0))first=p;
   NET.host=!first||NET.jt<(+first.presence.jt||0); // if the host leaves, the next player takes over
   if(!NET.host&&!first.presence.lb){ // the host has started: a click is needed before the game may take the mouse
-    NET.lobby=false;NET.grace=3;closeCtrl();mode=NET.mode;resetGame();state='paused';screen('pause','Match started',MODE_NAME[NET.md]+' on '+MAP_NAME[MAP]);$('ov-btn').textContent='Enter match';return}
+    NET.lobby=false;NET.split=1;NET.grace=3;closeCtrl();mode=NET.mode;resetGame();state='paused';screen('pause','Match started',MODE_NAME[NET.md]+' on '+MAP_NAME[MAP]);$('ov-btn').textContent='Enter match';return}
   const names=[myName+' (you)'+(NET.host?' \u00b7 host':''),...mates.map(p=>cleanName(p.presence.nm)+(!NET.host&&p===first?' \u00b7 host':''))];
   $('lobinfo').textContent=MODE_NAME[NET.md]+' \u00b7 '+MAP_NAME[MAP];
   const list=$('loblist'),key=JSON.stringify(names);if(list.dataset.key!==key){list.dataset.key=key;list.innerHTML=names.map(n=>'<div class="mrow"><b>'+esc(n)+'</b></div>').join('')}
