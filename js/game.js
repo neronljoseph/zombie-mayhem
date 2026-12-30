@@ -92,6 +92,7 @@ function update(dt){
   const ax=pad.x||touch.mx,ay=pad.y||touch.my,an=Math.min(1,Math.hypot(ax,ay));if(an&&!fx&&!fz){fx=ax;fz=ay}
   const crouchWant=keys.KeyC||P.slideT>0||P.down;P.crouch+=((crouchWant?1:0)-P.crouch)*Math.min(1,dt*12);
   const sprinting=!P.down&&(keys.ShiftLeft||keys.ShiftRight)&&adsK<.3&&P.crouch<.5&&fz<0;
+  if(sprinting)speedBurst(); // Athlete: sprinting sets off the burst when it is ready, otherwise it is a plain sprint
   const l=Math.hypot(fx,fz)||1,sp=(an&&an<1?an:1)*(sprinting?11*(CLS.flaw('officer')?.9:1):7*(1-.4*adsK)*(1-.45*P.crouch))*(CLS.burst>0?1.35:1)*MOD.speed*(P.down?.35:1)*((P.slowT=Math.max(0,(P.slowT||0)-dt))>0?.6:1),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   const tx=(fx*cy+fz*sy)/l*sp*(fx||fz?1:0),tz=(-fx*sy+fz*cy)/l*sp*(fx||fz?1:0);
   if(P.slideT>0){P.slideT-=dt;const f=Math.exp(-dt*1.6);P.vx*=f;P.vz*=f}

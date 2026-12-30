@@ -1,7 +1,7 @@
 /* menus.js: gamepad and touch, map screen, menu scene, settings page, keyboard and mouse input. */
 /* ---------- [Z27] gamepad and touch ---------- */
 /* [Z58] controller buttons can be changed in Settings. PADBINDS: name, action, default button (standard layout). Start (9) always pauses */
-const PADBINDS=[['Fire','KeyF',7],['Aim','ads',6],['Jump','Space',0],['Crouch','KeyC',1],['Reload','KeyR',2],['Use / buy','KeyE',12],['Sprint','ShiftLeft',10],['Melee','KeyV',4],['Speed burst (Athlete)','KeyQ',-1],['Grenade','KeyG',5],['Monkey Bomb','KeyT',13],['Last weapon / wheel','KeyX',3],['Flashlight','KeyZ',11],['Fire mode','KeyB',8],['Next weapon','next',15],['Previous weapon','prev',14]];
+const PADBINDS=[['Fire','KeyF',7],['Aim','ads',6],['Jump','Space',0],['Crouch','KeyC',1],['Reload','KeyR',2],['Use / buy','KeyE',12],['Sprint','ShiftLeft',10],['Melee','KeyV',4],['Grenade','KeyG',5],['Monkey Bomb','KeyT',13],['Last weapon / wheel','KeyX',3],['Flashlight','KeyZ',11],['Fire mode','KeyB',8],['Next weapon','next',15],['Previous weapon','prev',14]];
 const PADNAME=['A','B','X','Y','Left bumper','Right bumper','Left trigger','Right trigger','View','Start','Left stick click','Right stick click','D-pad up','D-pad down','D-pad left','D-pad right'];
 let padSet={},padWait=null,PADKEYS={};
 try{const v=JSON.parse(localStorage.getItem('wm-pad')||'{}');for(const[,c]of PADBINDS)if(Number.isInteger(v[c])&&v[c]>=-1&&v[c]<32)padSet[c]=v[c]}catch(e){}
@@ -223,7 +223,7 @@ function press(code,rep){
   if(code==='KeyZ'&&!rep)toggleFlashlight();if(code==='KeyB'&&!rep)toggleFireMode();
   if(code==='KeyE')useInteract(rep);
   if(code==='KeyG'&&!rep)nadeHold();if(code==='KeyT'&&!rep)ARS.toss();
-  if((code==='KeyV'||code==='KeyQ'&&!CLS.has('athlete'))&&!rep)melee();if(code==='KeyQ'&&!rep)speedBurst();
+  if((code==='KeyV'||code==='KeyQ')&&!rep)melee();
   if(code==='KeyC'&&!rep&&state==='play'&&!P.air&&Math.hypot(P.vx,P.vz)>8.5&&P.slideT<=0){const a=CLS.has('athlete'),b=a&&CLS.burst>0;P.slideT=b?1.15:a?.95:.75;const v=Math.hypot(P.vx,P.vz),s=(b?17:a?15:13)/v;P.vx*=s;P.vz*=s;sfx('slide',{dry:true})}
   if(state==='draft'&&code>='Digit1'&&code<='Digit3'){pickUpgrade(+code.slice(5)-1);return}
   if(code==='Escape'&&closeCtrl())return;
