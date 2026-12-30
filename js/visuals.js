@@ -761,8 +761,8 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=7aab6246ef');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=7aab6246ef'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=6fce8eede1');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=6fce8eede1'});
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
       s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
@@ -1173,9 +1173,9 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 // [V18] the new survivors live in their own file; the older bodies stand in until it has loaded, or if it can't
 let SV=null;const HUMAN=(L,q,o)=>{if(SV)try{return SV.human(L,q,o)}catch(e){console.warn('survivor',e)}return ZM.human(L,q)};
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-{const s=document.createElement('script');s.src='js/survivors.js?v=7aab6246ef';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
+{const s=document.createElement('script');s.src='js/survivors.js?v=6fce8eede1';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
 const DRESS=(()=>{
-  const TABS=[['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
+  const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
   const doc=document,mk=(t,c,p,x)=>{const e=doc.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(p)p.appendChild(e);return e},btn=(c,p,x,f)=>{const b=mk('button',c,p,x);b.type='button';b.addEventListener('click',f);return b};
   let L=null,back=null,tab='body',open=false,doll=null,yaw=.35,vy=0,near=0,zoom=null,pop=0,T=0,tiles=[],due=0;
@@ -1189,7 +1189,7 @@ const DRESS=(()=>{
   for(const[k,name,t,c,pal]of LOOK.F){const s=mk('section','lrow',list);s.dataset.tab=t;mk('h3','',s,name);rows[k]=s;const col=c==='#',g=mk('div',col?'lcols':'lopts'+(PIC[k]?' pic':''),s);
     (col?pal:c).forEach((v,i)=>{if(k==='top'&&i===0||k==='hat'&&i===5||k==='gear'&&i===1)return; // [C3] class items
       const b=btn(col?'lcol':'lopt',g,'',()=>k==='sex'?turnTo(i):put({...L,[k]:i}));if(col){b.style.background='#'+v.toString(16).padStart(6,'0');b.setAttribute('aria-label',name+' '+(i+1))}else{const p=PIC[k]?mk('i','',b):null;mk('span','',b,v);if(p)tiles.push({k,n:i,b,i:p,cam:PIC[k]})}b.dataset.k=k;b.dataset.n=i})}
-  const foot=mk('div','lfoot',P),done=btn('btn',foot,'Done',()=>closeCtrl());done.setAttribute('data-back','');btn('btn alt',foot,'Surprise me',()=>put(LOOK.random()));const undo=btn('btn alt',foot,'Undo changes',()=>{put(back?{...back}:{...first},!back)});
+  const foot=mk('div','lfoot',P),done=btn('btn',foot,'Done',()=>closeCtrl());done.setAttribute('data-back','');btn('btn alt',foot,'Surprise me',()=>put(LOOK.random()));const undo=btn('btn alt',foot,'Undo changes',()=>{if(hooks.undo)hooks.undo();put(back?{...back}:{...first},!back)});
   const turn=mk('div','lturn',P);btn('btn alt',turn,'Turn',()=>{vy=0;goal=yaw+Math.PI/2}).setAttribute('aria-label','Turn the character');const zb=btn('btn alt',turn,'Close up',()=>{zoom=!isNear()});
   let goal=null;const first=LOOK.PRE[0][1],isNear=()=>zoom===null?tab==='hair'||tab==='face':zoom;
   function pick(k){tab=k;zoom=null;list.scrollTop=0;sync()}
@@ -1199,11 +1199,11 @@ const DRESS=(()=>{
     list.querySelectorAll('[data-k]').forEach(b=>{const on=L[b.dataset.k]==b.dataset.n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     due=performance.now()+(tiles.some(t=>!t.at&&t.b.offsetParent)?0:350)}
   // switching the gender brings a hairstyle and clothes that suit; switching back brings your own again
-  let had=[];const other=i=>LOOK.swap(L,i,had[i]);function turnTo(i){if(i===L.sex)return;const n=other(i);had[L.sex]={...L};put(n)}
+  const hooks={};let had=[];const other=i=>LOOK.swap(L,i,had[i]);function turnTo(i){if(i===L.sex)return;const n=other(i);had[L.sex]={...L};put(n)}
   function put(n,forget){L=n;LOOK.set(forget?null:n);build();sync();pop=1}
-  function build(){const o=doll;doll=HUMAN(L);if(o){scene.remove(o.root);o.free()}scene.add(doll.root);if(++built>40){built=0;ZM.trim()}}
+  function build(){const o=doll;doll=HUMAN({...L,cls:CLS.pick});if(o){scene.remove(o.root);o.free()}scene.add(doll.root);if(++built>40){built=0;ZM.trim()}}
   let built=0;
-  function show(){back=LOOK.mine?{...LOOK.mine}:null;had=[];L=back?{...back}:{...first};openSub('look','Your character');open=true;yaw=.3;vy=0;goal=null;zoom=null;tab='body';build();sync();tabs.children[0].focus({preventScroll:true})}
+  function show(){const open2=$('ov').classList.contains('look');back=LOOK.mine?{...LOOK.mine}:null;had=[];L=back?{...back}:{...first};openSub('look','Your character');open=true;yaw=.3;vy=0;goal=null;zoom=null;tab=open2?tab:'cls';if(hooks.show)hooks.show();build();sync();tabs.querySelector('.on').focus({preventScroll:true})}
   function hide(){open=false;if(doll){scene.remove(doll.root);doll.free();doll=null}ZM.trim();camera.clearViewOffset();applySet()}
   const cc=closeCtrl;closeCtrl=function(){const was=open,r=cc();if(was){$('ov').classList.remove('look');hide();go.focus({preventScroll:true})}return r};
   // turn by dragging anywhere beside the panel, scroll to go closer
@@ -1246,6 +1246,6 @@ const DRESS=(()=>{
     let tv=H/2/D/fy;const asp=innerWidth/innerHeight,need=(1.35+(.8-1.35)*near)/2/D/fx/asp;tv=Math.max(tv,need);camera.fov=2*Math.atan(tv)*180/Math.PI;camera.updateProjectionMatrix();
     camera.setViewOffset(innerWidth,innerHeight,tall?0:-r.right/2,tall?(innerHeight-r.top)/2:0,innerWidth,innerHeight);camera.position.set(bx,Y,Z+D);camera.rotation.set(0,0,0);pictures()};
   SVON.on.push(LATER,()=>{memo.clear();for(const t of tiles)t.at='';if(open)build()});
-  return{show,hide,put,pick,get open(){return open},get look(){return L}}
+  return{show,hide,put,pick,hooks,redo(){if(open){build();pop=1}},get open(){return open},get look(){return L}}
 })();
 /* ---------- [V-END] ---------- */

@@ -1,4 +1,4 @@
-/* classes.js [C1]: the class row on the main menu, the Athlete's speed burst and what tells them apart.
+/* classes.js [C1]: the class choice in Customize character, the Athlete's speed burst and what tells them apart.
    Class rules live in CLS (state.js). Plug points for later pieces: CLS.id (mine), rps.get(peer).cls (teammates),
    CLS.extra and CLS.noDown (quest reward: an ability from another class, and no downside). */
 const CLASSES=[
@@ -10,13 +10,16 @@ const CLASSES=[
 // the remembered pick
 const classStore={read(){try{return localStorage.getItem('wm-class')||''}catch(e){return''}},write(v){try{localStorage.setItem('wm-class',v)}catch(e){}}};
 {const v=classStore.read();if(CLASSES.some(c=>c[0]===v))CLS.pick=v}
-{const st=document.createElement('style');st.textContent='#cls{margin-top:8px}#cls .row{display:flex;flex-wrap:wrap;gap:6px}#ov #cls button{margin:0;width:auto;font-size:16px;padding:3px 10px;min-height:32px;background:#fbf5e4}#ov #cls button.on{background:#f2b632}#cls p{margin:6px 0 0;font-size:14px;line-height:1.25;max-width:320px}#ov:not(.menu) #cls{display:none}@media (max-height:430px){#cls{margin-top:4px}#cls h2,#cls p{display:none}#ov #cls button{font-size:13px;min-height:28px;padding:2px 6px}#cls .row{gap:4px}}'+
+{const st=document.createElement('style');st.textContent='@media(max-width:480px){#lookp .ltabs button{padding-left:4px;padding-right:4px;font-size:13px}} #lclass{display:flex;flex-direction:column;gap:8px}#ov #lclass button{display:block;width:100%;margin:0;text-align:left;padding:8px 14px}#lclass button b{display:block;font-size:21px;font-weight:400}#lclass button span{display:block;font-size:15px;line-height:1.25}'+
   '#burst{position:absolute;left:20px;top:46%;background:#f4ecd8;color:#22223b;border:3px solid #22223b;border-radius:8px;padding:8px 12px;font-size:16px;display:none}#burst.on{background:#f2b632}#burst.wait{opacity:.6}';document.head.appendChild(st)}
-{const box=document.createElement('div');box.id='cls';box.innerHTML='<h2>Class (Zombies)</h2><div class="row"></div><p></p>';$('side').appendChild(box);
-  const row=box.querySelector('.row'),note=box.querySelector('p');
-  const draw=()=>{[...row.children].forEach((b,i)=>{const on=CLASSES[i][0]===CLS.pick;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});note.textContent=CLASSES.find(c=>c[0]===CLS.pick)[2]};
-  for(const[id,name]of CLASSES){const b=document.createElement('button');b.type='button';b.textContent=name;b.addEventListener('click',()=>{CLS.pick=id;classStore.write(id);draw()});row.appendChild(b)}
-  draw()}
+// [C4] picked in Customize character (Neron), as the Class tab. Each saved character remembers its own (profile.js)
+if(typeof DRESS!=='undefined'){const sec=document.createElement('section');sec.className='lrow';sec.dataset.tab='cls';sec.style.display='none';sec.innerHTML='<h3>Class (Zombies)</h3><div id="lclass"></div>';
+  $('lookp').querySelector('.llist').prepend(sec);
+  const box=sec.querySelector('#lclass');let was=CLS.pick;
+  const draw=()=>[...box.children].forEach((b,i)=>{const on=CLASSES[i][0]===CLS.pick;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+  const set=id=>{if(id===CLS.pick)return;CLS.pick=id;classStore.write(id);if(CLS.saved)CLS.saved();draw();DRESS.redo()};
+  for(const[id,name,text]of CLASSES){const b=document.createElement('button');b.type='button';b.className='lopt';b.innerHTML='<b></b><span></span>';b.firstChild.textContent=name;b.lastChild.textContent=text;b.addEventListener('click',()=>set(id));box.appendChild(b)}
+  DRESS.hooks.show=()=>{was=CLS.pick;draw()};DRESS.hooks.undo=()=>set(was);draw()}
 // Athlete: speed burst, set off by sprinting; the HUD box only shows whether it is ready
 function speedBurst(){if(state!=='play'||!CLS.has('athlete')||P.dead||P.down||CLS.wait>0)return;CLS.burst=3;CLS.wait=23;sfx('slide',{dry:true});callout('SPEED BURST!','#ffd166')}
 {const b=document.createElement('div');b.id='burst';$('hud').appendChild(b);
