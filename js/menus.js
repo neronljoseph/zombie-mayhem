@@ -25,14 +25,14 @@ function pollPad(dt){
   pad.b=now}
 function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display='block';document.body.classList.add('touching');tip()}
 /* [Z66] touch: the left 35% moves; the rest shoots and aims (dragging off a button aims too) (tap: one shot, drag: aim, tap twice and hold: keep firing);
-   four buttons and pause; tap the ammo box to swap guns, hold it for the wheel. Shooting with a zombie in knife reach stabs it */
+   four buttons and pause; tap the ammo box to swap guns, hold it for the wheel. The knife has its own button */
 {const T=$('touch'),st=$('tstick'),nub=$('tnub'),TAP=300,SLOP=12,B={};T.querySelectorAll('[data-b]').forEach(b=>B[b.dataset.b]=b);
  let ammoAt=null,lastTap=null,mid=null,cx=0,cy=0,lookId=null,ammoId=null;const R=new Map(),held={};
  const later=f=>requestAnimationFrame(()=>requestAnimationFrame(f));                    // after the game loop has seen the press
  const down=c=>{held[c]=true;press(c,false)},up=c=>{if(held[c]){held[c]=false;release(c)}};
- const firing=()=>[...R.values()].some(f=>f.fire),stab=()=>{if(meleeCd<=0&&!P.down&&!handsBusy()&&knifeTarget()){melee();return true}return false};
- const fireStart=f=>{if(state!=='play')return;f.fire=true;stab();down('KeyF')};
- const tap=()=>{if(stab()||held.KeyF)return;down('KeyF');later(()=>{if(!firing())up('KeyF')})};
+ const firing=()=>[...R.values()].some(f=>f.fire);
+ const fireStart=f=>{if(state!=='play')return;f.fire=true;down('KeyF')};
+ const tap=()=>{if(held.KeyF)return;down('KeyF');later(()=>{if(!firing())up('KeyF')})};
  const onAmmo=t=>{const r=$('ammo').getBoundingClientRect();return t.clientX>r.left-80&&t.clientX<r.right+8&&t.clientY>r.top-30&&t.clientY<r.bottom+30};
  const stickHome=()=>{mid=null;touch.mx=touch.my=0;keys.ShiftLeft=false;nub.style.transform='';st.classList.remove('live');st.style.left=st.style.top=st.style.bottom=''};
  addEventListener('touchstart',enableTouch,{once:true,passive:true});
@@ -64,6 +64,7 @@ function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display
    ok=>{clearTimeout(tm);if(!how&&ok){down('Space');later(()=>up('Space'))}else{up('Space');up('KeyC')}},
    ()=>{if(!how){clearTimeout(tm);how='jump';down('Space')}})}
  btn(B.nade,()=>down('KeyG'),ok=>{if(!ok)NA.on=false;up('KeyG')});                  // hold shows the path, drag to aim it, let go to throw
+ btn(B.knife,()=>{press('KeyV',false);release('KeyV')});
  btn(B.monk,()=>{press('KeyT',false);release('KeyT')});
  const act=()=>curInteract||nearDown?'use':!reloading&&ammo<magOf(cw)&&reserve[cw]>0?'reload':typeof toggleFlashlight==='function'?'light':'none';
  btn(B.act,()=>{const a=act();if(a==='use')down('KeyE');else if(a==='reload'){press('KeyR',false);release('KeyR')}else if(a==='light')toggleFlashlight()},()=>up('KeyE'));
@@ -72,7 +73,7 @@ function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display
  LOADED.then(()=>setInterval(()=>{if(firing()&&!WEAPONS[cw].auto&&cd<=0&&!burstN&&!reloading)firePrev=false},50));   // holding keeps a pistol or shotgun shooting too
  LOADED.then(()=>setInterval(()=>{if(!touch.on)return;
    if(state!=='play'){if(mid!==null)stickHome();R.clear();lastTap=null;lookId=ammoId=null;for(const c in held)up(c);return}
-   if(firing())stab();
+   
    const a=act(),A=B.act;if(A.dataset.a!==a)A.dataset.a=a;B.aim.classList.toggle('on',adsHeld);
    B.monk.classList.toggle('has',P.monk>0);const mk=P.monk>0?String(P.monk):'';if($('tmk').textContent!==mk)$('tmk').textContent=mk;
    if(!told){told=true;try{if(!localStorage.getItem('wm-touchtip')){localStorage.setItem('wm-touchtip','1');popup('Right side: tap to shoot, double tap and hold to keep firing','#fff')}}catch(e){}}},100))}

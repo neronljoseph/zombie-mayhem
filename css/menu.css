@@ -52,7 +52,7 @@ table.res{margin:10px auto;border-collapse:collapse;font-size:16px}table.res td,
 #touch [data-b=pause]{right:150px;top:16px;width:40px;height:40px}
 #touch [data-b=act] svg{display:none}#touch [data-a=use] .i-use,#touch [data-a=reload] .i-reload,#touch [data-a=none] .i-reload,#touch [data-a=light] .i-light,#touch [data-b=act]:not([data-a]) .i-reload{display:block}#touch [data-a=none]{opacity:.35}#touch [data-a=use]{background:#5b7a1f}
 #tmk{position:absolute;top:-16px;font:700 12px 'Fredoka',system-ui,sans-serif;font-style:normal;color:#ffd166;text-shadow:0 1px 2px #000;white-space:nowrap;pointer-events:none}
-#touch [data-b=monk]{display:none;right:calc(178px + env(safe-area-inset-right));bottom:22px;width:56px;height:56px}#touch [data-b=monk].has{display:flex}
+#touch [data-b=knife]{right:calc(180px + env(safe-area-inset-right));bottom:94px;width:56px;height:56px}#touch [data-b=monk]{display:none;right:calc(178px + env(safe-area-inset-right));bottom:22px;width:56px;height:56px}#touch [data-b=monk].has{display:flex}
 body.padding #touch{opacity:0}.cgrp.tg{display:none}.touching .cgrp.tg{display:block}
 .touching #cash{bottom:auto;top:132px;transform:scale(.75);transform-origin:left top}.touching #ammo{bottom:auto;top:62px;transform:scale(.7);transform-origin:right top}.touching #objective{font-size:13px;top:92px;max-width:30vw}.touching #prompt{bottom:128px}.touching #perks{display:none}
 @media(max-width:900px){#ov.menu{background:rgba(7,12,10,.8)}#ov.menu #card{grid-template-columns:minmax(0,1fr);max-width:560px;margin:0 auto;align-content:start}#ov.menu #side{grid-column:1;grid-row:auto;margin-top:16px;background:#141d18}}
