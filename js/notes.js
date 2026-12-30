@@ -1,6 +1,8 @@
 /* notes.js: what the Patch notes window on the main menu shows, newest update first.
    To add one, put a new block at the top: id (any new text; it lights the New tag), title, date, and short lines a player understands. */
 const NOTES=[
+{id:'2026-12-30-survivors',title:'New teammate looks',date:'December 30, 2026',items:[
+  'Your teammates are now an officer, a builder, a student and an athlete, drawn in the game\'s anime style.']},
 {id:'2026-12-30-fixes',title:'Bug fixes',date:'December 30, 2026',items:[
   'Zombies no longer get stuck behind see-through racks and rails.',
   'School: zombies no longer get stuck at the empty pool, which has wider steps and handrails now.',
