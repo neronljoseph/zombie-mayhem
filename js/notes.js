@@ -4,6 +4,9 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-30-welcome',title:'Welcome!',date:'December 30, 2026',at:'2026-12-30T19:23Z',items:[
+  'The home screen greets you by name. On the GitHub version it also shows how many other players are online.',
+  'Set your name under Player code, or in Customize character where there is no Player code button.']},
 {id:'2026-12-30-leftmenu',title:'Clearer home screen',date:'December 30, 2026',at:'2026-12-30T19:16Z',items:[
   'Customize character is now a button with the other menu buttons, and the right side of the screen is clear.',
   'Every patch note now shows its time.']},

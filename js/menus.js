@@ -95,8 +95,6 @@ $('m-zombie').addEventListener('click',()=>openMaps('solo'));
 $('ov-keep').addEventListener('click',()=>beginPlay());
 $('ov-btn').addEventListener('click',()=>{if(state==='paused')beginPlay();else if(NET){if(NET.host)netRestartLocal(true)}else startGame(mode)});
 document.querySelectorAll('[data-host]').forEach(b=>b.addEventListener('click',()=>openMaps(b.dataset.host)));
-{const ni=$('mpname');ni.value=myName;ni.addEventListener('input',()=>{myName=cleanName(ni.value);try{localStorage.setItem('wm-name',myName)}catch(e){}});
- ['click','mousedown','pointerdown','keydown'].forEach(ev=>ni.addEventListener(ev,e=>e.stopPropagation()))}
 $('ov-menu').addEventListener('click',showMenu);
 /* ---------- [Z28] menu scene, settings page ---------- */
 const menuZ=[];

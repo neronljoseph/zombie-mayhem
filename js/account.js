@@ -51,11 +51,8 @@ if(/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)){
   const field=(label,value,max,digits)=>{const i=el('input');i.maxLength=max;i.value=value;i.placeholder=label;i.autocomplete='off';i.setAttribute('aria-label',label);if(digits)i.inputMode='numeric';
     for(const ev of['click','mousedown','pointerdown','keydown'])i.addEventListener(ev,e=>e.stopPropagation());return i};
   let typed={name:'',code:''},renaming=false;
-  // the name on the home screen is locked while a code is logged in
-  const lock=()=>{const i=$('mpname'),on=!!get('wm-code');i.readOnly=on;i.style.opacity=on?.7:'';i.title=on?'Change it under Player code':''};
-  const setName=n=>{myName=n;put('wm-name',n);$('mpname').value=n};
+  const setName=n=>{myName=n;put('wm-name',n)};
   function draw(){
-    lock();
     if(box.style.display!=='flex')return;card.textContent='';const code=get('wm-code');
     if(code&&renaming){
       el('p','Your new name. You will log in with it and your code.');
@@ -70,8 +67,12 @@ if(/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)){
       const c=btn('Copy',()=>navigator.clipboard&&navigator.clipboard.writeText(pretty(code)).then(()=>c.textContent='Copied',()=>{}),true);
       btn('Log out',()=>{put('wm-code',null);put('wm-synced',null);note='';typed={name:'',code:''};draw()},true);
     }else{
-      el('p','Your name and a code of 4 to 6 digits save your level and characters, and bring them to any device.');
-      const n=field('Name',typed.name||myName,14),i=field('Code (4 to 6 digits)',typed.code,16,true);i.style.marginTop='6px';
+      // a name can be set without making a code
+      el('p','Your name');
+      const n=field('Name',typed.name||get('wm-name')||'',14);
+      btn('Save name',()=>{typed.name=n.value;if(!n.value.trim())note='Type your name.';else{setName(cleanName(n.value));note='Name saved.'}draw()});
+      el('p','Add a code of 4 to 6 digits to save your level and characters, and bring them to any device.');
+      const i=field('Code (4 to 6 digits)',typed.code,16,true);
       // both fields are kept while a message is shown
       const entry=()=>{typed={name:n.value,code:i.value};const d=i.value.trim();
         if(short(d)){if(!n.value.trim()){note='Type your name.';draw();return null}return{code:d,who:cleanName(n.value)}}
@@ -79,14 +80,13 @@ if(/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)){
         note='A code is 4 to 6 digits.';draw();return null};
       btn('Log in',()=>{const e=entry();if(!e)return;put('wm-synced',null);sync(e.code,e.who||'-')});
       btn('Make new',async()=>{const e=entry();if(!e)return;if(e.long){note='Pick 4 to 6 digits.';draw();return}
-        const was=myName;setName(e.who);put('wm-synced',null);await sync(e.code,false,true);if(!get('wm-code'))setName(was)},true);
+        const was=myName,stored=get('wm-name');setName(e.who);put('wm-synced',null);await sync(e.code,false,true);if(!get('wm-code')){myName=was;put('wm-name',stored)}},true);
       el('p','Logging in replaces the progress on this device.');
       if(note)el('p',note);
     }
     btn('Close',shut,true).setAttribute('data-back','');
   }
   open.addEventListener('click',()=>{note='';typed={name:'',code:''};renaming=false;box.style.display='flex';draw()});
-  lock();
   // keep up to date while on the main menu: on load, when you come back to the page, and after anything changes
   const idle=()=>get('wm-code')&&state==='menu'&&!NET&&!$('ov').classList.contains('sub')&&!document.hidden;
   const tick=()=>{if(idle())sync(get('wm-code'),false)};
@@ -94,11 +94,22 @@ if(/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)){
   setInterval(()=>{let base=null;try{base=JSON.parse(get('wm-synced'))}catch(e){}if(!base||!same(snap(),base))tick()},4000);
 }
 
-/* [P3] players active: everyone who has the game open, counted from the direct player connections.
-   Only on the hosted copy (window.WM_P2P): on claude.ai the room holds just the owner's own account. */
-if(window.WM_P2P){
-  const st=document.createElement('style');st.textContent='#pcount{margin:0 0 6px;font-size:16px;line-height:1.2}#ov:not(.menu) #pcount,#ov.sub #pcount{display:none}';document.head.appendChild(st);
+/* [P3] the welcome line under the title. The count of other players comes from the direct player connections, so only the
+   hosted copy (window.WM_P2P) has it: on claude.ai the room holds just the owner's own account. */
+{const st=document.createElement('style');st.textContent='#pcount{margin:2px 0 0;font-size:19px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}#ov:not(.menu) #pcount,#ov.sub #pcount{display:none}@media (orientation:landscape) and (max-height:520px){#pcount{font-size:13px;margin:0}}';document.head.appendChild(st);
   const line=document.createElement('div');line.id='pcount';$('ov-title').after(line);
-  const show=()=>{if(!ROOM){line.textContent='';return}const n=ROOM.peers().length,t=n+(n===1?' player active':' players active');if(line.textContent!==t)line.textContent=t};
-  setInterval(show,1000);show();
+  const chosen=()=>{try{const n=localStorage.getItem('wm-name');return n&&cleanName(n)!=='Player'?cleanName(n):''}catch(e){return''}};
+  const show=()=>{let t='Welcome, '+(chosen()||'survivor');
+    if(window.WM_P2P&&ROOM){const n=ROOM.peers().filter(p=>!p.sameTab).length;t='Welcome '+(chosen()||'survivor')+', '+(n||'no')+' other player'+(n===1?'':'s')+' currently online'}
+    if(line.textContent!==t)line.textContent=t};
+  setInterval(show,500);show();
+
+  // no Player code button here (claude.ai): the name is set in Customize character
+  if(!$('acc-btn')){const P=$('lookp'),row=document.createElement('label'),i=document.createElement('input');
+    row.id='lname';row.textContent='Your name ';i.type='text';i.maxLength=14;i.autocomplete='off';row.appendChild(i);P.insertBefore(row,P.querySelector('.llist'));
+    st.textContent+='#lname{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:700;font-size:17px}#lname input{flex:1;min-width:0;max-width:260px}';
+    for(const ev of['keydown','keyup'])i.addEventListener(ev,e=>e.stopPropagation());
+    $('look-btn').addEventListener('click',()=>{i.value=chosen()});
+    const guest=myName;
+    i.addEventListener('input',()=>{const v=i.value.trim();myName=v?cleanName(v):guest;try{v?localStorage.setItem('wm-name',myName):localStorage.removeItem('wm-name')}catch(e){}show()})}
 }

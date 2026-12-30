@@ -10,7 +10,7 @@
 #ov .btn:disabled{opacity:.45;cursor:default}#ov #modes .mode:disabled{background:#18221d;color:#93a399;cursor:default}
 #ov input[type=text],#ov input[type=number],#ov select{font:inherit;font-size:16px;color:var(--bone);background:#0b120f;border:2px solid #42574b;border-radius:8px;padding:7px 10px;min-height:40px}
 #ov input[type=range]{accent-color:var(--slime);width:170px}#ov input[type=checkbox]{accent-color:var(--slime);width:20px;height:20px;vertical-align:-4px}
-#modes,#side,#draft,#ctrl,#setp,#mapp,#mapgo,#dev-body{display:none}
+#modes,#draft,#ctrl,#setp,#mapp,#mapgo,#dev-body{display:none}
 #ov.menu{background:linear-gradient(90deg,rgba(7,12,10,.94) 0,rgba(7,12,10,.8) 34%,rgba(7,12,10,0) 62%)}
 #ov.menu #card{width:100%;min-height:100%;margin:0;background:none;border-radius:0;text-align:left;padding:clamp(18px,4vh,48px) clamp(16px,4vw,64px);display:grid;grid-template-columns:minmax(0,430px) minmax(0,360px);justify-content:space-between;align-content:center;column-gap:32px}
 #ov.menu #card>*{grid-column:1}
@@ -20,12 +20,10 @@
 #modes .mode:not(:disabled):hover{transform:translateX(8px);background:#31443a}
 #modes b{display:block;font-size:21px;line-height:1.15}#modes span{display:block;font-size:14px;line-height:1.35;opacity:.85}
 #modes #m-zombie{background:var(--blood)}#modes #m-zombie:hover{background:#de433b}
-#ov.menu #side{display:flex;align-items:center;gap:12px;margin-top:12px;padding:5px 6px 5px 14px}
-#side h2{font-size:17px;margin:0;white-space:nowrap}
+
 #maps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}#mapfor{font-size:17px;margin-top:4px}
 #ov #maps .mapb{padding:0;overflow:hidden;background:#22302a;text-align:left;font-weight:700;font-size:21px;outline:3px solid transparent;transition:outline-color .12s,transform .12s}#ov #maps .mapb:hover,#ov #maps .mapb:focus-visible{outline-color:var(--slime);transform:translateY(-4px)}#maps small{display:block;font-size:14px;font-weight:500;line-height:1.35;margin-top:2px;opacity:.85}
 #maps .mapb i,#mapgo i{display:block;aspect-ratio:16/9;background:#0b120f center/cover}#mapgo i{border-radius:10px;margin-top:16px;max-height:46vh;width:100%}#mapp.ready #maps{display:none}#mapp.ready #mapgo{display:block}#mapp.ready #map-back{display:none}#maps .mapb span{display:block;padding:10px 14px 12px}
-#mpname{flex:1;min-width:0}
 .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #33443a;font-size:15px}.mrow span{min-width:0}
 #ov .mrow .btn{margin:0;padding:5px 16px;font-size:16px}#mplist .none,#mpstat{font-size:14px;line-height:1.4;opacity:.85}
 #meta{margin-top:16px;font-weight:700;font-size:15px}#meta small{display:block;font-size:14px;font-weight:500;opacity:.85;margin-top:5px}
@@ -77,8 +75,6 @@ body.padding #touch{opacity:0}.cgrp.tg{display:none}.touching .cgrp.tg{display:b
 #ov.menu #card{grid-template-columns:minmax(0,470px);max-width:none;width:100%;margin:0;align-content:start;justify-content:space-between;padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left));min-height:100%}
 #ov.menu h1{font-size:30px;line-height:1;margin:0}#ov.menu #ov-msg{font-size:12px;margin:2px 0}
 #ov.menu #modes{grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}#ov.menu .mode{padding:5px 12px;min-height:0}#ov.menu .mode b{font-size:16px}#ov.menu .mode span{font-size:11px;margin:0}
-#ov.menu:not(.sub) #side{margin-top:6px;gap:8px;padding:2px 4px 2px 10px}
-#ov.menu:not(.sub) #side h2{font-size:14px}
 #ov.menu:not(.sub) #ov-more .btn{margin-top:6px;padding:5px 10px;font-size:14px}
 #ov.menu:not(.sub) #meta{margin-top:4px;font-size:12px}#ov.menu:not(.sub) #dev{margin-top:4px;font-size:12px}
 #ov .btn{margin-top:8px}
@@ -99,6 +95,6 @@ body.padding #touch{opacity:0}.cgrp.tg{display:none}.touching .cgrp.tg{display:b
 @media (min-height:521px) and (max-height:820px) and (min-width:901px){
 #ov.menu #card{padding-top:14px;padding-bottom:10px}#ov.menu h1{font-size:50px;line-height:1}
 #ov.menu #modes{gap:6px;margin-top:10px}#ov.menu .mode{padding:5px 16px}#ov.menu .mode b{font-size:19px}#ov.menu .mode span{font-size:13px}
-#ov.menu:not(.sub) #side{margin-top:8px}#ov.menu:not(.sub) #meta{margin-top:8px}
+#ov.menu:not(.sub) #meta{margin-top:8px}
 #ov.menu:not(.sub) #ov-more .btn{padding:5px 10px;margin-top:8px;margin-right:7px}#ov.menu:not(.sub) #dev{margin-top:6px}
 }
