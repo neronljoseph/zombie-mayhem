@@ -1,6 +1,6 @@
 /* menus.js: gamepad and touch, map screen, menu scene, settings page, keyboard and mouse input. */
 /* ---------- [Z27] gamepad and touch ---------- */
-const PADKEYS={3:'KeyX',0:'Space',1:'KeyC',2:'KeyR',5:'KeyG',4:'KeyV',7:'KeyF',12:'KeyE',10:'ShiftLeft'};
+const PADKEYS={3:'KeyX',0:'Space',1:'KeyC',2:'KeyR',5:'KeyG',4:'KeyV',7:'KeyF',12:'KeyE',13:'KeyT',10:'ShiftLeft'};
 const pad={on:false,b:[],x:0,y:0,foc:0},touch={on:false,mx:0,my:0};
 function pollPad(dt){
   let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected)}catch(e){}
@@ -102,7 +102,7 @@ function press(code,rep){
   keys[code]=true;if(code==='Tab'&&NET)renderPList();
   if(code==='KeyR')reload();
   if(code==='KeyE')useInteract();
-  if(code==='KeyG'&&!rep)nadeHold();
+  if(code==='KeyG'&&!rep)nadeHold();if(code==='KeyT'&&!rep)ARS.toss();
   if((code==='KeyV'||code==='KeyQ')&&!rep)melee();
   if(code==='KeyC'&&!rep&&state==='play'&&!P.air&&Math.hypot(P.vx,P.vz)>8.5&&P.slideT<=0){P.slideT=.75;const v=Math.hypot(P.vx,P.vz);P.vx*=13/v;P.vz*=13/v;sfx('slide',{dry:true})}
   if(state==='draft'&&code>='Digit1'&&code<='Digit3'){pickUpgrade(+code.slice(5)-1);return}
@@ -110,7 +110,7 @@ function press(code,rep){
   if(state==='play'&&(code==='KeyP'||(code==='Escape'&&!document.pointerLockElement)))pauseGame()
   if(code==='KeyM'){muted=!muted;applySet();popup(muted?'Sound off':'Sound on','#fff')}
   if(code==='KeyX')wheelKey(true,rep);
-  {const k=code>='Digit1'&&code<='Digit9'?+code.slice(5)-1:['Digit0','Minus','Equal'].indexOf(code)+9;if(k!==8||code==='Digit9')switchTo(ORDER[k])}
+  {const k=code>='Digit1'&&code<='Digit9'?+code.slice(5)-1:['Digit0','Minus','Equal'].indexOf(code)+9;if(k!==8||code==='Digit9'){const g=slotGun(k);if(g!==undefined)switchTo(g)}}
 }
 function release(code){keys[code]=false;if(code==='KeyG')nadeRelease();if(code==='KeyX')wheelKey(false);if(code==='Tab'&&NET)renderPList()}
 addEventListener('keyup',e=>release(mapKey(e.code)));

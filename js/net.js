@@ -6,7 +6,7 @@
 let ROOM=null,roomState='wait',NET=null,NID=0,TP=P;
 const PCOL=['#ff5d73','#4dabf7','#06d6a0','#ffd166','#b197fc','#ff922b','#f783ac','#74c0fc'];
 const MODE_NAME={zombie:'Co-op zombies',tdm:'Team deathmatch',dm:'Deathmatch'},MAP_NAME={warehouse:'Warehouse',mall:'Mayhem Mall',school:'Mayhem High'},TEAM_COL=['#ff5d73','#4dabf7'],TEAM_NAME=['Red','Blue'],TDM_GOAL=30;
-const DM_GOAL=15,PVP=[20,55,16,25,14,48,24,38,26,90,11,40]; // shotgun: per pellet, with distance falloff
+const DM_GOAL=15,PVP=[20,55,16,25,14,48,24,38,26,90,11,40,0,0]; // shotgun: per pellet, with distance falloff
 const DM_SPAWNS=SCHOOL?SCHOOL.DM:MAP==='mall'?[[17,10,0],[2,-8,0],[32,-8,0],[-20,3,0],[-4,13,0],[-20,26,0],[14,23,0],[31,26,0],[46,-20,BASE],[62,18,BASE],[38,6,BASE],[52,-8,0],[48,18,0],[-20,-14,LOFT],[28,-14,LOFT],[-9,3,LOFT],[2,10,LOFT],[32,8,LOFT]]:[[-4,16,0],[18,-8,0],[-18,-19,5],[-20,15,5],[0,8,-4.5],[18,20,-4.5],[60,0,0],[35,24,0],[-20,-6,0],[12,-19,0],[0,-19,5],[14,10,0],[48,-10,0],[30,-5,0]];
 const PRESET={gl:{pKill:0,pHurt:4.5,pMin:8,pMax:55,eKill:3,eHurt:4.8,eDmg:4,bonus:0,chain:3},zap:{pKill:0,pHurt:2.2,pMin:3,pMax:12,eKill:0,eHurt:3,eDmg:16,bonus:0,chain:2,late:0},nade:{pKill:1.2,pHurt:5,pMin:10,pMax:60,eKill:3.6,eHurt:5.5,eDmg:4,bonus:0,chain:4},bolt:{pKill:0,pHurt:3.5,pMin:8,pMax:45,eKill:2.2,eHurt:4,eDmg:3,bonus:25,chain:2.5}};
 const rps=new Map(),rproj=[];
@@ -181,6 +181,7 @@ function netHandle(x,from,rp){
   switch(x.t){
     case 's':if(Array.isArray(x.a)&&Array.isArray(x.b)){tracer(V3(x.a),V3(x.b),.06);if((x.w|0)>=0)gunAt((WEAPONS[x.w|0]||WEAPONS[0]).snd||'pistol',+x.a[0],+x.a[2],.85)}break;
     case 'pj':remoteProj(x);break;
+    case 'wn':ARS.net(x,from);break;                                                       // wonder guns, upgrade effects, monkey bombs (arsenal.js)
     case 'bl':{const o=PRESET[x.o];if(o)blast(+x.x||0,+x.y||0,+x.z||0,clamp(+x.sc||.6,.2,1.2),o,from,clamp(+x.k||1,.2,12))}break;
     case 'br':{const b=barrels[x.i|0];if(b&&b.alive)queueBoom(b,0,from)}break;
     case 'eh':if(NET.host){const e=enemyById(x.id|0);if(e){if(x.m&&rp){const dx=e.x-rp.x,dz=e.z-rp.z,d=Math.hypot(dx,dz)||1;e.kb=[dx/d*1.6,dz/d*1.6];e.stagT=.6;e.atkT=0;e.atkCd=.6}
@@ -207,7 +208,7 @@ function netHandle(x,from,rp){
   }
 }
 function remoteProj(x){
-  if(!Array.isArray(x.p)||!Array.isArray(x.v))return;const p=V3(x.p),v=V3(x.v);
+  if(!Array.isArray(x.p)||!Array.isArray(x.v))return;const p=V3(x.p),v=V3(x.v);if(x.k===5){ARS.monk(p,v,true,String(x.id||''));return}
   if(x.k===1){const m=outlined(new THREE.Mesh(nadeGeo,nadeMat),.15),led=new THREE.Mesh(new THREE.SphereGeometry(.05,6,4),nadeLed);led.position.y=.13;m.add(led);m.position.copy(p);scene.add(m);nades.push({m,led,v,t:2.1,vis:true})}
   else{const l=v.length()||1;gunAt(x.k===2?'zap':x.k===3?'launcher':'bow',p.x,p.z);if(x.k===2)spawnZap(p,v,1,true);else if(x.k===3)spawnGL(p,v,1,true);else spawnArrow(p,v.clone().divideScalar(l),l,0,true)}
 }

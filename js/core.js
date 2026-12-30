@@ -12,7 +12,7 @@ try{const v=JSON.parse(localStorage.getItem('wm-set')||'{}');for(const k in SET)
 SET.vol=clamp(SET.vol,0,100);SET.mus=clamp(SET.mus,0,100);SET.fov=clamp(SET.fov,60,100);SET.afov=clamp(SET.afov,70,130);if(!['low','medium','high'].includes(SET.q))SET.q='high';
 const saveSet=()=>{try{localStorage.setItem('wm-set',JSON.stringify(SET))}catch(e){}};
 const pixRatio=()=>{const d=devicePixelRatio||1;return SET.q==='low'?Math.min(d,1)*.65:SET.q==='medium'?Math.min(d,1):Math.min(d,1.5)};
-const BINDS=[['Forward','KeyW'],['Back','KeyS'],['Left','KeyA'],['Right','KeyD'],['Sprint','ShiftLeft'],['Jump','Space'],['Crouch','KeyC'],['Reload','KeyR'],['Use / buy','KeyE'],['Grenade','KeyG'],['Melee','KeyV'],['Last weapon / hold for wheel','KeyX'],['Mute','KeyM'],['Pause','KeyP']];
+const BINDS=[['Forward','KeyW'],['Back','KeyS'],['Left','KeyA'],['Right','KeyD'],['Sprint','ShiftLeft'],['Jump','Space'],['Crouch','KeyC'],['Reload','KeyR'],['Use / buy','KeyE'],['Grenade','KeyG'],['Monkey Bomb','KeyT'],['Melee','KeyV'],['Last weapon / hold for wheel','KeyX'],['Mute','KeyM'],['Pause','KeyP']];
 let KM={};
 function buildKM(){KM={};for(const[,c]of BINDS)if(SET.binds[c]&&SET.binds[c]!==c)KM[c]=KM[c]||'none';for(const[,c]of BINDS){const b=SET.binds[c];if(b&&b!==c)KM[b]=c}}
 buildKM();const mapKey=c=>KM[c]||c; // physical key -> the game's own key

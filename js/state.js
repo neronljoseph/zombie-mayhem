@@ -9,7 +9,7 @@ const MOD={};function resetMods(){Object.assign(MOD,{dmg:1,reload:1,mag:0,rate:1
 const magOf=i=>WEAPONS[i].proj?1:WEAPONS[i].fix?WEAPONS[i].mag:Math.round(WEAPONS[i].mag*(1+MOD.mag)*(upg[i]?1.5:1));
 let houndRound=false,nextHound=6,lastHound=null,houndFlashT=4; // [Z2]
 let combo=0,comboT=0,multiN=0,multiT=0,cash=0,waveHurt=false,waveDone=false,secondWind=false,invulnT=0,curInteract=null;
-const owned=WEAPONS.map(()=>true),reserve=WEAPONS.map(()=>1/0),RESMAX=[96,14,240,180,48,48,300,80,168,35,36,18],pu={insta:0,dbl:0,sale:0},perksOwned={};
+const owned=WEAPONS.map(()=>true),reserve=WEAPONS.map(()=>1/0),RESMAX=[96,14,240,180,48,48,300,80,168,35,36,18,12,8],pu={insta:0,dbl:0,sale:0},perksOwned={};
 let xp=0;try{xp=+localStorage.getItem('wm-xp')||0}catch(e){}
 const bestWave={base:0,zombie:0};for(const k in bestWave){try{bestWave[k]=+localStorage.getItem('wm-bestwave-'+k)||0}catch(e){}}
 function levelInfo(x){let lv=1,need=500;while(x>=need){x-=need;lv++;need=500+lv*150}return{lv,cur:Math.floor(x),need}}

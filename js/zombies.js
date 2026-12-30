@@ -31,7 +31,7 @@ function hud(){
   wheelSync();
   const Wp=WEAPONS[cw];$('ammoname').textContent=gunName(cw);
   $('ammotxt').textContent=reserve[cw]===1/0?ammo+' / '+magOf(cw):ammo+' | '+reserve[cw];
-  $('gren').textContent='Grenades '+(P.gren||0);$('ammosub').innerHTML=reloading?(Wp.proj?'Cranking...':'Reloading...'):(ammo===0&&reserve[cw]<=0?'Out of ammo!':Wp.proj?'Explosive bolts':(ammo===0?'Press R':'&nbsp;'));
+  $('gren').textContent='Grenades '+(P.gren||0)+(P.monk>0?' · Monkeys '+P.monk:'');$('ammosub').innerHTML=reloading?(Wp.proj?'Cranking...':'Reloading...'):(ammo===0&&reserve[cw]<=0?'Out of ammo!':Wp.proj?'Explosive bolts':(ammo===0?'Press R':'&nbsp;'));
 }
 function tip(){
   const locked=document.pointerLockElement===canvas;

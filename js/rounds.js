@@ -173,10 +173,10 @@ function buildZombieProps(){
     const grp=new THREE.Group();grp.add(m);grp.position.set(wb.at[0],wb.at[3]+1.75,wb.at[1]);grp.rotation.y=wb.at[2];scene.add(grp);zObjs.push({grp});
     const fx=wb.at[0]+Math.sin(wb.at[2])*.8,fz=wb.at[1]+Math.cos(wb.at[2])*.8;
     interacts.push({x:fx,z:fz,y:wb.at[3],r:2.2,
-      label:()=>owned[wb.i]?'Refill '+W.name+' ammo and grenades':'Buy '+W.name,cost:()=>owned[wb.i]?wb.ammo:wb.price,
+      label:()=>owned[wb.i]?'Refill '+W.name+' ammo and grenades':'Buy '+W.name+swapNote(wb.i),cost:()=>owned[wb.i]?wb.ammo:wb.price,
       can:()=>!owned[wb.i]||P.gren<NADES||reserve[wb.i]<resMax(wb.i)||(wb.i===cw?ammo:ammoW[wb.i])<magOf(wb.i),
-      use:()=>{const fresh=!owned[wb.i];owned[wb.i]=true;reserve[wb.i]=Math.min(resMax(wb.i),(fresh||!isFinite(reserve[wb.i])?0:reserve[wb.i])+Math.ceil(resMax(wb.i)/2));if(wb.i===cw)ammo=magOf(cw);else ammoW[wb.i]=magOf(wb.i);
-        if(fresh){switchTo(wb.i);callout(W.name.toUpperCase()+'!','#ffd166')}else{P.gren=NADES;popup('Ammo and grenades refilled','#74c0fc')}hud()}});
+      use:()=>{const fresh=!owned[wb.i];reserve[wb.i]=Math.min(resMax(wb.i),(fresh||!isFinite(reserve[wb.i])?0:reserve[wb.i])+Math.ceil(resMax(wb.i)/2));if(wb.i===cw)ammo=magOf(cw);else ammoW[wb.i]=magOf(wb.i);
+        if(fresh){takeGun(wb.i);callout(W.name.toUpperCase()+'!','#ffd166')}else{P.gren=NADES;popup('Ammo and grenades refilled','#74c0fc')}hud()}});
   }
   const plankM=[toon(0xb07d4f),toon(0x9c6644),toon(0xc49a6c)];
   for(const[x,z,ax,w,cost,name,dy,zones,sides]of DEBRIS){   // sides: [name on the low x/z side, name on the high side], when each side of the door shows where it leads
@@ -330,7 +330,7 @@ function updateDrops(dt){
 }
 function collectPU(p){
   callout(p.name+'!',p.css);sfx('page',{ui:true});[0,3,7,12].forEach((n,i)=>sfx('m_pizz2',{ui:true,d:.05+i*.08,r:Math.pow(2,n/12),j:0,v:1.2,gap:0}));if(p.id==='carp')for(let i=0;i<5;i++)sfx('board_fix',{d:.4+i*.17});
-  if(p.id==='ammo'){for(let i=0;i<WEAPONS.length;i++)if(owned[i]){reserve[i]=resMax(i);ammoW[i]=magOf(i)}ammo=magOf(cw);reloading=false;P.gren=4}
+  if(p.id==='ammo'){for(let i=0;i<WEAPONS.length;i++)if(owned[i]){reserve[i]=resMax(i);ammoW[i]=magOf(i)}ammo=magOf(cw);reloading=false;P.gren=4;if(P.mkOwn)P.monk=MONKS}
   else if(p.id==='insta')pu.insta=15;else if(p.id==='dbl')pu.dbl=20;else if(p.id==='sale')pu.sale=30;else if(p.id==='carp'){for(const b of BARS)setBoards(b,6);cash+=200}
   else if(p.id==='nuke'){if(!NET||NET.host)for(const e of enemies.slice())if(e.boss)e.hp=Math.max(1,e.hp-e.maxHp*.2);else killEnemy(e,'nuke');award(400,null,null,false);shake=1;sfx('boom',{r:.75});sfx('thunder',{d:.2,r:.8});const v=$('vig');v.style.background='rgba(255,255,255,.8)';v.classList.add('on');setTimeout(()=>{v.classList.remove('on');v.style.background=''},120)}
   hud();
@@ -345,10 +345,10 @@ const zHurt=n=>Math.round(n*clamp(1+(wave-12)*.03,1,1.75));
 const upg=[],UPCOST=[5000,10000,15000],UPDMG=[1,2,3.5,6],UPCOL=[0,0x3a1466,0x0b4a5c,0x6b3a00];
 const dmgOf=i=>WEAPONS[i].dmg*UPDMG[upg[i]||0];
 const resMax=i=>Math.round(RESMAX[i]*(upg[i]?1.5:1)*(perksOwned.pockets?1.5:1));
-const gunName=i=>WEAPONS[i].name+(upg[i]?' '+['','II','III','IV'][upg[i]]:'');
+const gunName=i=>upg[i]?UPL[i].n+['','',' II',' III'][upg[i]]:WEAPONS[i].name;                       // [W8] upgraded guns have names of their own (arsenal.js)
 function tintGun(i){guns[i].traverse(o=>{if(!o.isMesh||!o.material.emissive)return;if(!o.userData.m0)o.userData.m0=o.material;const t=upg[i]||0;
   if(!t){o.material=o.userData.m0;return}o.material=o.userData.m0.clone();o.material.emissive.setHex(UPCOL[t])})}
-function giveGun(i){const fresh=!owned[i];owned[i]=true;reserve[i]=resMax(i);if(i===cw)ammo=magOf(i);else ammoW[i]=magOf(i);if(i===cw)reloading=false;if(fresh)switchTo(i);callout(gunName(i).toUpperCase()+'!','#ffd166');hud()}
+function giveGun(i){const fresh=!owned[i];reserve[i]=resMax(i);if(i===cw)ammo=magOf(i);else ammoW[i]=magOf(i);if(i===cw)reloading=false;if(fresh)takeGun(i);callout(gunName(i).toUpperCase()+'!','#ffd166');hud()}
 
 /* zapper bolts */
 const zapGeo=new THREE.SphereGeometry(.13,12,10),zapM=new THREE.MeshBasicMaterial({color:0x5dff9a,fog:false});
@@ -424,7 +424,7 @@ function sign3(txt,sub,bg,fg){return signTex(256,96,(g,W,H)=>{g.fillStyle=bg;g.f
 const face3=(tex,w,h,x,y,z,par)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));m.position.set(x,y,z);par.add(m);return m};
 const iconTex={};
 function gunTex(i){return iconTex[i]||(iconTex[i]=signTex(256,150,(g,w,h)=>{g.fillStyle='#1a1b33';g.fillRect(0,0,w,h);g.strokeStyle='#5ee7ff';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);g.save();g.translate(48,12);g.scale(2.5,2.5);g.strokeStyle='#fff';g.lineWidth=1.4;g.fillStyle='rgba(255,255,255,.2)';
-  for(const m of ICONS[i].match(/ d="[^"]+"/g)||[]){const p=new Path2D(m.slice(4,-1));g.fill(p);g.stroke(p)}g.restore();g.fillStyle='#ffd166';g.textAlign='center';g.font=FONT;g.fillText(WEAPONS[i].name.toUpperCase(),w/2,132)}))}
+  for(const m of(i===MONK_I?MONK_ICON:ICONS[i]).match(/ d="[^"]+"/g)||[]){const p=new Path2D(m.slice(4,-1));g.fill(p);g.stroke(p)}g.restore();g.fillStyle='#ffd166';g.textAlign='center';g.font=FONT;g.fillText(boxName(i).toUpperCase(),w/2,132)}))}
 const boxCost=()=>pu.sale>0?10:levelInfo(xp).lv>=15?750:950;
 function buildExtras(){
   { // mystery box: one box that moves between open areas every three rounds
@@ -432,12 +432,12 @@ function buildExtras(){
     face3(sign3('? MYSTERY BOX ?','A RANDOM GUN','#2b1b4d','#ffd166'),1.5,.56,0,.47,.431,grp);const beam=lightBeam(0xb197fc,4);grp.add(beam);
     const show=face3(gunTex(0),1.15,.67,0,1.55,.1,grp);show.material.side=THREE.DoubleSide;show.visible=false;scene.add(grp);
     const o=solidProp(grp,0,0,0,1.7,1,.85,0);
-    ZB={grp,lid,show,o,site:-1,st:0,t:0,gun:0,it:{x:0,z:0,y:0,r:2.2,label:()=>ZB.st===2?'Take the '+WEAPONS[ZB.gun].name:'Open the mystery box',cost:()=>ZB.st===2?0:boxCost(),can:()=>ZB.st!==1,use:useBox}};interacts.push(ZB.it)}
+    ZB={grp,lid,show,o,site:-1,st:0,t:0,gun:0,it:{x:0,z:0,y:0,r:2.2,label:()=>ZB.st===2?'Take the '+boxName(ZB.gun)+(ZB.gun===MONK_I?'':swapNote(ZB.gun)):'Open the mystery box',cost:()=>ZB.st===2?0:boxCost(),can:()=>ZB.st!==1,use:useBox}};interacts.push(ZB.it)}
   { // upgrade bench
     const[x,z,ry,y]=SITES.bench,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;grp.add(deco(0,.5,0,2,1,.9,0x343a40,false));grp.add(deco(0,1.6,-.36,2,1.2,.14,0x495057,false));
     const c=new THREE.Mesh(new THREE.TorusGeometry(.3,.06,8,24),new THREE.MeshBasicMaterial({color:0xff922b,fog:false}));c.position.set(0,1.25,.05);c.rotation.x=Math.PI/2;grp.add(c);
     face3(sign3('OVERCLOCK BENCH','UPGRADES YOUR GUN','#ff922b','#22223b'),1.7,.62,0,1.75,-.27,grp);grp.add(lightBeam(0xff922b,4,.3));scene.add(grp);solidProp(grp,x,z,y,2,1.1,.9,ry);
-    interacts.push({x:x+Math.sin(ry)*.9,z:z+Math.cos(ry)*.9,y,r:2.3,label:()=>'Upgrade '+gunName(cw)+' (damage x'+UPDMG[(upg[cw]||0)+1]+(WEAPONS[cw].fix||WEAPONS[cw].proj?', more spare ammo)':', bigger magazine)'),cost:()=>UPCOST[upg[cw]||0],can:()=>(upg[cw]||0)<3&&ZB.gunLock!==1,
+    interacts.push({x:x+Math.sin(ry)*.9,z:z+Math.cos(ry)*.9,y,r:2.3,label:()=>upg[cw]?'Upgrade '+gunName(cw)+' (damage x'+UPDMG[upg[cw]+1]+', stronger effect)':'Turn the '+WEAPONS[cw].name+' into the '+UPL[cw].n+' ('+UPL[cw].d+', damage x'+UPDMG[1]+')',cost:()=>UPCOST[upg[cw]||0],can:()=>(upg[cw]||0)<3&&ZB.gunLock!==1,
       use:()=>{upg[cw]=(upg[cw]||0)+1;tintGun(cw);reserve[cw]=resMax(cw);ammo=magOf(cw);reloading=false;callout(gunName(cw).toUpperCase()+' UPGRADED!','#ff922b');sfx('wrench',{dry:true});sfx('bolt',{d:1.2});hud()}})
     interacts[interacts.length-1].power=1;}   /* [Z46] the bench needs power */
   { // radio
@@ -449,8 +449,8 @@ function buildExtras(){
   {const g=new THREE.Group(),n=snapWalk(SITES.exit[1],SITES.exit[2],SITES.exit[3]);g.position.set(cellX(n%GN),SY[n],cellZ(n%GN));const r=new THREE.Mesh(new THREE.CircleGeometry(2.4,30),new THREE.MeshBasicMaterial({color:0x06d6a0,transparent:true,opacity:.35,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=.04;g.add(r,lightBeam(0x06d6a0,30,1.2));scene.add(g);g.visible=false;obj.exit=g}
 }
 function useBox(){
-  if(ZB.st===2){giveGun(ZB.gun);ZB.st=0;ZB.t=0;ZB.show.visible=false;return true}
-  const free=WEAPONS.map((w,i)=>i).filter(i=>!owned[i]);const bag=[];for(const i of free.length?free:WEAPONS.map((w,i)=>i))for(let k=0;k<(i===7||i===11?1:2);k++)bag.push(i);
+  if(ZB.st===2){if(ZB.gun===MONK_I)ARS.give();else giveGun(ZB.gun);ZB.st=0;ZB.t=0;ZB.show.visible=false;return true}
+  const free=WEAPONS.map((w,i)=>i).filter(i=>!owned[i]);const bag=[];for(const i of free.length?free:WEAPONS.map((w,i)=>i))for(let k=0;k<(i===7||i===11||WEAPONS[i].won?1:2);k++)bag.push(i);if((P.monk||0)<MONKS)bag.push(MONK_I,MONK_I);
   ZB.gun=pick(bag);ZB.st=1;ZB.t=3;ZB.sw=0;ZB.show.visible=true;sfx('a_creak',{v:9});sfx('drumroll',{ui:true,d:.5,j:0});return true}
 function placeBox(force){
   if(!ZB)return;const open=SITES.box.filter(b=>zoneOpen(b[0]));if(!open.length)return;const s=open[Math.floor(Math.max(0,wave-1)/3)%open.length],i=SITES.box.indexOf(s);

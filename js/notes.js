@@ -1,6 +1,14 @@
 /* notes.js: what the Patch notes window on the main menu shows, newest update first.
    To add one, put a new block at the top: id (any new text; it lights the New tag), title, date, and short lines a player understands. */
 const NOTES=[
+{id:'2026-12-30-arsenal',title:'Monkey Bombs and wonder weapons',date:'December 30, 2026',items:[
+  'Monkey Bombs from the mystery box: throw one with T (D-pad down) and zombies chase it until it blows up.',
+  'Two new mystery box guns: the Storm Coil chains lightning, the Gale Cannon blasts crowds away.',
+  'Upgraded guns get a new name, new colors and their own effect.',
+  'In Zombies you now carry two guns. A third one replaces the gun in your hand.']},
+{id:'2026-12-30-powerlights',title:'Power brings the lights back',date:'December 30, 2026',items:[
+  'Indoor lamps are out until someone throws the power switch, so you need your flashlight.',
+  'Once the power is on, the lamps flicker to life and the rooms stay dimly lit.']},
 {id:'2026-12-30-power',title:'Turn on the power',date:'December 30, 2026',items:[
   'Perk machines and the upgrade bench stay off until you find the power switch.',
   'The switch is in the Basement (Warehouse), the Parking Garage (Mall) and the Boiler Room (School).',

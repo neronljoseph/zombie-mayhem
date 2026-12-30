@@ -15,7 +15,9 @@ const WEAPONS=[
  {name:'Burst Rifle',snd:'burst',mag:24,rate:.3,auto:false,dmg:2.8,hk:1,mega:6,reload:1.6,spread:.008,kick:.7,f:700,adsFov:46,burst:3,gap:.06}, // [Z30]
  {name:'Sniper Rifle',snd:'sniper',mag:5,rate:1.15,auto:false,dmg:18,hk:1,mega:2,reload:2.5,spread:.07,kick:2.6,f:300,adsFov:22,pierce:5,bolt:true},
  {name:'Double Barrel',snd:'dbarrel',mag:2,rate:.24,auto:false,dmg:1.9,hk:1,megaHit:.5,reload:1.7,spread:.095,kick:3,f:140,adsFov:62,pellets:12,cone:.1,fix:true},
- {name:'Grenade Launcher',snd:'launcher',mag:6,rate:.6,auto:false,dmg:8,hk:1,reload:3,spread:0,kick:1.8,f:200,adsFov:56,launch:true}
+ {name:'Grenade Launcher',snd:'launcher',mag:6,rate:.6,auto:false,dmg:8,hk:1,reload:3,spread:0,kick:1.8,f:200,adsFov:56,launch:true},
+ {name:'Storm Coil',snd:'zap',mag:3,rate:.8,auto:false,dmg:40,reload:2.6,spread:0,kick:1.6,f:200,adsFov:54,plasma:true,won:.45}, // [W8] wonder guns: mystery box only, Zombies only (arsenal.js)
+ {name:'Gale Cannon',snd:'zap',mag:2,rate:.95,auto:false,dmg:40,reload:2.8,spread:0,kick:3,f:200,adsFov:60,plasma:true,won:.35}
 ];
 const crossEl=$('cross'),barsEl=$('bars');let crossGap=-1,crossOp=-1;
 let adsHeld=false,adsK=0,cw=0,swapT=0,firePrev=false,ammoW=WEAPONS.map(w=>w.mag);
@@ -304,10 +306,42 @@ function realGun(S,muz,fr,base,ads){
   for(const sx of[-1,1])gbox(.003,.03,.004,GM.dark,sx*.012,.076,.0,m);gbox(.0028,.022,.0028,GM.dark,0,.073,-.19,m);     // leaf sight, post top at .084
   guns.push(g);
 }
+{ // [W8] storm coil: wonder gun, lightning that jumps from zombie to zombie
+  const[g,m]=realGun(1.45,[0,.014,-.4],.12,[.27,-.25,-.6],[0,-.0943,-.47]);
+  const zg=new THREE.MeshBasicMaterial({color:0x5ee7ff,fog:false}),cop=new THREE.MeshStandardMaterial({color:0xc97b3d,metalness:.4,roughness:.4,emissive:0x2a1406});
+  prof([[.16,-.03],[.17,.0],[.15,.034],[-.07,.036],[-.09,.02],[-.09,-.03]],.04,GM.metal,m);gcyl(.02,.02,.16,.19,cop,0,.004,m,16);
+  for(const sx of[-1,1])for(let i=0;i<3;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.012,.0032,8,18),i%2?zg:cop);t.rotation.y=Math.PI/2;t.position.set(sx*.0215,.008,.09-i*.04);m.add(t)}
+  gcyl(.0085,.0085,-.09,-.27,zg,0,.014,m,12);for(let i=0;i<6;i++){const t=new THREE.Mesh(new THREE.TorusGeometry(.0205,.0052,8,22),i%2?GM.steel:cop);t.position.set(0,.014,-.105-i*.029);m.add(t)}
+  for(const a of[.9,2.24])gbox(.006,.006,.19,GM.dark,Math.cos(a)*.026,.014+Math.sin(a)*.026,-.18,m);
+  prof([[-.08,-.014],[-.25,-.014],[-.262,-.024],[-.25,-.04],[-.08,-.036]],.036,GM.poly,m);
+  gcyl(.024,.021,-.27,-.295,GM.metal,0,.014,m,16);for(const sx of[-1,1]){prof([[-.285,.004],[-.285,.024],[-.375,.02],[-.375,.012]],.008,cop,m,sx*.017);const s=new THREE.Mesh(new THREE.SphereGeometry(.0085,12,10),zg);s.position.set(sx*.017,.016,-.38);m.add(s)}
+  const mg=new THREE.Group();m.add(mg);prof([[-.016,-.026],[-.07,-.026],[-.084,-.172],[-.03,-.18]],.03,cop,mg);for(const sx of[-1,1])for(let i=0;i<3;i++)gbox(.002,.022,.03,zg,sx*.0155,-.066-i*.036,-.047-i*.0045,mg,-.1);gbox(.034,.009,.062,GM.dark,0,-.18,-.058,mg,-.15);g.userData.mag=mg;
+  prof([[.06,-.03],[.09,-.03],[.116,-.136],[.086,-.141],[.066,-.06]],.03,GM.poly,m);
+  prof([[.06,-.03],[.005,-.03],[.0,-.05],[.012,-.062],[.058,-.058]],.012,GM.metal,m,0,[[[.053,-.036],[.01,-.036],[.012,-.055],[.05,-.053]]]);gbox(.005,.017,.005,GM.dark,0,-.046,.032,m,.25);
+  gbox(.02,.014,.02,GM.dark,0,.041,.12,m);const ra=new THREE.Mesh(new THREE.TorusGeometry(.0125,.0016,8,28),GM.dark);ra.position.set(0,.065,.12);m.add(ra);                       // ring sight, centre at .065
+  gbox(.004,.03,.006,GM.dark,0,.046,-.262,m);gbox(.0022,.0022,.002,zg,0,.0645,-.259,m);
+  prof([[.17,.012],[.27,.002],[.27,-.09],[.24,-.094],[.2,-.03],[.17,-.02]],.034,GM.poly,m);
+  guns.push(g);
+}
+{ // [W8] gale cannon: wonder gun, a blast of air that throws everything in front of you
+  const[g,m]=realGun(1.4,[0,.012,-.36],.16,[.27,-.25,-.56],[0,-.1246,-.44]);
+  const wg=new THREE.MeshBasicMaterial({color:0xb2f2e5,fog:false}),teal=new THREE.MeshStandardMaterial({color:0x2f8f83,metalness:.2,roughness:.45,emissive:0x08221f});
+  prof([[.16,-.032],[.17,.01],[.15,.04],[-.08,.044],[-.09,-.034]],.046,GM.metal,m);gcyl(.03,.05,-.06,-.13,teal,0,.012,m,20);gcyl(.05,.05,-.13,-.28,teal,0,.012,m,22,true);gcyl(.05,.064,-.28,-.35,GM.steel,0,.012,m,22,true);
+  {const ins=new THREE.Mesh(new THREE.CylinderGeometry(.049,.062,.2,22,1,true),new THREE.MeshBasicMaterial({color:0x14202a,side:THREE.BackSide}));ins.rotation.x=-Math.PI/2;ins.position.set(0,.012,-.25);m.add(ins)}
+  for(const z of[-.14,-.2,-.27]){const t=new THREE.Mesh(new THREE.TorusGeometry(.0515,.0038,8,28),z===-.2?wg:GM.dark);t.position.set(0,.012,z);m.add(t)}{const t=new THREE.Mesh(new THREE.TorusGeometry(.064,.0042,8,30),GM.dark);t.position.set(0,.012,-.35);m.add(t)}
+  const fan=new THREE.Group();fan.position.set(0,.012,-.3);m.add(fan);for(let i=0;i<5;i++){const b=gbox(.018,.046,.003,GM.steel,0,0,0,fan,0,.5,0),a=i/5*Math.PI*2;b.rotation.set(0,.5,a);b.position.set(-Math.sin(a)*.027,Math.cos(a)*.027,0)}gcyl(.012,.012,.012,-.016,wg,0,0,fan,12);g.userData.fan=fan;
+  const mg=new THREE.Group();m.add(mg);gcyl(.024,.024,-.075,-.02,teal,0,0,mg,16);{const c=mg.children[0];c.rotation.x=.1;c.scale.y=2.6;c.position.set(0,-.108,-.052)}for(const y of[-.075,-.14]){const t=new THREE.Mesh(new THREE.TorusGeometry(.0245,.003,8,20),wg);t.rotation.x=Math.PI/2+.1;t.position.set(0,y,-.05-(y+.108)*-.1);mg.add(t)}g.userData.mag=mg;
+  prof([[.06,-.03],[.09,-.03],[.116,-.136],[.086,-.141],[.066,-.06]],.03,GM.poly,m);
+  prof([[.06,-.03],[.005,-.03],[.0,-.05],[.012,-.062],[.058,-.058]],.012,GM.metal,m,0,[[[.053,-.036],[.01,-.036],[.012,-.055],[.05,-.053]]]);gbox(.005,.017,.005,GM.dark,0,-.046,.032,m,.25);
+  gbox(.026,.09,.03,GM.poly,0,-.082,-.2,m,.12);gbox(.03,.012,.05,GM.dark,0,-.04,-.2,m);                                    // front grip
+  for(const sx of[-1,1])gbox(.0035,.034,.012,GM.dark,sx*.015,.074,.09,m);gbox(.034,.014,.02,GM.dark,0,.05,.09,m);gbox(.0034,.02,.006,GM.dark,0,.076,-.27,m);gbox(.0026,.0026,.002,wg,0,.0885,-.266,m);
+  prof([[.17,.014],[.27,.002],[.27,-.09],[.24,-.094],[.2,-.03],[.17,-.02]],.036,GM.poly,m);
+  guns.push(g);
+}
 { const vl=new THREE.PointLight(0xfff1e0,1.7,3,1.5);vl.position.set(.3,.3,-.1);camera.add(vl) }  // keeps the weapon readable in the dark
 for(const g of guns){g.visible=false;camera.add(g)}
 let gun=guns[0];gun.visible=true;
-const ORDER=[0,4,2,3,1,5,6,7,8,9,10,11]; // [Z12] selector/key order by weapon index
+const ORDER=[0,4,2,3,1,5,6,7,8,9,10,11,12,13]; // [Z12] selector/key order by weapon index
 const ICONS=[
  '<svg viewBox="0 0 64 32"><path d="M10 7h42v9H28l-2 4h-5l-3 10H9l3-14H10z"/><path d="M21 16v-1h6l-1 4" fill="none"/></svg>',
  '<svg viewBox="0 0 64 32"><path d="M4 13h46v5H32l-4 10h-6l3-10H4z"/><path d="M44 3c5 4 5 22 0 26" fill="none" stroke-width="6"/><path d="M44 3c5 4 5 22 0 26" fill="none" stroke="#ff5d5d" stroke-width="2.5"/><path d="M44 4L30 15M44 28L30 17" fill="none" stroke-width="1.2"/><circle cx="56" cy="15.5" r="4" fill="#ff3b3b"/></svg>',
@@ -320,7 +354,11 @@ const ICONS=[
  '<svg viewBox="0 0 64 32"><path d="M3 10h16V6h12v4h16v3h13v3H47l-4 3h-9l-2 9h-6l2-9h-9l-3 10H9l2-10H3z"/><path d="M21 3h9v4h-9z" fill="#74c0fc"/></svg>',
  '<svg viewBox="0 0 64 32"><path d="M1 15l10-2h13v-2h16v2h22v3H40l-3 3H25l-2 8h-5l1-8h-6L2 23z"/><path d="M17 5h20v4H17z" fill="#74c0fc"/></svg>',
  '<svg viewBox="0 0 64 32"><path d="M20 10h40v4H20zM20 14h40v4H20z"/><path d="M22 18h20v4H22z" fill="#c9a86a"/><path d="M20 10v9l-5 2-6 8-6-3 8-14z" fill="#c9a86a"/></svg>',
- '<svg viewBox="0 0 64 32"><path d="M3 11h16V8h20v3h21v7H39v3H28l-3 9h-6l2-9h-5v-4H3z"/><path d="M22 8h14v13H22z" fill="#b5e48c"/></svg>'];
+ '<svg viewBox="0 0 64 32"><path d="M3 11h16V8h20v3h21v7H39v3H28l-3 9h-6l2-9h-5v-4H3z"/><path d="M22 8h14v13H22z" fill="#b5e48c"/></svg>',
+ '<svg viewBox="0 0 64 32"><path d="M3 11h20v-2h4v3h20v-3h12v3h-8v3h8v3H47v-3H27v4h-4l-3 10h-6l3-10H9l-6 5z" fill="#ffc078"/><path d="M30 8h4v11h-4zM38 8h4v11h-4z" fill="#5ee7ff"/></svg>',
+ '<svg viewBox="0 0 64 32"><path d="M3 11h18V8h20l16-5v24l-16-5H28l-3 8h-6l2-8h-9l-9 4z" fill="#63e6be"/><path d="M44 8v13M50 6v17" fill="none"/></svg>'];
+/* [W8] mystery box extras: 99 stands for the Monkey Bombs */
+const MONKS=3,MONK_I=99,DECOYS=[],MONK_ICON='<svg viewBox="0 0 64 32"><path d="M24 12a8 8 0 0 1 16 0a4 4 0 0 1 0 5a8 8 0 0 1-16 0a4 4 0 0 1 0-5z" fill="#b08968"/><path d="M12 14l9 6-9 8zM52 14l-9 6 9 8z" fill="#ffd43b"/><path d="M25 22h14l3 9H22z" fill="#ff6b6b"/></svg>',boxName=i=>i===MONK_I?'Monkey Bombs':WEAPONS[i].name;
 function showGun(){guns.forEach((g,i)=>g.visible=i===cw);gun=guns[cw]}
 showGun();
 
@@ -335,14 +373,14 @@ function whAim(i,snap){ // scroll the column the short way round to gun i; with 
   const n=WHL.items.length,k=WHL.items.findIndex(q=>q.i===i);if(k<0)return;let d=((k-WHL.to)%n+n)%n;if(n>2&&d>n/2)d-=n;WHL.to+=d;if(snap||calm.matches){WHL.a=WHL.to;WHL.v=0}}
 function whHubShow(i,anim){if(WHL.hub===i&&!anim)return;WHL.hub=i;whHub.innerHTML=iconSvg(i)+'<span></span>';if(anim){whHub.classList.remove('swap');void whHub.offsetWidth;whHub.classList.add('swap')}}
 function wheelSync(){ // called from hud(): rebuild when the set of owned guns changes, refresh the marks
-  const list=ORDER.filter(i=>owned[i]),key=list.join();
+  const list=gunList(),key=list.join();
   if(key!==WHL.key){const had=WHL.key?WHL.key.split(',').map(Number):[],first=!WHL.key;WHL.key=key;whRing.innerHTML=WHL.col.innerHTML='';
-    WHL.items=list.map((i,k)=>{const mk=(par)=>{const el=document.createElement('div');el.className='wg'+(!first&&!had.includes(i)&&list.length-had.length<3?' new':'');el.innerHTML='<b>'+slotKey(ORDER.indexOf(i))+'</b>'+iconSvg(i);par.appendChild(el);return el};return{i,el:mk(WHL.col),ring:mk(whRing),v:0}});
+    WHL.items=list.map((i,k)=>{const mk=(par)=>{const el=document.createElement('div');el.className='wg'+(!first&&!had.includes(i)&&list.length-had.length<3?' new':'');el.innerHTML='<b>'+slotKey(mode==='zombie'?k:ORDER.indexOf(i))+'</b>'+iconSvg(i);par.appendChild(el);return el};return{i,el:mk(WHL.col),ring:mk(whRing),v:0}});
     WHL.draw='';WHL.v=0;WHL.to=WHL.a=Math.max(0,list.indexOf(first||had.includes(cw)||!list.includes(WHL.last)?cw:WHL.last));whAim(cw)}
   for(const q of WHL.items){const dry=(q.i===cw?ammo:ammoW[q.i])<=0&&reserve[q.i]<=0;q.el.classList.toggle('on',q.i===cw);q.ring.classList.toggle('on',q.i===WHL.sel);q.el.classList.toggle('dry',dry);q.ring.classList.toggle('dry',dry)}
   if(!WHL.open)whHubShow(cw)}
 function wheelTurn(){whAim(cw)}
-const WINFO=['Reliable sidearm','Explosive bolts','Fast, best up close','Steady at any range','Heavy up close, loads shell by shell','Six huge shots','100 rounds, slow reload','Plasma that splashes','Three-round bursts, accurate','Scoped, shoots through a crowd','Two shells, devastating up close','Arcing shells, big blast'];
+const WINFO=['Reliable sidearm','Explosive bolts','Fast, best up close','Steady at any range','Heavy up close, loads shell by shell','Six huge shots','100 rounds, slow reload','Plasma that splashes','Three-round bursts, accurate','Scoped, shoots through a crowd','Two shells, devastating up close','Arcing shells, big blast','Lightning that jumps between zombies','Blows whole crowds away'];
 function wheelPick(i){if(i===WHL.sel)return;WHL.sel=i;if(i<0)return;const a=i===cw?ammo:ammoW[i];sfx('tick',{ui:true,v:.9,j:.08});
   whHubShow(i,true);whHub.querySelector('span').textContent=reserve[i]===1/0?a+' / '+magOf(i):a+' | '+reserve[i];whInfo.innerHTML='<strong></strong><span></span>';whInfo.firstChild.textContent=gunName(i);whInfo.lastChild.textContent=WINFO[i]||'';wheelSync()}
 function wheelOpen(){if(WHL.open||state!=='play'||P.dead||WHL.items.length<2)return;WHL.open=true;WHL.mx=WHL.my=0;WHL.sel=-1;WHL.el.classList.add('open');sfx('whoosh',{ui:true,v:.5,r:1.3});wheelPick(cw)}
@@ -376,9 +414,15 @@ function switchTo(i,dir){
   WHL.last=cw;burstN=0;ammoW[cw]=ammo;cw=i;ammo=ammoW[cw];reloading=false;if(pumpT>0){pumpT=0;ejectShell()}swapT=.25*Math.max(MOD.reload,.5);cd=.15;recoil=0;
   showGun();sfx('swap',{dry:true});hud();wheelTurn();if(ammo===0)reload();
 }
-function setupLoadout(){
+/* [W8] Zombies: two guns at a time. A third one takes the place of the gun in your hands, upgrades included */
+const GUN_MAX=2,GSLOT=[];
+function gunList(){if(mode!=='zombie')return ORDER.filter(i=>owned[i]);const l=GSLOT.filter(i=>owned[i]);for(const i of ORDER)if(owned[i]&&!l.includes(i))l.push(i);GSLOT.length=0;GSLOT.push(...l);return l}
+const slotGun=k=>mode==='zombie'?gunList()[k]:ORDER[k],swapNote=i=>mode==='zombie'&&!owned[i]&&gunList().length>=GUN_MAX?' (swaps your '+gunName(cw)+')':'';
+function takeGun(i){if(owned[i])return;const l=gunList(),old=cw,full=mode==='zombie'&&l.length>=GUN_MAX;owned[i]=true;if(full)GSLOT[l.indexOf(old)]=i;else GSLOT.push(i);upg[i]=0;tintGun(i);switchTo(i);
+  if(full&&cw!==old){owned[old]=false;reserve[old]=0;ammoW[old]=0;upg[old]=0;if(WHL.last===old)WHL.last=-1;setTimeout(()=>{if(!owned[old])tintGun(old)},400)}hud()}
+function setupLoadout(){GSLOT.length=0;
   const z=mode==='zombie';
-  for(let i=0;i<WEAPONS.length;i++){owned[i]=z?i===0:true;reserve[i]=z?(i===0?48:0):1/0}
+  for(let i=0;i<WEAPONS.length;i++){owned[i]=z?i===0:!WEAPONS[i].won;reserve[i]=z?(i===0?48:0):1/0}
   ammoW=WEAPONS.map((w,i)=>magOf(i));cw=0;ammo=ammoW[0];burstN=0;wheelReset();
 }
 function shoot(){
