@@ -24,10 +24,10 @@ function pollPad(dt){
     if(hit(9)&&state==='paused')beginPlay()}
   pad.b=now}
 function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display='block';document.body.classList.add('touching');tip()}
-/* [Z66] touch: the left half moves; the right half shoots and aims (tap: one shot, drag: aim, tap twice and hold: keep firing);
+/* [Z66] touch: the left 35% moves; the rest shoots and aims (dragging off a button aims too) (tap: one shot, drag: aim, tap twice and hold: keep firing);
    four buttons and pause; tap the ammo box to swap guns, hold it for the wheel. Shooting with a zombie in knife reach stabs it */
 {const T=$('touch'),st=$('tstick'),nub=$('tnub'),TAP=300,SLOP=12,B={};T.querySelectorAll('[data-b]').forEach(b=>B[b.dataset.b]=b);
- let lastTap=null,mid=null,cx=0,cy=0,lookId=null,ammoId=null;const R=new Map(),held={};
+ let ammoAt=null,lastTap=null,mid=null,cx=0,cy=0,lookId=null,ammoId=null;const R=new Map(),held={};
  const later=f=>requestAnimationFrame(()=>requestAnimationFrame(f));                    // after the game loop has seen the press
  const down=c=>{held[c]=true;press(c,false)},up=c=>{if(held[c]){held[c]=false;release(c)}};
  const firing=()=>[...R.values()].some(f=>f.fire),stab=()=>{if(meleeCd<=0&&!P.down&&!handsBusy()&&knifeTarget()){melee();return true}return false};
@@ -38,34 +38,35 @@ function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display
  addEventListener('touchstart',enableTouch,{once:true,passive:true});
  addEventListener('touchstart',()=>document.body.classList.remove('padding'),{capture:true,passive:true});   // a touch brings the buttons back after using a controller
  T.addEventListener('touchstart',e=>{e.preventDefault();if(state!=='play')return;for(const t of e.changedTouches){const x=t.clientX,y=t.clientY;
-   if(ammoId===null&&onAmmo(t)){ammoId=t.identifier;WHL.hold=setTimeout(()=>{WHL.hold=0;wheelOpen()},280)}
-   else if(x<innerWidth*.5){if(mid!==null)continue;mid=t.identifier;cx=x;cy=y;const h=st.offsetWidth/2;st.classList.add('live');st.style.left=x-h+'px';st.style.top=y-h+'px';st.style.bottom='auto'}
+   if(ammoId===null&&onAmmo(t)){ammoId=t.identifier;ammoAt={x,y};WHL.hold=setTimeout(()=>{WHL.hold=0;wheelOpen()},280)}
+   else if(x<innerWidth*.35){if(mid!==null)continue;mid=t.identifier;cx=x;cy=y;const h=st.offsetWidth/2;st.classList.add('live');st.style.left=x-h+'px';st.style.top=y-h+'px';st.style.bottom='auto'}
    else{const L=lastTap,f={sx:x,sy:y,x,y,ts:e.timeStamp,moved:false,fire:false};R.set(t.identifier,f);if(lookId===null)lookId=t.identifier;
      if(L&&e.timeStamp-L.ts<TAP&&Math.hypot(x-L.x,y-L.y)<90)fireStart(f)}}},{passive:false});
+ const look=(id,f,t)=>{if(lookId===null)lookId=id;if(id===lookId&&!WHL.open){const k=SENS*.0011*(camera.fov/75);P.yaw-=(t.clientX-f.x)*k;P.pitch=clamp(P.pitch-(t.clientY-f.y)*k*(SET.inv?-1:1),-1.45,1.45)}f.x=t.clientX;f.y=t.clientY};
  T.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===mid){let dx=(t.clientX-cx)/52,dy=(t.clientY-cy)/52;const l=Math.hypot(dx,dy);keys.ShiftLeft=l>1.35&&dy<-.8;if(l>1){dx/=l;dy/=l}touch.mx=dx;touch.my=dy;nub.style.transform='translate('+dx*36+'px,'+dy*36+'px)';continue}
+   if(t.identifier===ammoId&&!WHL.open&&Math.hypot(t.clientX-ammoAt.x,t.clientY-ammoAt.y)>SLOP){clearTimeout(WHL.hold);WHL.hold=0;ammoId=null;R.set(t.identifier,{sx:ammoAt.x,sy:ammoAt.y,x:ammoAt.x,y:ammoAt.y,ts:0,moved:true,fire:false})}
    const f=R.get(t.identifier);if(!f)continue;if(!f.moved&&Math.hypot(t.clientX-f.sx,t.clientY-f.sy)>SLOP)f.moved=true;
-   if(lookId===null)lookId=t.identifier;if(t.identifier===lookId&&!WHL.open){const k=SENS*.0011*(camera.fov/75);P.yaw-=(t.clientX-f.x)*k;P.pitch=clamp(P.pitch-(t.clientY-f.y)*k*(SET.inv?-1:1),-1.45,1.45)}
-   f.x=t.clientX;f.y=t.clientY}},{passive:false});
+   look(t.identifier,f,t)}},{passive:false});
  const end=e=>{for(const t of e.changedTouches){const id=t.identifier;if(id===mid)stickHome();
    if(id===ammoId){ammoId=null;if(WHL.hold){clearTimeout(WHL.hold);WHL.hold=0;if(e.type==='touchend')switchTo(cw,1)}}
    const f=R.get(id);if(!f)continue;R.delete(id);if(lookId===id)lookId=null;
    const quick=e.type==='touchend'&&!f.moved&&e.timeStamp-f.ts<TAP;lastTap=quick?{ts:e.timeStamp,x:f.sx,y:f.sy}:null;
    if(f.fire){later(()=>{if(!firing())up('KeyF')})}else if(quick&&state==='play')tap()}};
  T.addEventListener('touchend',end);T.addEventListener('touchcancel',end);
- // the buttons. Each follows its own finger, so a swipe on it can mean something else
- const btn=(el,start,move,stop)=>{let id=null,y0=0;const find=e=>[...e.changedTouches].find(t=>t.identifier===id),eat=e=>{e.preventDefault();e.stopPropagation()};
-   el.addEventListener('touchstart',e=>{eat(e);if(state!=='play'||id!==null)return;const t=e.changedTouches[0];id=t.identifier;y0=t.clientY;start()},{passive:false});
-   el.addEventListener('touchmove',e=>{eat(e);const t=find(e);if(t&&move)move(t.clientY-y0)},{passive:false});
-   const fin=e=>{eat(e);if(find(e)){id=null;if(stop)stop(e.type==='touchend')}};el.addEventListener('touchend',fin,{passive:false});el.addEventListener('touchcancel',fin,{passive:false})};
+ // the buttons. Each follows its own finger: it does its job on the press, and dragging that finger aims
+ const btn=(el,start,stop,drag)=>{let id=null,f=null;const find=e=>[...e.changedTouches].find(t=>t.identifier===id),eat=e=>{e.preventDefault();e.stopPropagation()};
+   el.addEventListener('touchstart',e=>{eat(e);if(state!=='play'||id!==null)return;const t=e.changedTouches[0];id=t.identifier;f={sx:t.clientX,sy:t.clientY,x:t.clientX,y:t.clientY,moved:false};start()},{passive:false});
+   el.addEventListener('touchmove',e=>{eat(e);const t=find(e);if(!t||state!=='play')return;if(!f.moved){if(Math.hypot(t.clientX-f.sx,t.clientY-f.sy)<=SLOP)return;f.moved=true;if(drag)drag()}look(id,f,t)},{passive:false});
+   const fin=e=>{eat(e);if(find(e)){if(lookId===id)lookId=null;id=null;if(stop)stop(e.type==='touchend')}};el.addEventListener('touchend',fin,{passive:false});el.addEventListener('touchcancel',fin,{passive:false})};
  btn(B.aim,()=>{adsHeld=!adsHeld;B.aim.classList.toggle('on',adsHeld)});
- {let how=null,tm=0;btn(B.jump,()=>{how=null;tm=setTimeout(()=>{how='jump';down('Space')},110)},
-   dy=>{if(dy>22&&how!=='duck'){clearTimeout(tm);up('Space');how='duck';down('KeyC')}},
-   ok=>{clearTimeout(tm);if(!how&&ok){down('Space');later(()=>up('Space'))}else{up('Space');up('KeyC')}})}
- {let monkey=false;btn(B.nade,()=>{monkey=false;down('KeyG')},
-   dy=>{if(!monkey&&dy<-28&&P.monk>0){monkey=true;NA.on=false;held.KeyG=false;keys.KeyG=false;press('KeyT',false);release('KeyT')}},
-   ok=>{if(monkey)return;if(!ok)NA.on=false;up('KeyG')})}
+ // jump: a tap (or a drag) jumps; holding it still ducks, or slides while sprinting
+ {let how=null,tm=0;btn(B.jump,()=>{how=null;tm=setTimeout(()=>{how='duck';down('KeyC')},250)},
+   ok=>{clearTimeout(tm);if(!how&&ok){down('Space');later(()=>up('Space'))}else{up('Space');up('KeyC')}},
+   ()=>{if(!how){clearTimeout(tm);how='jump';down('Space')}})}
+ btn(B.nade,()=>down('KeyG'),ok=>{if(!ok)NA.on=false;up('KeyG')});                  // hold shows the path, drag to aim it, let go to throw
+ btn(B.monk,()=>{press('KeyT',false);release('KeyT')});
  const act=()=>curInteract||nearDown?'use':!reloading&&ammo<magOf(cw)&&reserve[cw]>0?'reload':typeof toggleFlashlight==='function'?'light':'none';
- btn(B.act,()=>{const a=act();if(a==='use')down('KeyE');else if(a==='reload'){press('KeyR',false);release('KeyR')}else if(a==='light')toggleFlashlight()},null,()=>up('KeyE'));
+ btn(B.act,()=>{const a=act();if(a==='use')down('KeyE');else if(a==='reload'){press('KeyR',false);release('KeyR')}else if(a==='light')toggleFlashlight()},()=>up('KeyE'));
  btn(B.pause,()=>{press('KeyP',false);release('KeyP')});
  let told=false;
  LOADED.then(()=>setInterval(()=>{if(firing()&&!WEAPONS[cw].auto&&cd<=0&&!burstN&&!reloading)firePrev=false},50));   // holding keeps a pistol or shotgun shooting too
@@ -73,7 +74,7 @@ function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display
    if(state!=='play'){if(mid!==null)stickHome();R.clear();lastTap=null;lookId=ammoId=null;for(const c in held)up(c);return}
    if(firing())stab();
    const a=act(),A=B.act;if(A.dataset.a!==a)A.dataset.a=a;B.aim.classList.toggle('on',adsHeld);
-   const mk=P.monk>0?'\u25b2 '+P.monk:'';if($('tmk').textContent!==mk)$('tmk').textContent=mk;
+   B.monk.classList.toggle('has',P.monk>0);const mk=P.monk>0?String(P.monk):'';if($('tmk').textContent!==mk)$('tmk').textContent=mk;
    if(!told){told=true;try{if(!localStorage.getItem('wm-touchtip')){localStorage.setItem('wm-touchtip','1');popup('Right side: tap to shoot, double tap and hold to keep firing','#fff')}}catch(e){}}},100))}
 
 // a zombie that has made no headway for 1.5 s squeezes through with a slim body for a moment, so nobody jams in a doorway

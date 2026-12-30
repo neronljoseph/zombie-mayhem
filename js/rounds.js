@@ -563,14 +563,25 @@ function applyRewards(){const L=levelInfo(xp).lv;if(mode==='dm')return;if(L>=3)P
 /* ---------- explosions ---------- */
 const pendingBooms=[],booms=[],scorches=[];let shake=0;
 const fireM=[0xff5d2e,0xff9f1c,0xfff3b0];
-const scorchM=new THREE.MeshBasicMaterial({color:0x22223b,transparent:true,opacity:.45,depthWrite:false});
+// [G3] blast marks are thin drawn cracks: a round dark patch read as a stray shadow
+const scorchM=new THREE.MeshBasicMaterial({map:canvasTex(256,g=>{g.strokeStyle='#1b1b26';g.lineCap=g.lineJoin='round';
+  const run=(x,y,a,len,w)=>{for(let i=0;i<4;i++){const nx=x+Math.cos(a)*len/4,ny=y+Math.sin(a)*len/4;g.lineWidth=w*(1-i*.2);g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.stroke();x=nx;y=ny;if(i===1&&w>4)run(x,y,a+rr(.6,1)*(Math.random()<.5?-1:1),len*.4,w*.5);a+=rr(-.6,.6)}};
+  for(let i=0;i<7;i++)run(128,128,i*.9+rr(-.25,.25),rr(70,118),rr(5,7.5))}),transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+function addMark(x,y,z,size){const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),scorchM);m.position.set(x,y,z);scene.add(m);scorches.push(m);if(scorches.length>40)scene.remove(scorches.shift());return m}
+function scorchMark(x,fy,z,r){const m=addMark(x,fy+.018+scorches.length*.0002,z,r*2);m.rotation.set(-Math.PI/2,0,rr(0,6.3))}
+// cracks on the walls next to a blast: only solid map boxes, never doors, barrels or anything that can go away
+const markRay=new THREE.Raycaster();
+function wallMarks(c,sc){const solid=shootables.filter(o=>{const q=o.geometry&&o.geometry.parameters;return q&&o.geometry.type==='BoxGeometry'&&o.material.isMeshToonMaterial&&q.height>=2&&Math.max(q.width,q.depth)>=2});
+  for(const[dx,dz]of[[1,0],[-1,0],[0,1],[0,-1]]){markRay.set(c,new THREE.Vector3(dx,0,dz));markRay.far=1.8*sc;const h=markRay.intersectObjects(solid,false)[0];if(!h||!h.face)continue;
+    const n=h.face.normal.clone().transformDirection(h.object.matrixWorld);if(Math.abs(n.y)>.3)continue;
+    const p=h.point.clone().addScaledVector(n,.02+scorches.length*.0002),m=addMark(p.x,p.y+.2,p.z,1.5*sc);m.lookAt(m.position.clone().add(n));m.rotateZ(rr(0,6.3))}}
 function queueBoom(b,delay=0,by){if(b&&b.alive&&!pendingBooms.some(p=>p.b===b)){if(NET&&by===undefined){by=NET.me;netSend({t:'br',i:barrels.indexOf(b)})}pendingBooms.push({b,t:delay,by})}}
 function blast(x,y,z,sc,o,by,k=1){sc*=Math.sqrt(MOD.blast);const R=MOD.blast;
   const c=new THREE.Vector3(x,y,z);
   fireM.forEach((col,i)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),new THREE.MeshBasicMaterial({color:col,transparent:true,depthWrite:false}));
     m.position.set(x+rr(-.4,.4)*sc,y+.1+i*.25*sc,z+rr(-.4,.4)*sc);m.scale.setScalar(.1);scene.add(m);booms.push({m,t:-i*.04,max:(3.3-i*.7)*sc})});
   puff(c,0xff922b,Math.round(22*sc),9*sc);puff(c,0xffd166,Math.round(14*sc),7*sc);puff(c,0x495057,Math.round(12*sc),5*sc);
-  {const fy=heightAt(x,z,y);if(y-fy<1.5){const r=1.8*sc,sm=new THREE.Mesh(new THREE.CircleGeometry(r,20),scorchM);sm.rotation.x=-Math.PI/2;sm.position.set(x,fy+.018+scorches.length*.0002,z);scene.add(sm);scorches.push(sm);if(scorches.length>40)scene.remove(scorches.shift())}}
+  {const fy=heightAt(x,z,y);if(y-fy<1.5){scorchMark(x,fy,z,1.3*sc);wallMarks(c,sc)}}
   const dP=Math.hypot(P.x-x,P.y+1.1-y,P.z-z);
   shake=Math.max(shake,clamp((1.2-dP/15)*sc,0,1));{const q={x,z,y,j:.08};if(o===PRESET.zap)sfx('zapboom',q);else sfx(sc>.7?'boom':'bang',{...q,v:clamp(sc*1.25,.5,1.2)});gunDuck(.35)}
   if(dP<o.pHurt&&(!NET||by===undefined||by===NET.me||NET.mode==='dm'))damage(perksOwned.shield&&by===(NET?NET.me:undefined)?0:dP<o.pKill?999:Math.round(o.pMin+(o.pMax-o.pMin)*(1-(dP-o.pKill)/(o.pHurt-o.pKill))),x,z,by);

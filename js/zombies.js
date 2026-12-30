@@ -317,7 +317,6 @@ function spawnZombie(o,mkBoss){
 const boltM=new THREE.LineBasicMaterial({color:0xd8f3ff,transparent:true,fog:false}),boltGlowM=new THREE.SpriteMaterial({map:glowTex,color:0x74c0fc,fog:false,transparent:true,depthWrite:false,depthTest:false,blending:THREE.AdditiveBlending}),
   beamM=new THREE.MeshBasicMaterial({color:0xbfe9ff,transparent:true,fog:false,depthWrite:false,blending:THREE.AdditiveBlending});
 const strikes=[];
-function scorchMark(x,fy,z,r){const sm=new THREE.Mesh(new THREE.CircleGeometry(r,20),scorchM);sm.rotation.x=-Math.PI/2;sm.position.set(x,fy+.018+scorches.length*.0002,z);scene.add(sm);scorches.push(sm);if(scorches.length>40)scene.remove(scorches.shift())}
 function lightningStrike(x,y,z){
   const pts=[];let px=x,pz=z;for(let i=0;i<=12;i++){const h=y+22*(1-i/12);pts.push(new THREE.Vector3(px,h,pz));px=x+rr(-.9,.9)*(1-i/12);pz=z+rr(-.9,.9)*(1-i/12)}
   pts[pts.length-1].set(x,y+.05,z);
