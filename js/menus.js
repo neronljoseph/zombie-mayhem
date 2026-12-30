@@ -66,7 +66,7 @@ function updateMenu(now){
   if(!menuZ.length)menuScene();const t=now/1000,[x,y,z]=menuZ.cam,wide=innerWidth>900;torch.intensity=1.7;gun.visible=false;
   camera.position.set(x+Math.sin(t*.25)*.18,y+Math.sin(t*.4)*.04,z);camera.lookAt(x+(wide?.75:1.6),1.35,z-4);
   for(const e of menuZ){e.t+=.016*(e.runner?5:2.4);const w=Math.sin(e.t);e.legs[0].rotation.x=w*.28;e.legs[1].rotation.x=-w*.28;e.arms[0].rotation.x=-1.35+Math.sin(e.t*.7)*.2;e.arms[1].rotation.x=-1.35-Math.sin(e.t*.8)*.2;e.body.rotation.z=Math.sin(e.t*.5+e.swayP)*.13}}
-function openSub(k,title){closeCtrl();if(k==='set')showBinds(pad.on?'pad':'keys');$('ov').classList.add('sub',k);ctrlTitle=$('ov-title').textContent;$('ov-title').textContent=title;$('ov').scrollTop=0}
+function openSub(k,title){closeCtrl();if(k==='set'){showSet('visuals');showBinds(pad.on?'pad':'keys')}$('ov').classList.add('sub',k);ctrlTitle=$('ov-title').textContent;$('ov-title').textContent=title;$('ov').scrollTop=0}
 function closeCtrl(){if(!$('ov').classList.contains('sub'))return false;$('ov').classList.remove('sub','ctrl','set','maps','notes','mode','join','lobby');$('ov-title').textContent=ctrlTitle;waitBind=null;renderBinds();if(NET&&NET.lobby)netLeave();return true} // backing out of a lobby leaves the match
 let ctrlTitle='',waitBind=null;
 /* host: mode screen, then the map screen. join: the list also updates once a second; Refresh reads the room again at once */
@@ -101,6 +101,16 @@ for(const[k,n]of[['keys','Keyboard'],['pad','Controller']]){const b=document.cre
 function showBinds(k){bindTab=k;waitBind=padWait=null;renderBinds();renderPad();$('binds').style.display=k==='keys'?'':'none';padBox.style.display=k==='pad'?'':'none';$('s-reset').textContent=k==='keys'?'Reset keys':'Reset buttons';
   for(const b of bindTabs.children){const on=b.dataset.tab===k;b.classList.toggle('alt',!on);b.setAttribute('aria-pressed',on)}}
 $('s-reset').addEventListener('click',()=>{if(bindTab==='pad'){padSet={};buildPad();try{localStorage.removeItem('wm-pad')}catch(e){}}else{SET.binds={};buildKM();saveSet()}showBinds(bindTab)});showBinds('keys');
+/* [Z60] Settings is three tabs: Visuals, Sound, and Controls (aiming and the key or button lists) */
+const setTabs=document.createElement('div'),setPages={};setTabs.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 10px';
+{const root=$('setp'),reset=$('s-reset'),back=reset.previousElementSibling,kids=[...root.children].filter(n=>n!==reset&&n!==back);
+ for(const[k,n]of[['visuals','Visuals'],['sound','Sound'],['controls','Controls']]){const b=document.createElement('button');b.className='btn';b.style.margin='0';b.dataset.set=k;b.textContent=n;b.addEventListener('click',()=>showSet(k));setTabs.appendChild(b);setPages[k]=document.createElement('div')}
+ let page=setPages.controls;for(const n of kids){if(n.tagName==='H3'){const t=n.textContent;page=setPages[t==='Sound'?'sound':t==='Visuals'?'visuals':'controls'];if(page!==setPages.controls)continue}page.appendChild(n)}
+ for(const n of kids)if(n.parentNode===root)n.remove();
+ root.prepend(setTabs,...Object.values(setPages))}
+function showSet(k){waitBind=padWait=null;renderBinds();renderPad();for(const p in setPages)setPages[p].style.display=p===k?'':'none';$('s-reset').style.display=k==='controls'?'':'none';
+  for(const b of setTabs.children){const on=b.dataset.set===k;b.classList.toggle('alt',!on);b.setAttribute('aria-pressed',on)}}
+showSet('visuals');
 function applySet(){if(master)master.gain.value=muted?0:SET.vol/100;renderer.setPixelRatio(pixRatio());if(state!=='play'){camera.fov=SET.fov;camera.updateProjectionMatrix()}}
 for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
 $('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});
