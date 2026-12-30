@@ -46,7 +46,7 @@ function pickTarget(e){
 }
 function spawnTarget(){const a=alivePlayers();return a.length?pick(a):P}
 function netFields(){if(!NET||!NET.coop)return;for(const r of rps.values())if(!r.down&&!r.dead&&r.lt)computeField(r)}
-function hurtTarget(n,sx,sz){if(TP&&typeof DECOYS!=='undefined'&&DECOYS.includes(TP))return;if(TP===P||!TP||!TP.peer){damage(n,sx,sz);P.slowT=1.4}else netSend({t:'dmg',to:TP.peer,n:Math.round(n),sx:R1(sx),sz:R1(sz)})}
+function hurtTarget(n,sx,sz){if(TP&&typeof DECOYS!=='undefined'&&DECOYS.includes(TP))return;if(TP&&TP===obj.rt)return;if(TP===P||!TP||!TP.peer){damage(n,sx,sz);P.slowT=1.4}else netSend({t:'dmg',to:TP.peer,n:Math.round(n),sx:R1(sx),sz:R1(sz)})}
 
 /* --- remote players (avatars) --- */
 function nameTag(name,col){const t=signTex(256,64,(g,W,H)=>{g.font='bold 34px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#22223b';g.strokeText(name,W/2,H/2);g.fillStyle=col;g.fillText(name,W/2,H/2)});
@@ -100,7 +100,7 @@ const DOBJ=[];
 function doorMask(){let m=0;DOBJ.forEach((o,i)=>{if(o.open)m|=1<<i});return m}
 function barrelMask(){let m=0;barrels.forEach((b,i)=>{if(b.alive)m|=1<<i});return m}
 function netSnapshot(){
-  return{hr:houndRound?1:0,nh:nextHound,ob:[obj.step,obj.mask,Math.ceil(obj.t),...obj.picks,POWER?1:0],wv:wave,ts:toSpawn,wt:waveTotal,dn:doorMask(),bm:barrelMask(),
+  return{hr:houndRound?1:0,nh:nextHound,ob:[obj.step,obj.mask,Math.ceil(obj.t),...obj.picks,POWER?1:0,Math.round(obj.hp),obj.idle,obj.vt>0?[Math.ceil(obj.vt),...obj.cand]:0,obj.champ],wv:wave,ts:toSpawn,wt:waveTotal,dn:doorMask(),bm:barrelMask(),
     e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0)|(e.fuse>0?4:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e),e.bar?e.bar.idx*4+(e.wph==='tear'?2:e.wph==='climb'?3:1):0]),
     dr:drops.map(d=>[d.id,PU.indexOf(d.p),R1(d.x),R1(d.y),R1(d.z)]),bb:mode==='zombie'?BARS.map(b=>b.boards):null};
 }
@@ -109,7 +109,8 @@ function applyWorld(W){
   const wv=W.wv|0,list=Array.isArray(W.e)?W.e:[];
   const hr=!!W.hr;nextHound=W.nh|0||nextHound;if(hr&&!houndRound){lastHound=null;setTimeout(()=>{callout('THUNDER HOUNDS!','#74c0fc');sfx('thunder',{v:1.1,j:0});sfx('howl',{v:1.6,d:.9,gap:.5});sfx('howl',{v:1,d:1.7,r:1.18,pan:.6,gap:.5})},500)}houndRound=hr;
   if(Array.isArray(W.ob)){if(W.ob[6])setPower(true);const o=W.ob,first=!NET.synced,pk=o.slice(3,6).map(v=>clamp(v|0,0,5));if(pk.join()!==obj.picks.join()){obj.picks=pk;objShow()}
-    if(first){obj.step=Math.min(o[0]|0,3);obj.mask=o[1]|0;objShow()}else objSet(o[1]|0,o[0]|0);if(Math.abs(obj.t-(+o[2]||0))>1.5)obj.t=+o[2]||0}
+    if(first){obj.step=Math.min(o[0]|0,3);obj.mask=o[1]|0;objShow()}else objSet(o[1]|0,o[0]|0);if(Math.abs(obj.t-(+o[2]||0))>1.5)obj.t=+o[2]||0;
+    if(o.length>7){obj.hp=clamp(+o[7]||0,0,100);obj.idle=o[8]|0;const v=Array.isArray(o[9])?o[9]:null;if(v){obj.cand=v.slice(1,9).map(c=>[String(c[0]),c[1]|0]);if(Math.abs(obj.vt-(v[0]|0))>1.5)obj.vt=clamp(v[0]|0,0,10)}else obj.vt=0;obj.champ=String(o[10]||'')}}
   if(state==='over')return;
   if(!NET.synced){NET.synced=true;if(mode==='zombie'&&wv>1){cash+=Math.min(wv*250,5000);popup('Late join bonus +$'+Math.min(wv*250,5000),'#b5e48c')}setTimeout(()=>placeBox(true),0);wave=wv;waveDone=(W.ts|0)+list.length===0&&wv>0}
   else if(wv>wave){wave=wv;netWaveStarted()}
@@ -192,7 +193,7 @@ function netHandle(x,from,rp){
     case 'ac':if(Array.isArray(x.a)&&Array.isArray(x.b))spitAcid(x.a.map(v=>+v||0),x.b.map(v=>+v||0));break;
     case 'sl':startSlam(+x.x||0,+x.y||0,+x.z||0);break;
     case 'boss':callout('THE FOREMAN HAS ARRIVED!','#ff5d73');sfx('sting_boss',{ui:true,j:0});sfx('boss',{v:.8,d:.7});break;
-    case 'ob':if(NET.host)objDo(String(x.a),clamp(x.i|0,0,2));break;
+    case 'ob':if(NET.host)objDo(String(x.a),clamp(x.i|0,0,7),from);break;
     case 'door':if(mode==='zombie')openDebrisIdx(x.i|0,true);break;
     case 'ml':if(rp){rp.knf=0;rp.knfH=!!x.h;sfx(SMAP.knife?'knife':'melee',{x:rp.x,y:rp.y,z:rp.z});const e=x.id>=0&&enemyById(x.id|0);if(e){sfx('knife_hit',{x:e.x,y:e.y,z:e.z,d:.15});if(NET.host){e.stagT=.5;e.atkT=0;e.atkCd=Math.max(e.atkCd||0,.6)}}}break; // a teammate stabs
     case 'hm':{if(rp)rp.ham=.8;const b=BARS[x.i|0],n=clamp(x.n|0,1,6);if(b&&!NET.host&&b.boards<n){setBoards(b,n);b.rebT=performance.now();hammerBoard(b)}}break; // a teammate is hammering

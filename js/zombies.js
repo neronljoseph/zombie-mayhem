@@ -186,8 +186,10 @@ function damage(n,sx,sz,by){
   sfx('hurt',{v:clamp(.5+n/45,.5,1.1),gap:.15,dry:true});hud();
   if(P.hp<=0){
     if(NET&&NET.mode==='dm'){dmDie(by);return}
+    objAct('drain');                                                                     // [Z57] a carried battery drains
     if(secondWind){secondWind=false;delete perksOwned.wind;P.hp=MOD.maxHp*.6;invulnT=2.5;callout('SECOND WIND!','#06d6a0');shake=1;sfx('boom',{v:.8});renderPerks();
       if(!NET||NET.host)for(const e of enemies.slice())if(!e.boss&&Math.hypot(e.x-P.x,e.z-P.z)<7)killEnemy(e,'boom')}
+    else if(obj.rev){obj.rev=false;P.hp=MOD.maxHp*.6;invulnT=2.5;callout('SELF-REVIVE!','#06d6a0');shake=1;sfx('m_bell',{ui:true,r:1.5,j:0})}   // [Z56] the radio quest's reward
     else if(NET&&NET.coop&&[...rps.values()].some(r=>!r.down&&!r.dead&&r.lt))goDown();
     else{if(NET&&NET.coop){netSend({t:'over'});netPush()}gameOver()}
   }

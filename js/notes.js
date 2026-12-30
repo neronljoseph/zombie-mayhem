@@ -2,7 +2,9 @@
    Write for players, not developers: a few short lines saying what they get. No technical details or internal names.
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id. */
 const NOTES=[
-{id:'2026-12-30-outfits2',title:'Make it yours',date:'December 30, 2026',items:[
+{id:'2026-12-30-outfits4',title:'Make it yours',date:'December 30, 2026',items:[
+  'Radio quest: the radio needs power, the antenna is upstairs, the battery drains if you go down with it, and the circuit board is locked in a cage.',
+  'Zombies attack the radio while you hold out. Win for a free self-revive, then escape or keep playing.',
   'An on-screen task now points you to the power switch.',
   'Brand new anime-style characters, from hairstyles to boots.',
   'No more flash of the old art while loading, and the map pictures show the new look.',

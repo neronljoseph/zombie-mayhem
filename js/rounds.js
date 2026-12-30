@@ -421,8 +421,10 @@ const SITES=SCHOOL?SCHOOL.SITES:MAP==='mall'?{
   bench:[69.2,10,-Math.PI/2,0],radio:[7.5,-13.1,0,0],exit:['The Yard',50,12,0],
   parts:[['Offices',-20,-17,0],['Storage Room',-14,-1,0],['Back Room',-19,19,0],['The Loft',-17,20,LOFT],['Basement',15,22,BASE],['The Yard',62,-10,0]]};
 let ZB=null,beamMat=null;
-const obj={step:0,mask:0,t:0,picks:[0,2,4]};      // step 0 find parts, 1 use the radio, 2 hold out, 3 get to the exit, 4 done
-const HOLD=90,partsGot=()=>[0,1,2].filter(i=>obj.mask>>i&1).length;
+const obj={step:0,mask:0,t:0,picks:[0,2,4],hp:100,idle:0,who:[],vt:0,cand:[],votes:{},champ:''};      // step 0 find parts, 1 use the radio, 2 hold out, 3 get to the exit, 4 done
+const PART=['Antenna','Battery','Circuit board'],HOLD=90,partsGot=()=>[0,1,2].filter(i=>obj.mask>>i&1).length,CAGE=1500;     // obj.mask bits: 1 antenna, 2 battery, 4 board, 8 board cage open
+/* [Z57] quest catches: antenna upstairs, the battery drains if its carrier goes down, the board is locked in a paid cage; zombies chew the radio during the hold out */
+function radioFor(e){return obj.step===2&&obj.hp>0&&obj.rt&&e.zombie&&!e.boss&&e.id%2===0&&Math.hypot(obj.rt.x-e.x,obj.rt.z-e.z)<30?obj.rt:null}
 function lightBeam(col,h=5,r=.35){const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,14,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.22,depthWrite:false,fog:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));m.position.y=h/2;return m}
 function solidProp(grp,x,z,y,w,h,d,ry){const t=Math.abs(Math.sin(ry))>.5,o={grp,box:{x,z,hx:(t?d:w)/2,hz:(t?w:d)/2,y0:y,y1:y+h},hit:new THREE.Mesh(new THREE.BoxGeometry(t?d:w,h,t?w:d),hitMat)};o.hit.position.set(x,y+h/2,z);scene.add(o.hit);zObjs.push(o);return o}
 function sign3(txt,sub,bg,fg){return signTex(256,96,(g,W,H)=>{g.fillStyle=bg;g.fillRect(0,0,W,H);g.fillStyle=fg;g.textAlign='center';g.font='bold 26px Fredoka, sans-serif';g.fillText(txt,W/2,42,W-20);g.font='bold 22px Fredoka, sans-serif';g.fillText(sub,W/2,76,W-20)})}
@@ -448,10 +450,20 @@ function buildExtras(){
   { // radio
     const[x,z,ry,y]=SITES.radio,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;grp.add(deco(0,.45,0,1.4,.9,.7,0x6d6875,false));grp.add(deco(0,1.15,0,1,.5,.45,0x2b8a3e,false));
     const an=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.2,6),toon(0xadb5bd));an.position.set(.4,1.9,0);grp.add(an);face3(sign3('RADIO','NEEDS 3 PARTS','#22223b','#b5e48c'),.9,.34,0,1.17,.235,grp);scene.add(grp);solidProp(grp,x,z,y,1.4,1.4,.7,ry);
-    interacts.push({x:x+Math.sin(ry)*.8,z:z+Math.cos(ry)*.8,y,r:2,label:()=>'Fix the radio and call for rescue',cost:()=>0,can:()=>obj.step===1,use:()=>objAct('radio')})}
-  obj.g=[0,1,2].map(i=>{const g=new THREE.Group(),b=outlined(new THREE.Mesh(new THREE.BoxGeometry(.4,.28,.3),toon(0x2b8a3e)),.08);g.add(b);const l=new THREE.Mesh(new THREE.SphereGeometry(.06,8,6),acidM);l.position.set(.1,.2,0);g.add(l);const bm=lightBeam(0xb5e48c,2.6,.18);bm.position.y=.9;g.add(bm);scene.add(g);
-    interacts.push({get x(){return g.position.x},get z(){return g.position.z},get y(){return g.position.y-.5},r:2,label:()=>'Pick up radio part',cost:()=>0,can:()=>obj.step===0&&!(obj.mask>>i&1),use:()=>objAct('part',i)});return g});
-  {const g=new THREE.Group(),n=snapWalk(SITES.exit[1],SITES.exit[2],SITES.exit[3]);g.position.set(cellX(n%GN),SY[n],cellZ(n%GN));const r=new THREE.Mesh(new THREE.CircleGeometry(2.4,30),new THREE.MeshBasicMaterial({color:0x06d6a0,transparent:true,opacity:.35,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=.04;g.add(r,lightBeam(0x06d6a0,30,1.2));scene.add(g);g.visible=false;obj.exit=g}
+    interacts.push({x:x+Math.sin(ry)*.8,z:z+Math.cos(ry)*.8,y,r:2,label:()=>'Fix the radio and call for rescue',cost:()=>0,can:()=>obj.step===1,use:()=>objAct('radio')});interacts[interacts.length-1].power=1;   /* [Z56] the radio needs power */
+    obj.rt={x:x+Math.sin(ry)*.8,z:z+Math.cos(ry)*.8,y,vx:0,vz:0,ND:new Int16Array(GN*NL).fill(-1)};
+    interacts.push({x:obj.rt.x,z:obj.rt.z,y,r:2,label:()=>'Repair the radio',cost:()=>0,can:()=>obj.step===2&&obj.hp<60,use:()=>objAct('mend')})}
+  obj.g=[0,1,2].map(i=>{const g=new THREE.Group(),add=(geo,col,x,y,z,line=true)=>{const m=new THREE.Mesh(geo,toon(col));if(line)outlined(m,.08);m.position.set(x,y,z);g.add(m);return m},B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+    if(i===0){add(new THREE.CylinderGeometry(.03,.03,.8,6),0xced4da,0,.2,0);for(const[y,w]of[[.55,.44],[.38,.34],[.21,.24]])add(B(w,.035,.035),0xced4da,0,y,0);add(B(.16,.1,.16),0x495057,0,-.2,0)}
+    else if(i===1){add(B(.4,.28,.24),0x343a40,0,0,0);add(B(.4,.08,.24),0xffd166,0,.04,0,false);for(const x of[-.12,.12])add(B(.07,.08,.07),x<0?0xe03131:0xadb5bd,x,.18,0)}
+    else{add(B(.46,.04,.34),0x2b8a3e,0,0,0);for(const[x,z,w]of[[-.1,-.07,.13],[.11,.05,.09],[-.08,.1,.07]])add(B(w,.05,w),0x212529,x,.045,z,false);add(B(.34,.02,.02),0xffd166,0,.03,-.14,false);g.rotation.x=.5}
+    const l=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),acidM);l.position.set(.16,.2,.1);g.add(l);const bm=lightBeam(0xb5e48c,2.6,.18);bm.position.y=.9;g.add(bm);scene.add(g);
+    interacts.push({get x(){return g.position.x},get z(){return g.position.z},get y(){return g.position.y-.5},r:2,label:()=>'Pick up the '+PART[i].toLowerCase(),cost:()=>0,can:()=>obj.step===0&&!(obj.mask>>i&1)&&(i<2||!!(obj.mask&8)),use:()=>objAct('part',i)});return g});
+  { const c=new THREE.Group(),bar=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),toon(0x6c757d));m.position.set(x,y,z);c.add(m)};
+    for(const x of[-.45,-.15,.15,.45])for(const z of[-.45,.45]){bar(.04,1,.04,x,0,z);bar(.04,1,.04,z,0,x)}for(const y of[-.5,.5]){for(const z of[-.45,.45]){bar(.94,.05,.05,0,y,z);bar(.05,.05,.94,z,y,0)}}scene.add(c);obj.cage=c;
+    interacts.push({get x(){return c.position.x},get z(){return c.position.z},get y(){return c.position.y-.5},r:2,label:()=>'Unlock the circuit board cage',cost:()=>CAGE,can:()=>obj.step===0&&!(obj.mask&12),use:()=>objAct('cage')})}
+  {const g=new THREE.Group(),n=snapWalk(SITES.exit[1],SITES.exit[2],SITES.exit[3]);g.position.set(cellX(n%GN),SY[n],cellZ(n%GN));const r=new THREE.Mesh(new THREE.CircleGeometry(2.4,30),new THREE.MeshBasicMaterial({color:0x06d6a0,transparent:true,opacity:.35,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=.04;g.add(r,lightBeam(0x06d6a0,30,1.2));scene.add(g);g.visible=false;obj.exit=g;
+    interacts.push({x:g.position.x,z:g.position.z,y:g.position.y,r:2.4,label:()=>'Escape and end the match',cost:()=>0,can:()=>obj.step===3,ask:()=>true,use:()=>objAct('exit')})}
 }
 function useBox(){
   if(ZB.st===2){if(ZB.gun===MONK_I)ARS.give();else giveGun(ZB.gun);ZB.st=0;ZB.t=0;ZB.show.visible=false;return true}
@@ -464,42 +476,70 @@ function placeBox(force){
   ZB.it.x=x+Math.sin(ry)*.9;ZB.it.z=z+Math.cos(ry)*.9;ZB.it.y=y;buildNav(ob);buildNav(o.box);if(had&&state==='play')popup('The mystery box moved: '+(s[5]||(s[0]==='start'?(MAP==='mall'?'Center Court':'Warehouse Floor'):s[0])),'#b197fc')}
 /* escape objective: the host owns it, everyone sees it through the snapshot */
 function objAct(a,i){if(NET&&!NET.host)netSend({t:'ob',a,i});else objDo(a,i);return true}
-function objDo(a,i){
+function objDo(a,i,from){
+  const by=from||(NET?NET.me:'');                                                        // host only: who asked
   if(a==='power'){setPower(true);return}
-  if(a==='part'&&obj.step===0&&!(obj.mask>>i&1)){const m=obj.mask|(1<<i);objSet(m,m===7?1:0)}
-  else if(a==='radio'&&obj.step===1){obj.t=HOLD;objSet(obj.mask,2)}
+  if(a==='part'&&i<3&&obj.step===0&&!(obj.mask>>i&1)&&(i<2||obj.mask&8)){obj.who[i]=by;obj.who.last=by;const m=obj.mask|(1<<i);objSet(m,(m&7)===7?1:0)}
+  else if(a==='cage'&&obj.step===0){objSet(obj.mask|8,0)}
+  else if(a==='drain'&&obj.step<2&&obj.mask&2&&obj.who[1]===by){objSet(obj.mask&~2,0)}
+  else if(a==='mend'&&obj.step===2){obj.hp=100}
+  else if(a==='vote'&&obj.vt>0&&obj.cand[i]){obj.votes[by]=i}
+  else if(a==='radio'&&obj.step===1){obj.t=HOLD;obj.hp=100;obj.fitter=by;objSet(obj.mask,2)}
   else if(a==='exit'&&obj.step===3){objSet(obj.mask,4)}}
 function objSet(mask,step){
   const pm=obj.mask,ps=obj.step;obj.mask=mask;obj.step=step;if(pm===mask&&ps===step)return;
-  if(mask!==pm&&mask){callout('RADIO PART '+partsGot()+' / 3','#b5e48c');sfx('bolt',{ui:true});sfx('m_bell',{ui:true,r:2,j:0})}
-  if(step!==ps){if(step===2){callout('HOLD OUT FOR RESCUE!','#ff922b');sfx('sting_boss',{ui:true,j:0})}if(step===3){callout('RESCUE IS HERE! GET TO THE GREEN LIGHT','#06d6a0');sfx('sting_round',{ui:true,j:0})}if(step===4)objWin()}
+  if(mask&~pm&7){callout('RADIO PART '+partsGot()+' / 3','#b5e48c');sfx('bolt',{ui:true});sfx('m_bell',{ui:true,r:2,j:0})}
+  if(pm&~mask&2){callout('THE BATTERY DRAINED! IT IS BACK WHERE YOU FOUND IT','#ff5d73');sfx('deny',{ui:true,j:0})}
+  if(mask&~pm&8){popup('The cage is open','#b5e48c');sfx('wrench',{ui:true})}
+  if(step!==ps){if(step===2){callout('HOLD OUT FOR RESCUE!','#ff922b');sfx('sting_boss',{ui:true,j:0})}if(step===3){obj.rev=true;callout('RESCUE IS HERE! ESCAPE OR STAY','#06d6a0');popup('Everyone gets one self-revive','#b5e48c');sfx('sting_round',{ui:true,j:0})}if(step===4)objWin()}
   objShow()}
-function objShow(){if(!obj.g)return;const z=mode==='zombie';obj.g.forEach((g,i)=>{const s=SITES.parts[obj.picks[i]],n=snapWalk(s[1],s[2],s[3]);if(n!==null)g.position.set(cellX(n%GN),SY[n]+.5,cellZ(n%GN));g.visible=z&&obj.step===0&&!(obj.mask>>i&1)});obj.exit.visible=z&&obj.step===3}
+function objShow(){if(!obj.g)return;const z=mode==='zombie';obj.g.forEach((g,i)=>{const s=SITES.parts[obj.picks[i]],n=snapWalk(s[1],s[2],s[3]);if(n!==null)g.position.set(cellX(n%GN),SY[n]+.5,cellZ(n%GN));g.visible=z&&obj.step===0&&!(obj.mask>>i&1)});if(obj.cage){obj.cage.position.copy(obj.g[2].position);obj.cage.visible=z&&obj.step===0&&!(obj.mask&12)}obj.exit.visible=z&&obj.step===3}
 function objWin(){state='over';[0,4,7,12,16].forEach((n,i)=>sfx('m_pizz2',{ui:true,d:i*.13,r:Math.pow(2,n/12),j:0,v:1.4,gap:0}));if(document.pointerLockElement)document.exitPointerLock();const gain=Math.round(score/10)+wave*25+1500,before=levelInfo(xp).lv;addXp(gain);saveBest();const after=levelInfo(xp).lv;
   screen('over','You escaped!','Rescued on round '+wave+' with '+kills+' kills.<br>Score <b>'+score+'</b><br><b style="color:#2b8a3e">+'+gain+' XP</b> (includes a 1500 escape bonus)'+(after>before?' &middot; <b style="color:#ff5d73">LEVEL UP! Level '+after+'</b>':''));
   $('ov-keep').style.display=NET?'none':''}
+/* [Z57] team vote: only when the parts were split in co-op. The host counts; the winner is kept in obj.champ for the class reward, which is not built yet */
+function voteStart(){if(!NET||!NET.coop||new Set(obj.who.slice(0,3)).size<2)return;
+  obj.cand=[NET.me,...rps.keys()].slice(0,8).map(id=>[id,obj.who.slice(0,3).filter(w=>w===id).length]);obj.votes={};obj.champ='';obj.vt=10}
+const pName=id=>id===(NET&&NET.me)?'You':(rps.get(id)||{}).name||'Teammate';
+function castVote(i){if(!(obj.vt>0)||obj.voted!==undefined||!obj.cand[i])return false;obj.voted=i;objAct('vote',i);return true}
+function voteTick(dt,sim){
+  if(obj.vt>0){obj.vt=Math.max(0,obj.vt-dt);
+    if(sim){const n=[NET.me,...rps.keys()].length;if(obj.vt<=0||Object.keys(obj.votes).length>=n){const c=obj.cand.map(()=>0);for(const k in obj.votes)c[obj.votes[k]]++;const top=Math.max(...c),tied=obj.cand.filter((_,i)=>c[i]===top).map(x=>x[0]);
+        obj.champ=tied.includes(obj.fitter)?obj.fitter:tied.includes(obj.who.last)?obj.who.last:tied[0];obj.vt=0}}}
+  if(obj.champ&&obj.champ!==obj.said){obj.said=obj.champ;callout((obj.champ===(NET&&NET.me)?'YOU WIN':pName(obj.champ).toUpperCase()+' WINS')+' THE VOTE','#ffd166')}
+  let el=$('vote');const open=obj.vt>0&&!!NET;if(!open){if(el)el.remove();if(!(obj.vt>0))obj.voted=undefined;return}
+  const key=Math.ceil(obj.vt)+'|'+obj.voted+'|'+obj.cand.length;if(el&&el.dataset.k===key)return;
+  if(!el){el=document.createElement('div');el.id='vote';el.style.cssText='position:absolute;right:20px;top:34%;background:#f4ecd8;color:#22223b;border:3px solid #22223b;border-radius:8px;padding:10px 14px;font-size:15px;pointer-events:auto;z-index:5';$('hud').appendChild(el)}
+  el.dataset.k=key;const head=document.createElement('b');head.textContent='Who gets the extra reward? '+Math.ceil(obj.vt)+'s';
+  el.replaceChildren(head,...obj.cand.map(([id,parts],i)=>{const r=document.createElement('div');r.textContent=(i+1)+'.  '+pName(id)+' ('+parts+(parts===1?' part)':' parts)')+(obj.voted===i?'  \u2713':'');r.style.cssText='cursor:pointer;margin-top:4px';r.addEventListener('pointerdown',()=>castVote(i));return r}))}
 let objKey='';
 function updateObj(dt,sim){
   if(mode!=='zombie'){if(objKey){objKey='';$('objective').textContent=''}return}
-  if(sim&&obj.step===2&&wave>0){obj.t-=dt;if(!waveDone&&enemies.length+toSpawn<14){toSpawn+=4;waveTotal+=4}if(obj.t<=0)objSet(obj.mask,3)}
-  else if(!sim&&obj.step===2)obj.t=Math.max(0,obj.t-dt);
+  if(sim&&obj.step===2&&wave>0){const T=obj.rt,near=r=>Math.hypot(r.x-T.x,r.z-T.z)<8&&Math.abs(r.y-T.y)<2.5;
+    const chew=enemies.filter(e=>e.zombie&&Math.hypot(e.x-T.x,e.z-T.z)<2.6&&Math.abs(e.y-T.y)<1.5).length;obj.hp=Math.max(0,obj.hp-Math.min(chew,4)*3*dt);
+    obj.idle=obj.hp<=0?1:(!P.down&&!P.dead&&near(P))||(NET&&[...rps.values()].some(r=>!r.down&&!r.dead&&r.lt&&near(r)))?0:2;   // the clock only runs with the radio working and someone near it
+    if(!obj.idle)obj.t-=dt;if(!waveDone&&enemies.length+toSpawn<14){toSpawn+=4;waveTotal+=4}if(obj.t<=0){objSet(obj.mask,3);voteStart()}}
+  else if(!sim&&obj.step===2&&!obj.idle)obj.t=Math.max(0,obj.t-dt);
+  if(sim&&NET&&obj.step<2&&obj.who[1]&&obj.who[1]!==NET.me&&!rps.has(obj.who[1]))objDo('drain',0,obj.who[1]);
+  if(obj.step===2&&obj.hp<=0){if(!obj.broke){obj.broke=true;callout('RADIO DAMAGED! REPAIR IT','#ff5d73');sfx('deny',{ui:true,j:0})}}else obj.broke=false;
+  voteTick(dt,sim);
   if(obj.g){for(const g of obj.g)g.rotation.y+=dt*1.6}
-  if(obj.step===3&&!P.down&&!P.dead&&obj.exit&&Math.hypot(P.x-obj.exit.position.x,P.z-obj.exit.position.z)<2.4&&Math.abs(P.y-obj.exit.position.y)<2){if(!obj.sent){obj.sent=true;setTimeout(()=>obj.sent=false,1500);objAct('exit')}}
-  const t=obj.step===0?'Escape: find radio parts '+partsGot()+'/3':obj.step===1?'Escape: fix the radio '+(SITES.radioAt||(MAP==='mall'?'in Center Court':'on the Warehouse Floor')):obj.step===2?'Hold out: '+Math.ceil(obj.t)+'s':obj.step===3?'Get to the green light: '+SITES.exit[0]:'';
-  const pw='Power: find the switch in the '+PSW.where,all=obj.step+'|'+obj.mask+'|'+t+'|'+POWER;          // [Z53] tasks: finished ones stay, crossed out; the power has its own line
+  const t=obj.step===0?'Escape: find radio parts '+partsGot()+'/3':obj.step===1?'Escape: fix the radio '+(SITES.radioAt||(MAP==='mall'?'in Center Court':'on the Warehouse Floor')):obj.step===2?(obj.hp<=0?'Radio damaged! Repair it ('+Math.ceil(obj.t)+'s left)':(obj.idle===2?'Get back to the radio: ':'Hold out: ')+Math.ceil(obj.t)+'s, radio '+Math.ceil(obj.hp)+'%'):obj.step===3?'Escape at the green light ('+SITES.exit[0]+'), or stay and keep playing':'';
+  const pw='Power: find the switch in the '+PSW.where,all=obj.step+'|'+obj.mask+'|'+t+'|'+POWER+'|'+obj.rev;          // [Z53] tasks: finished ones stay, crossed out; the power has its own line
   if(all!==objKey){objKey=all;const el=$('objective'),line=(text,done)=>{const n=document.createElement(done?'s':'span');n.textContent=text;n.style.cssText='display:block'+(done?';opacity:.65;text-decoration-thickness:2px':'');return n};
     const past=['Escape: find radio parts 3/3','Escape: fix the radio','Escape: hold out for rescue'].slice(0,Math.min(obj.step,3)).map(x=>line(x,true));
     const now=line(t,obj.step>3);
-    if(obj.step===0){now.append(' (');[0,1,2].forEach(i=>{const n=document.createElement(obj.mask>>i&1?'s':'span');n.textContent=SITES.parts[obj.picks[i]][0];if(obj.mask>>i&1)n.style.cssText='opacity:.65;text-decoration-thickness:2px';now.append(i?', ':'',n)});now.append(')')}   // [Z55] each part crosses off as it is found
-    el.replaceChildren(...past,now,line(pw,POWER))}
+    if(obj.step===0){now.append(' (');[0,1,2].forEach(i=>{const n=document.createElement(obj.mask>>i&1?'s':'span');n.textContent=PART[i]+': '+SITES.parts[obj.picks[i]][0]+(i===2&&!(obj.mask&12)?' (locked)':'');if(obj.mask>>i&1)n.style.cssText='opacity:.65;text-decoration-thickness:2px';now.append(i?', ':'',n)});now.append(')')}   // [Z55] each part crosses off as it is found
+    el.replaceChildren(...past,now,line(pw,POWER),...(obj.rev?[line('Self-revive ready')]:[]))}
   // mystery box
   if(ZB){if(ZB.st===1){ZB.t-=dt;ZB.sw-=dt;if(ZB.sw<=0){ZB.sw=.09+(3-ZB.t)*.06;ZB.show.material.map=gunTex(Math.floor(Math.random()*WEAPONS.length));sfx('tick',{x:ZB.o.box.x,z:ZB.o.box.z,v:1.3})}if(ZB.t<=0){ZB.st=2;ZB.t=10;ZB.show.material.map=gunTex(ZB.gun);sfx('stamp',{x:ZB.o.box.x,z:ZB.o.box.z,v:1.5});sfx('m_pizz2',{ui:true,j:0});sfx('m_pizz2',{ui:true,d:.1,r:1.5,j:0})}}
     else if(ZB.st===2){ZB.t-=dt;if(ZB.t<=0){ZB.st=0;ZB.show.visible=false;placeBox()}}
     const w=ZB.st?-1.9:0;ZB.lid.rotation.x+=(w-ZB.lid.rotation.x)*Math.min(1,dt*8);ZB.show.position.y=1.5+Math.sin(performance.now()/300)*.06}
 }
 function resetExtras(){
-  upg.length=0;for(let i=0;i<guns.length;i++)tintGun(i);paidBoards=0;bossDue=false;POWER=false;showPower();clearHazards();obj.step=0;obj.mask=0;obj.t=0;obj.sent=false;
-  const a=[0,1,2,3,4,5];obj.picks=[0,1,2].map(()=>a.splice(Math.floor(Math.random()*a.length),1)[0]);if(ZB){ZB.st=0;ZB.show.visible=false;ZB.site=-1;if(mode==='zombie')placeBox(true)}objShow()}
+  upg.length=0;for(let i=0;i<guns.length;i++)tintGun(i);paidBoards=0;bossDue=false;POWER=false;showPower();clearHazards();obj.step=0;obj.mask=0;obj.t=0;obj.sent=false;obj.rev=false;obj.hp=100;obj.idle=0;obj.who=[];obj.fitter='';obj.vt=0;obj.cand=[];obj.champ=obj.said='';
+  const a=[0,1,2,3,4,5],take=list=>a.splice(a.indexOf(list[Math.floor(Math.random()*list.length)]),1)[0],hi=a.filter(i=>SITES.parts[i][3]>.5);   // the antenna is always upstairs
+  obj.picks=[take(hi.length?hi:a),take(a),take(a)];if(ZB){ZB.st=0;ZB.show.visible=false;ZB.site=-1;if(mode==='zombie')placeBox(true)}objShow()}
 /* level rewards */
 const REWARDS=[[2,'+$250 starting cash in Zombies'],[3,'Start with an extra grenade'],[5,'+$250 more starting cash'],[7,'Start Zombies with the Magnum'],[9,'Health regenerates 20% faster'],[12,'Start Zombies with a random perk'],[15,'Mystery box costs $750']];
 function addXp(n){xp+=n;try{localStorage.setItem('wm-xp',xp)}catch(e){}}
