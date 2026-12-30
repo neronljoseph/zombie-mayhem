@@ -68,3 +68,12 @@ if(/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)){
   LOADED.then(tick);document.addEventListener('visibilitychange',tick);
   setInterval(()=>{let base=null;try{base=JSON.parse(get('wm-synced'))}catch(e){}if(!base||!same(snap(),base))tick()},4000);
 }
+
+/* [P3] players active: everyone who has the game open, counted from the direct player connections.
+   Only on the hosted copy (window.WM_P2P): on claude.ai the room holds just the owner's own account. */
+if(window.WM_P2P){
+  const st=document.createElement('style');st.textContent='#pcount{margin:0 0 6px;font-size:16px;line-height:1.2}#ov:not(.menu) #pcount,#ov.sub #pcount{display:none}';document.head.appendChild(st);
+  const line=document.createElement('div');line.id='pcount';$('ov-title').after(line);
+  const show=()=>{if(!ROOM){line.textContent='';return}const n=ROOM.peers().length,t=n+(n===1?' player active':' players active');if(line.textContent!==t)line.textContent=t};
+  setInterval(show,1000);show();
+}

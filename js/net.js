@@ -307,10 +307,12 @@ function downMsg(still){
 /* --- per-frame network tick --- */
 // [N2] what the last send to the room said: claude.ai can refuse one, and then nobody sees this player or their match
 let netErr='',lastPush=0;
+// [C5] the guns on your body: only a real loadout (deathmatch gives everyone everything)
+function carriedGuns(){const a=[];owned.forEach((o,i)=>{if(o)a.push(i)});return a.length<4?a.join('.'):''}
 function netPush(){
   lastPush=performance.now();
   const s=[R1(P.x),R1(P.y),R1(P.z),+P.yaw.toFixed(2),+P.pitch.toFixed(2),+(+P.crouch||0).toFixed(1),cw,(P.down?1:0)|(P.dead?2:0)|(state!=='play'?4:0)];
-  const pr={g:NET.code,md:NET.md,mp:MAP,tm:NET.tm,jt:NET.jt,nm:myName,lk:LOOK.code,cl:CLS.id,s,hp:Math.max(0,Math.round(P.hp)),k:P.k||0,d:P.deaths||0,sc:score,dr:state==='draft'?1:0,pz:NET.host&&state==='paused'?1:0,lb:NET.lobby?1:0,ev:NET.evq,W:NET.host&&NET.coop?netSnapshot():null};
+  const pr={g:NET.code,md:NET.md,mp:MAP,tm:NET.tm,jt:NET.jt,nm:myName,lk:LOOK.code,cl:CLS.id,cr:carriedGuns(),s,hp:Math.max(0,Math.round(P.hp)),k:P.k||0,d:P.deaths||0,sc:score,dr:state==='draft'?1:0,pz:NET.host&&state==='paused'?1:0,lb:NET.lobby?1:0,ev:NET.evq,W:NET.host&&NET.coop?netSnapshot():null};
   // claude.ai refuses more than 4 KiB in one go, and then nothing at all gets through: thin out the climbing details first, then old events, then far zombies
   let json=JSON.stringify(pr);const big=n=>json.length+(json.match(/[^\x00-\x7f]/g)||[]).length*2>n;
   if(pr.W&&big(3600)){let n=0;for(const a of pr.W.e)if(a[10]&&++n>5)a[10]=0;json=JSON.stringify(pr)}
@@ -398,7 +400,7 @@ function lobbyTick(){
 setInterval(()=>{if(NET&&NET.lobby){netPush();lobbyTick()}},300);
 function netLeave(){
   if(!NET)return;
-  if(ROOM)ROOM.presence({g:null,mp:null,tm:null,md:null,jt:null,nm:null,s:null,hp:null,k:null,d:null,sc:null,dr:null,pz:null,lb:null,ev:null,W:null,cl:null}).catch(()=>{});
+  if(ROOM)ROOM.presence({g:null,mp:null,tm:null,md:null,jt:null,nm:null,s:null,hp:null,k:null,d:null,sc:null,dr:null,pz:null,lb:null,ev:null,W:null,cl:null,cr:null}).catch(()=>{});
   for(const rp of rps.values())removeRP(rp);rps.clear();for(const e of enemies)e.nt=null;NET=null;renderPList();$('downmsg').style.display='none';$('board').style.display='none';$('feed').innerHTML='';
 }
 LOADED.then(()=>setInterval(()=>{if(state==='menu')mpRender()},1000));

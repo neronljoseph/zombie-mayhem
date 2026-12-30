@@ -177,12 +177,12 @@ const LOOK=(()=>{
   // [V19] what changes along when the gender is switched: hairstyle, facial hair, top and bottoms. Uniforms, colours, gear and curly or afro hair stay
   const TO=[{hair:{13:2,14:5,15:8,16:4,17:6,18:3,19:11},top:{1:6,12:9,13:3},leg:{4:0,5:2}},{hair:{0:13,1:13,2:14,3:18,4:16,5:15,6:17,7:14,8:15,11:19,12:16},top:{2:1,3:13,4:12,6:1,8:12,9:12},leg:{0:4,1:5,2:5,3:4}}],SUIT=['hair','beard','top','leg'];
   function swap(L,sex,had){const n={...L,sex};if(sex===L.sex)return n;if(had){for(const k of SUIT)n[k]=had[k];return n}for(const k in TO[sex])if(TO[sex][k][L[k]]!==undefined)n[k]=TO[sex][k][L[k]];if(sex)n.beard=0;return n}
-  const mk=v=>{const L={};F.forEach((f,i)=>{L[f[0]]=v[i]|0});return L},
+  const clean=L=>{if(L.top===0)L.top=2;if(L.hat===5)L.hat=0;if(L.gear===1)L.gear=0;return L},mk=v=>{const L={};F.forEach((f,i)=>{L[f[0]]=v[i]|0});return clean(L)},
     PRE=[['Officer',[0,1,1,4,2,9,0,0,3,0,0,5,5,0,1,4,0,3,1,4,2,3,2,19]],['Builder',[0,1,1,2,2,3,1,0,2,0,3,0,13,12,1,5,0,19,4,12,2,19,0,3]],['Student',[0,0,1,1,6,1,0,0,1,0,0,4,15,4,1,2,0,19,0,6,2,19,1,9]],['Athlete',[1,0,1,6,16,0,0,1,0,0,0,1,8,0,1,4,0,14,0,6,2,14,3,3]]].map(([n,v])=>[n,mk(v)]);
   const encode=L=>'1'+F.map(f=>(L[f[0]]|0).toString(36)).join('');
   function decode(s){if(typeof s!=='string'||s[0]!=='1'||s.length<F.length+1||s.length>80)return null;return mk(F.map((f,i)=>{const v=parseInt(s[i+1],36);return v>=0&&v<N(f)?v:0}))}
   function random(){const L={},r=n=>Math.floor(Math.random()*n);for(const f of F)L[f[0]]=r(N(f));
-    if(L.sex||Math.random()<.5)L.beard=0;if(Math.random()<.5)L.mark=0;if(Math.random()<.55)L.eyew=0;if(Math.random()<.5)L.hat=0;if(Math.random()<.6)L.tall=1;if(L.hair===0&&Math.random()<.7)L.hair=1+r(19);if(Math.random()<.7)L.hairC=r(10);{const k0=TO[L.sex];for(const k in k0)if(k0[k][L[k]]!==undefined&&(!L.sex||k==='hair'||Math.random()<.6))L[k]=k0[k][L[k]]}while(L.top2===L.topC)L.top2=r(CLOTH.length);while(L.pants===L.topC)L.pants=r(CLOTH.length);return L}
+    if(L.sex||Math.random()<.5)L.beard=0;if(Math.random()<.5)L.mark=0;if(Math.random()<.55)L.eyew=0;if(Math.random()<.5)L.hat=0;if(Math.random()<.6)L.tall=1;if(L.hair===0&&Math.random()<.7)L.hair=1+r(19);if(Math.random()<.7)L.hairC=r(10);{const k0=TO[L.sex];for(const k in k0)if(k0[k][L[k]]!==undefined&&(!L.sex||k==='hair'||Math.random()<.6))L[k]=k0[k][L[k]]}while(L.top2===L.topC)L.top2=r(CLOTH.length);while(L.pants===L.topC)L.pants=r(CLOTH.length);return clean(L)}
   // what the model builder needs
   const spec=L=>({b:BUILD[L.sex][L.build],fem:!!L.sex,top:L.top,hair:HAIR[L.hair],hat0:HAT[L.hat],topC:CLOTH[L.topC],top2:CLOTH[L.top2],skin:SKINS[L.skin],hairC:HAIRS[L.hairC],pants:CLOTH[L.pants],boot:CLOTH[L.boot],hat:CLOTH[L.hatC],iris:EYES[L.iris],gloveC:CLOTH[L.gloveC],gearC:CLOTH[L.gearC],size:[.95,1,1.05][L.tall],long:LONG.includes(L.top),L});
   let mine=null;try{mine=decode(localStorage.getItem('wm-look'))}catch(e){}
@@ -761,8 +761,8 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=14d4160e77');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=14d4160e77'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=57d757ea18');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=57d757ea18'});
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
       s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
@@ -1126,15 +1126,36 @@ const WA=(()=>{
   return{arm,tick,SP,X,K,F,SW,RN,RUN,paint}
 })();
 /* ---------- [V13] teammates: the four survivor models over the old blocky one (its boxes stay, unseen, as the hit shapes) ---------- */
+/* ---------- [C5] guns you aren't holding stay on the body: hips for small ones, behind the shoulders or across the back for long ones ---------- */
+const CARRY=(()=>{
+  const V=(x,y,z)=>new THREE.Vector3(x,y,z),SC=1.12,HIPS={0:1,5:1},DOWN_={3:1,8:1},UP={4:1,10:1},DIAG={6:1,9:1};
+  function model(i){if(!guns[i]||!guns[i].userData.model)return null;const m=guns[i].userData.model.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(1);m.visible=true;const own=[];m.traverse(o=>{if(o.isMesh&&(o.material.vertexColors||o.geometry.type==='RingGeometry'&&o.material.transparent))own.push(o)});for(const o of own)o.parent.remove(o);
+    m.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(m),c=b.getCenter(V()),g=new THREE.Group();m.position.sub(c);g.add(m);return g}
+  // barrel points along d, the top of the gun along u
+  function put(h,g,p,d,u){const z=d.clone().normalize().negate(),y=u.clone().addScaledVector(z,-u.dot(z)).normalize();g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z),y,z));g.position.copy(p);g.scale.setScalar(SC);h.carry.add(g)}
+  function set(h,list){const key=list.join('.');if(h.carried===key||!h.MT)return;if(list.some(i=>!guns[i]||!guns[i].userData.model))return;h.carried=key;if(!h.carry){h.carry=new THREE.Group();h.body.add(h.carry)}for(const c of[...h.carry.children])h.carry.remove(c);
+    const M=h.MT,bz=M.bl.p[2],sx=Math.max(.13,Math.abs(M.bl.p[0])),hx=Math.abs(M.belt.p[0]),hz=M.belt.p[2];let right=0,shoulder=0,back=0;
+    for(const i of list){const g=model(i);if(!g)continue;
+      if(HIPS[i]||i===7||i===2){const s=right?1:-1,low=i===2?.74:.80;right=1;put(h,g,V(s*(hx+.035),low,hz),V(0,-1,0),V(0,0,1));
+        if(i===2){const t=new THREE.Mesh(new THREE.BoxGeometry(.022,.2,.03),toon(0x2b2a35));t.position.set(s*(hx+.028),.92,hz);h.carry.add(t)}continue}
+      if(M.bl.p[0]>.15){const s=shoulder++%2?1:-1;   // backpack on: long guns stand beside it, close to the back
+        put(h,g,V(s*(.185+(shoulder>2?.05:0)),DIAG[i]?1.15:UP[i]?1.21:1.14,bz+.01),V(s*.06,UP[i]?-1:-1,0),V(0,0,-1));continue}
+      const z=bz-.012-back*.045;back++;
+      if(DIAG[i]){put(h,g,V(0,1.19,z-.01),V(.62,-1,0),V(1,.62,0));continue}
+      const s=shoulder++%2?1:-1;   // right shoulder first, then left
+      if(i===1)put(h,g,V(s*sx,1.20,z),V(s*-.12,-1,0),V(0,0,-1));                                  // crossbow: limbs flat on the back
+      else put(h,g,V(s*sx,UP[i]?1.25:DOWN_[i]?1.14:1.19,z),V(s*-.2,-1,0),V(s*-1,-.2,0))}}
+  return{set,model}})();
 let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z)=>new THREE.Vector3(x,y,z),DOWN=V(0,-1,0),SC=1.15;
   const m4=new THREE.Matrix4(),q1=new THREE.Quaternion(),t1=V(0,0,0);
   const aim=(dir,back)=>{const y=dir.clone().negate(),z=back.clone().addScaledVector(y,-back.dot(y)).normalize(),x=y.clone().cross(z);return new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(x,y,z))};
   function reach(h,i,to){const L1=h.L1||.29,L2=h.L2||.37,a=h.arms[i],e=h.elbows[i],s=i?1:-1,d=t1.copy(to).sub(a.position),D=Math.max(L2-L1+.02,Math.min(L1+L2-.005,d.length())),n=d.normalize().clone(),ca=(L1*L1+D*D-L2*L2)/(2*L1*D),pole=V(s*1.1,-1,-.25);pole.addScaledVector(n,-pole.dot(n)).normalize();
     const up=n.clone().multiplyScalar(ca).addScaledVector(pole,Math.sqrt(Math.max(0,1-ca*ca))),fore=n.clone().multiplyScalar(D).addScaledVector(up,-L1).normalize(),qa=aim(up,V(s*.4,0,1));a.quaternion.copy(qa);e.quaternion.copy(q1.copy(qa).invert()).multiply(aim(fore,V(s,.3,.3)))}
-  const taken=rp=>[...rps.values()].map(r=>r!==rp&&r.hu?r.hu.n:-1),codeOf=rp=>{const c=rp.pres&&rp.pres.lk;return typeof c==='string'&&c.length<90?c:''};
+  const taken=rp=>[...rps.values()].map(r=>r!==rp&&r.hu?r.hu.n:-1),codeOf=rp=>{const c=rp.pres&&rp.pres.lk;return typeof c==='string'&&c.length<90?c:''},clsOf=rp=>{const c=rp.pres&&rp.pres.cl;return typeof c==='string'&&c.length<12?c:''},
+    carried=rp=>String(rp.pres&&rp.pres.cr||'').slice(0,12).split('.').filter(Boolean).map(Number).filter(i=>WEAPONS[i]&&i!==(rp.w|0)).slice(0,3);
   function dress(rp,code=''){const own=LOOK.decode(code);const ids=[...rps.keys(),rp.peer,NET&&NET.me].filter((v,i,a)=>v&&a.indexOf(v)===i).sort(),used=taken(rp);let n=Math.max(0,ids.indexOf(rp.peer))%4;for(let k=0;k<4&&used.includes(n);k++)n=(n+1)%4;
-    const old=rp.hu;if(!old)rp.body.traverse(o=>{if(o.isMesh)o.material=HIDE});if(old){rp.body.remove(old.root);old.free();for(const g of[rp.hamG,rp.knfG])if(g&&g.parent)g.parent.remove(g)}const h=HUMAN(own||LOOK.PRE[n][1],0,{});h.n=own?-1:n;h.code=code;h.at=performance.now();rp.body.add(h.root);h.gun=new THREE.Group();(h.sv?h.body:h.root).add(h.gun);if(h.sv)for(const q of rp.hits)if(q.userData.head){q.position.y=1.70;q.scale.setScalar(.6)}h.w=-1;rp.hu=h}
-  function arm(rp){const h=rp.hu,i=rp.w|0;if(h.w!==i&&guns[i]&&guns[i].userData.model&&WA.SP[i]){h.w=i;for(const c of[...h.gun.children])h.gun.remove(c);const m=guns[i].userData.model.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(1);m.visible=true;const own=[];m.traverse(o=>{if(o.isMesh&&(o.material.vertexColors||o.geometry.type==='RingGeometry'&&o.material.transparent))own.push(o)});for(const o of own)o.parent.remove(o);h.gun.add(m)} // without the first-person hands and the dark ring around the scope view
+    const old=rp.hu;if(!old)rp.body.traverse(o=>{if(o.isMesh)o.material=HIDE});if(old){rp.body.remove(old.root);old.free();for(const g of[rp.hamG,rp.knfG])if(g&&g.parent)g.parent.remove(g)}const cls=clsOf(rp),h=HUMAN({...(own||LOOK.PRE[n][1]),cls},0,{});h.cls=cls;h.n=own?-1:n;h.code=code;h.at=performance.now();rp.body.add(h.root);h.gun=new THREE.Group();(h.sv?h.body:h.root).add(h.gun);if(h.sv)for(const q of rp.hits)if(q.userData.head){q.position.y=1.70;q.scale.setScalar(.6)}h.w=-1;rp.hu=h}
+  function arm(rp){const h=rp.hu,i=rp.w|0;CARRY.set(h,carried(rp));if(h.w!==i&&guns[i]&&guns[i].userData.model&&WA.SP[i]){h.w=i;for(const c of[...h.gun.children])h.gun.remove(c);const m=guns[i].userData.model.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(1);m.visible=true;const own=[];m.traverse(o=>{if(o.isMesh&&(o.material.vertexColors||o.geometry.type==='RingGeometry'&&o.material.transparent))own.push(o)});for(const o of own)o.parent.remove(o);h.gun.add(m)} // without the first-person hands and the dark ring around the scope view
     const s=WA.SP[h.w];if(!s)return;const one=Math.abs(s.l[0][2]-s.r[2])<.12,g=h.gun;g.scale.setScalar(SC*(one?1.3:1.08));g.position.set(one?-.01:-.17,one?1.33:1.16,one?.56:.27);g.rotation.set(clamp(rp.pitch,-1,1)-(one?.06:.2)+(h.lean||0),Math.PI+(one?.08:.34),0,'YXZ');g.updateMatrix();
     const ham=rp.hamG&&rp.hamG.visible,knf=rp.knfG&&rp.knfG.visible;g.visible=!ham;
     if(ham){if(rp.hamG.parent!==h.elbows[0]){h.elbows[0].add(rp.hamG);rp.hamG.position.set(0,-(h.L2||.37),0)}h.arms[0].rotation.set(rp.arm.rotation.x,0,-.1);h.elbows[0].rotation.set(-.35,0,0)}else reach(h,0,V(s.r[0],s.r[1],s.r[2]).applyMatrix4(g.matrix));
@@ -1144,7 +1165,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
     for(let i=0;i<2;i++){const l=h.legs[i],n=h.knees[i];if(h.hy===undefined)h.hy=l.position.y;l.position.y=h.hy-dr;l.position.z=-.10*c;l.rotation.x=l.rotation.x*(1-.45*c)-1.02*c-(i?-.12:.12)*c;n.rotation.x=n.rotation.x*(1-.5*c)+1.80*c}}
   LATER=()=>{for(const rp of rps.values())if(rp.hu&&!rp.hu.sv)dress(rp,rp.hu.code)};
   const mk0=makeRP;makeRP=function(p){const rp=mk0(p);try{rp.pres=null;const c=p.presence&&p.presence.lk;dress(rp,typeof c==='string'&&c.length<90?c:'')}catch(e){console.warn('player model',e)}return rp};
-  const up0=updateRPs;updateRPs=function(dt){up0(dt);for(const rp of rps.values()){let h=rp.hu;if(!h)continue;if(rp.pres&&codeOf(rp)!==h.code&&performance.now()-h.at>1500){try{dress(rp,codeOf(rp));h=rp.hu}catch(e){h.code=codeOf(rp)}}if(!rp.g.visible)continue;
+  const up0=updateRPs;updateRPs=function(dt){up0(dt);for(const rp of rps.values()){let h=rp.hu;if(!h)continue;if(rp.pres&&(codeOf(rp)!==h.code||clsOf(rp)!==h.cls)&&performance.now()-h.at>1500){try{dress(rp,codeOf(rp));h=rp.hu}catch(e){h.code=codeOf(rp)}}if(!rp.g.visible)continue;
     const spd=Math.min(1,Math.hypot(rp.vx,rp.vz)/6);for(let i=0;i<2;i++){const s=i?-1:1;h.legs[i].rotation.z=(i?1:-1)*.085*(1-spd);h.legs[i].rotation.y=(i?1:-1)*.14*(1-spd);h.head.rotation.x=.06;h.legs[i].rotation.x=Math.sin(rp.t)*spd*.6*s;h.knees[i].rotation.x=Math.max(0,Math.cos(rp.t)*s)*spd*.9}
     if(h.sv){stance(h,rp,spd);h.inkM.visible=Math.hypot(rp.x-camera.position.x,rp.z-camera.position.z)<16}
     if(NET&&NET.teams&&rp.tm>=0){if(h.team)h.team(rp.shirt.color);else h.mat.color.copy(rp.shirt.color)}arm(rp)}}}
@@ -1152,7 +1173,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 // [V18] the new survivors live in their own file; the older bodies stand in until it has loaded, or if it can't
 let SV=null;const HUMAN=(L,q,o)=>{if(SV)try{return SV.human(L,q,o)}catch(e){console.warn('survivor',e)}return ZM.human(L,q)};
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-{const s=document.createElement('script');s.src='js/survivors.js?v=14d4160e77';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
+{const s=document.createElement('script');s.src='js/survivors.js?v=57d757ea18';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
 const DRESS=(()=>{
   const TABS=[['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
@@ -1166,7 +1187,8 @@ const DRESS=(()=>{
   const list=mk('div','llist',P),pre=mk('section','lrow',list);pre.dataset.tab='body';mk('h3','',pre,'Start from');{const g=mk('div','lopts pic',pre);for(const[n,v]of LOOK.PRE){const b=btn('lopt',g,'',()=>{put({...v})});const i=mk('i','',b);mk('span','',b,n);tiles.push({k:'pre',b,i,cam:'full',v})}}
   const rows={};
   for(const[k,name,t,c,pal]of LOOK.F){const s=mk('section','lrow',list);s.dataset.tab=t;mk('h3','',s,name);rows[k]=s;const col=c==='#',g=mk('div',col?'lcols':'lopts'+(PIC[k]?' pic':''),s);
-    (col?pal:c).forEach((v,i)=>{const b=btn(col?'lcol':'lopt',g,'',()=>k==='sex'?turnTo(i):put({...L,[k]:i}));if(col){b.style.background='#'+v.toString(16).padStart(6,'0');b.setAttribute('aria-label',name+' '+(i+1))}else{const p=PIC[k]?mk('i','',b):null;mk('span','',b,v);if(p)tiles.push({k,n:i,b,i:p,cam:PIC[k]})}b.dataset.k=k;b.dataset.n=i})}
+    (col?pal:c).forEach((v,i)=>{if(k==='top'&&i===0||k==='hat'&&i===5||k==='gear'&&i===1)return; // [C3] class items
+      const b=btn(col?'lcol':'lopt',g,'',()=>k==='sex'?turnTo(i):put({...L,[k]:i}));if(col){b.style.background='#'+v.toString(16).padStart(6,'0');b.setAttribute('aria-label',name+' '+(i+1))}else{const p=PIC[k]?mk('i','',b):null;mk('span','',b,v);if(p)tiles.push({k,n:i,b,i:p,cam:PIC[k]})}b.dataset.k=k;b.dataset.n=i})}
   const foot=mk('div','lfoot',P),done=btn('btn',foot,'Done',()=>closeCtrl());done.setAttribute('data-back','');btn('btn alt',foot,'Surprise me',()=>put(LOOK.random()));const undo=btn('btn alt',foot,'Undo changes',()=>{put(back?{...back}:{...first},!back)});
   const turn=mk('div','lturn',P);btn('btn alt',turn,'Turn',()=>{vy=0;goal=yaw+Math.PI/2}).setAttribute('aria-label','Turn the character');const zb=btn('btn alt',turn,'Close up',()=>{zoom=!isNear()});
   let goal=null;const first=LOOK.PRE[0][1],isNear=()=>zoom===null?tab==='hair'||tab==='face':zoom;
