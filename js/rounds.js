@@ -128,7 +128,7 @@ const PERKS=[
 /* ---------- [Z46] power and perk loss ---------- */
 // POWER: perk machines and the upgrade bench stay dead until someone throws the switch (PSW.at: x, z, facing, floor)
 let POWER=false;const psw={dim:[]},PERK_LOSS=true;   // PERK_LOSS false = keep your perks when you go down
-const PSW=SCHOOL?{at:SCHOOL.POWER,where:'Boiler Room'}:MAP==='mall'?{at:[45,30,Math.PI,BASE],where:'Parking Garage'}:{at:[19,3.25,Math.PI,BASE],where:'Basement'};
+const PSW=SCHOOL?{at:SCHOOL.POWER,where:'Boiler Room'}:MAP==='mall'?{at:[45,30,Math.PI,BASE],where:'Parking Garage'}:{at:[19,4.2,0,BASE],where:'Basement'};
 function showPower(){for(const[m,c]of psw.dim)m.color.setHex(POWER?c:new THREE.Color(c).multiplyScalar(.28).getHex());if(psw.lever){psw.lever.rotation.x=POWER?.6:2.5;psw.lamp.color.setHex(POWER?0x3ddc84:0xff3b3b)}}
 function setPower(on){if(POWER===on)return;POWER=on;showPower();if(on){callout('POWER IS ON!','#ffd166');sfx('wrench',{ui:true});sfx('m_bell',{ui:true,d:.25,r:1.5,j:0})}}
 function buildPowerSwitch(){
@@ -173,6 +173,7 @@ function buildZombieProps(){
     const grp=new THREE.Group();grp.add(m);grp.position.set(wb.at[0],wb.at[3]+1.75,wb.at[1]);grp.rotation.y=wb.at[2];scene.add(grp);zObjs.push({grp});
     const fx=wb.at[0]+Math.sin(wb.at[2])*.8,fz=wb.at[1]+Math.cos(wb.at[2])*.8;
     interacts.push({x:fx,z:fz,y:wb.at[3],r:2.2,
+      ask:()=>!owned[wb.i],
       label:()=>owned[wb.i]?'Refill '+W.name+' ammo and grenades':'Buy '+W.name+swapNote(wb.i),cost:()=>owned[wb.i]?wb.ammo:wb.price,
       can:()=>!owned[wb.i]||P.gren<NADES||reserve[wb.i]<resMax(wb.i)||(wb.i===cw?ammo:ammoW[wb.i])<magOf(wb.i),
       use:()=>{const fresh=!owned[wb.i];reserve[wb.i]=Math.min(resMax(wb.i),(fresh||!isFinite(reserve[wb.i])?0:reserve[wb.i])+Math.ceil(resMax(wb.i)/2));if(wb.i===cw)ammo=magOf(cw);else ammoW[wb.i]=magOf(wb.i);
@@ -302,16 +303,20 @@ function setZombieProps(on){
   }
   buildNav();
 }
+/* [Z49] buying a gun takes two presses: interacts with ask() true wait for a second press within 3 s (a held key does not count) */
+let sure=null;
+const sureKey=it=>it.label()+'|'+it.cost(),isSure=it=>!!sure&&sure.it===it&&sure.k===sureKey(it)&&performance.now()-sure.t<3000;
 function updateInteract(){
   let best=null,bd=1e9;
   if(mode==='zombie'&&state==='play')for(const it of interacts){if(!it.can())continue;const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<it.r&&d<bd&&Math.abs(P.y-(it.y||0))<1.8){bd=d;best=it}}
-  curInteract=best;const el=$('prompt');
-  if(best){const off=best.power&&!POWER,c=off?0:best.cost(),t=off?'No power. Find the switch in the '+PSW.where:'['+(pad.on?'D-pad up':touch.on?'Use':keyName(SET.binds.KeyE||'KeyE'))+']  '+best.label()+(c>0?'   $'+c:'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('poor',cash<c);el.style.display='block'}
+  curInteract=best;const el=$('prompt');if(sure&&sure.it!==best)sure=null;
+  if(best){const off=best.power&&!POWER,c=off?0:best.cost(),t=off?'No power. Find the switch in the '+PSW.where:'['+(pad.on?'D-pad up':touch.on?'Use':keyName(SET.binds.KeyE||'KeyE'))+']  '+(isSure(best)?'Press again to confirm: ':'')+best.label()+(c>0?'   $'+c:'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('poor',cash<c);el.style.display='block'}
   else if(el.style.display!=='none')el.style.display='none';
 }
-function useInteract(){
+function useInteract(rep){
   if(state!=='play'||!curInteract||nearDown||P.dead||P.down)return;if(curInteract.power&&!POWER){sfx('deny',{ui:true,j:0});return}const c=curInteract.cost();
-  if(cash>=c){if(curInteract.use()===false)return;cash-=c;if(c>0)sfx('cash',{ui:true});hud()}else{sfx('deny',{ui:true,j:0});popup('Not enough cash','#ff8fab')}
+  if(cash>=c){if(curInteract.ask&&curInteract.ask()){if(rep)return;if(!isSure(curInteract)){sure={it:curInteract,k:sureKey(curInteract),t:performance.now()};sfx('ui_tick',{ui:true,j:0});return}}
+    sure=null;if(curInteract.use()===false)return;cash-=c;if(c>0)sfx('cash',{ui:true});hud()}else{sfx('deny',{ui:true,j:0});popup('Not enough cash','#ff8fab')}
 }
 const PU=[{id:'ammo',name:'MAX AMMO',col:0x4dabf7,css:'#74c0fc',t:'A'},{id:'insta',name:'INSTA-KILL',col:0xff3b3b,css:'#ff5d73',t:'K'},{id:'dbl',name:'DOUBLE POINTS',col:0xffd166,css:'#ffd166',t:'2x'},{id:'nuke',name:'NUKE',col:0x06d6a0,css:'#06d6a0',t:'N'},{id:'carp',name:'CARPENTER',col:0xb07d4f,css:'#e0a96d',t:'C'},{id:'sale',name:'BOX SALE',col:0xb197fc,css:'#b197fc',t:'$'}];
 const puTex={};
@@ -432,7 +437,7 @@ function buildExtras(){
     face3(sign3('? MYSTERY BOX ?','A RANDOM GUN','#2b1b4d','#ffd166'),1.5,.56,0,.47,.431,grp);const beam=lightBeam(0xb197fc,4);grp.add(beam);
     const show=face3(gunTex(0),1.15,.67,0,1.55,.1,grp);show.material.side=THREE.DoubleSide;show.visible=false;scene.add(grp);
     const o=solidProp(grp,0,0,0,1.7,1,.85,0);
-    ZB={grp,lid,show,o,site:-1,st:0,t:0,gun:0,it:{x:0,z:0,y:0,r:2.2,label:()=>ZB.st===2?'Take the '+boxName(ZB.gun)+(ZB.gun===MONK_I?'':swapNote(ZB.gun)):'Open the mystery box',cost:()=>ZB.st===2?0:boxCost(),can:()=>ZB.st!==1,use:useBox}};interacts.push(ZB.it)}
+    ZB={grp,lid,show,o,site:-1,st:0,t:0,gun:0,it:{x:0,z:0,y:0,r:2.2,label:()=>ZB.st===2?'Take the '+boxName(ZB.gun)+(ZB.gun===MONK_I?'':swapNote(ZB.gun)):'Open the mystery box',cost:()=>ZB.st===2?0:boxCost(),can:()=>ZB.st!==1,use:useBox,ask:()=>ZB.st===0||ZB.gun!==MONK_I&&!!swapNote(ZB.gun)}};interacts.push(ZB.it)}
   { // upgrade bench
     const[x,z,ry,y]=SITES.bench,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;grp.add(deco(0,.5,0,2,1,.9,0x343a40,false));grp.add(deco(0,1.6,-.36,2,1.2,.14,0x495057,false));
     const c=new THREE.Mesh(new THREE.TorusGeometry(.3,.06,8,24),new THREE.MeshBasicMaterial({color:0xff922b,fog:false}));c.position.set(0,1.25,.05);c.rotation.x=Math.PI/2;grp.add(c);

@@ -189,7 +189,6 @@ function updateWorld(dt){
     const close=e.los&&d<11&&e.sp>=1;
     if(e.forceCover){e.forceCover=false;if((d>9||hurt)&&(e.state==='aim'||e.state==='burst')){shooting--;goCover()}}
     if(e.zombie)[mx,mz,face,spd]=zombieThink(e,dt,d,dx,dz);
-    if(e.fuse>=1){killEnemy(e,'burst','~');continue}                              // [Z48]
     else switch(e.state){
       case 'hunt':{
         if(e.los&&e.sp>=1&&(e.kind!=='rusher'||d<10)){if(close||e.kind==='rusher'||shooting<maxShoot)engage(rr(.45,.75));else goCover();break}
@@ -217,6 +216,7 @@ function updateWorld(dt){
         e.holdT-=dt;if(e.holdT<=0){e.state='hunt';e.cover=-1}
         break}
     }
+    if(e.fuse>=1){killEnemy(e,'burst','~');continue}                              // [Z48] after the switch: the else above belongs to e.zombie
     {let da=face-e.g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));e.g.rotation.y+=da*Math.min(1,dt*10)}
     e.stagT=Math.max(0,(e.stagT||0)-dt);if(e.kb){e.x+=e.kb[0]*dt*6;e.z+=e.kb[1]*dt*6;e.kb[0]*=Math.exp(-dt*8);e.kb[1]*=Math.exp(-dt*8);if(Math.abs(e.kb[0])+Math.abs(e.kb[1])<.05)e.kb=null}
     const mvl=Math.min(1,Math.hypot(mx,mz)),sp=e.speed*e.sp*spd*(e.stagT>0?.3:1),qx=e.x,qz=e.z;e.x+=mx*sp*dt;e.z+=mz*sp*dt;

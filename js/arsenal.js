@@ -29,7 +29,7 @@ const ARS=(()=>{
   const chest=e=>V(e.x,e.y+1.05*(e.s||1),e.z),spark=(p,c,n=5)=>{puff(p,c,n,4);puff(p,0xffffff,2,3)};
   /* fire and frost on a zombie. Everyone sees it, the host counts the damage */
   const BURN=[0,.12,.17,.24];
-  function status(e,f,lv,by){if(!e||e.hp<=0||!e.zombie)return;const s=e.stx||(e.stx={burn:0,frost:0,lv:1,n:0});if(e.boss&&f==='frost')return;s[f]=f==='burn'?3:2+.6*lv;s.lv=lv;s.by=by}
+  function status(e,f,lv,by){if(!e||e.hp<=0||!e.zombie)return;const s=e.stx||(e.stx={burn:0,frost:0,lv:1,n:0});if(e.boss&&f==='frost')return;if(!(s[f]>0))sfx(f==='burn'?'up_burn':'up_frost',{x:e.x,y:e.y,z:e.z,gap:.12});s[f]=f==='burn'?3:2+.6*lv;s.lv=lv;s.by=by}
   function tickStatus(dt){for(const e of enemies.slice()){const s=e.stx;if(!s||e.hp<=0||!(s.burn>0||s.frost>0))continue;s.n-=dt;
       if(s.n<=0&&typeof FX!=='undefined'){s.n=.09;const x=e.x+rr(-.3,.3),y=e.y+rr(.3,1.6)*(e.s||1),z=e.z+rr(-.3,.3);if(s.burn>0)FX.spr(FX.T.dot,x,y,z,rr(.12,.26),rr(.25,.5),{c:Math.random()<.5?0xff7a1f:0xffc93c,vy:rr(1,2.2),grow:-.2});if(s.frost>0)FX.spr(FX.T.dot,x,y,z,rr(.06,.13),rr(.4,.8),{c:Math.random()<.5?0xbdf0ff:0xffffff,vy:rr(-.4,.2)})}
       if(s.frost>0){s.frost-=dt;if(sim())e.stagT=Math.max(e.stagT||0,.1)}
@@ -39,8 +39,8 @@ const ARS=(()=>{
   gunHit=function(e,p,head,dmg,by,w,s){g0(e,p,head,dmg,by,w,s);if(inProc||!(w>=0)||!upg[w]||mode!=='zombie'||!(by===undefined||by===me()))return;const F=UPL[w],now=performance.now()/1000;if(!F||!F.fx||now<(next[w]||0))return;next[w]=now+(F.cd||0);inProc=true;try{proc(e,p,w,F,upg[w])}finally{inProc=false}};
   function proc(e,p,w,F,lv){
     if(F.fx==='shock'){let a=chest(e);const got=new Set([e]);for(const v of near(e,5,got).filter(v=>sees(e,v)).slice(0,1+lv)){const b=chest(v);arc(a,b,F.c[1],.045);spark(b,F.c[1],3);if(NET)netSend({t:'wn',k:'arc',a:R3(a),b:R3(b),c:F.c[1]});g0(v,b,false,dmgOf(w)*.6,undefined,w,UPDMG[lv]*.5)}
-      if(got.size)sfx('dash',{x:e.x,z:e.z,y:e.y,v:.7,r:1.5,gap:.12})}
-    else if(F.fx==='burst')netBoom('up',p.x,p.y,p.z,.45,UPDMG[lv]);
+      if(got.size)sfx('up_shock',{x:e.x,z:e.z,y:e.y,gap:.12})}
+    else if(F.fx==='burst'){sfx('up_burst',{x:p.x,y:p.y-1,z:p.z,gap:.08});netBoom('up',p.x,p.y,p.z,.45,UPDMG[lv])}
     else{const L=F.area?near(e,F.area,new Set()):e.hp>0?[e]:[];for(const v of L.slice(0,12)){status(v,F.fx,lv,BY());if(NET)netSend({t:'wn',k:'st',id:v.id,f:F.fx,lv})}}}
   const R3=p=>[R1(p.x),R1(p.y),R1(p.z)];
   /* wonder guns kill any regular zombie; a mega loses WEAPONS[w].won of its health, times the upgrade */
@@ -48,7 +48,7 @@ const ARS=(()=>{
   const f0=fireZap;fireZap=function(){const W=WEAPONS[cw];if(!W.won)return f0.apply(this,arguments);
     if(P.dead||state!=='play'||reloading||cd>0||swapT>0)return;if(ammo<=0){reload();return}
     ammo--;cd=W.rate*MOD.rate;recoil=W.kick;flash=.06;P.pitch=clamp(P.pitch+.02*(1-.5*adsK),-1.4,1.4);(cw===12?coil:gale)(W);if(ammo===0)reload();else hud()};
-  function coil(W){const lv=upg[12]||0,mz=V(0,0,0);gun.userData.muzzle.getWorldPosition(mz);sfx('g_zap',{r:.75,v:1.1,dry:true});sfx('thunder',{r:1.9,v:.45,dry:true});shake=Math.max(shake,.25);
+  function coil(W){const lv=upg[12]||0,mz=V(0,0,0);gun.userData.muzzle.getWorldPosition(mz);sfx('g_coil',{dry:true});shake=Math.max(shake,.25);
     ray.setFromCamera({x:0,y:0},camera);const h=ray.intersectObjects(enemies.flatMap(e=>e.hits).concat(shootables),false)[0];let e=h&&h.object.userData.enemy;const end=h?h.point.clone():ray.ray.at(40,V(0,0,0));
     if(!e){let bd=.985;const d=ray.ray.direction,o=camera.position;for(const q of enemies){if(!q.zombie||q.hp<=0)continue;const c=chest(q).sub(o),l=c.length();if(l>26)continue;const k=c.dot(d)/l;if(k>bd-.02*(l<6)&&sees(P,q)){bd=k;e=q}}}
     if(!e){arc(mz,end,UPC(12),.06,.18);puff(end,0x9be9ff,10,5);if(NET)netSend({t:'wn',k:'co',L:[R3(mz),R3(end)],c:UPC(12)});if(h)queueBoom(h.object.userData.barrel);return}
@@ -56,11 +56,11 @@ const ARS=(()=>{
     const pts=[mz,...L.map(chest)];if(NET)netSend({t:'wn',k:'co',L:pts.map(R3),c:UPC(12)});chain(pts,UPC(12));
     L.forEach((v,i)=>hops.push({t:i*.06,f:()=>{if(enemies.includes(v)&&v.hp>0)g0(v,chest(v),false,W.dmg,undefined,12,UPDMG[lv])}}))}
   const hops=[],UPC=i=>upg[i]?UPL[i].c[1]:i===12?0x5ee7ff:0xb2f2e5;
-  function chain(P_,c){for(let i=1;i<P_.length;i++)hops.push({t:(i-1)*.06,f:()=>{arc(P_[i-1],P_[i],c,.075,.3);arc(P_[i-1],P_[i],c,.035,.22);spark(P_[i],c,6);sfx('dash',{x:P_[i].x,y:P_[i].y-1,z:P_[i].z,r:1.7,v:.6,gap:.02})}})}
+  function chain(P_,c){for(let i=1;i<P_.length;i++)hops.push({t:(i-1)*.06,f:()=>{arc(P_[i-1],P_[i],c,.075,.3);arc(P_[i-1],P_[i],c,.035,.22);spark(P_[i],c,6);sfx('coil_hop',{x:P_[i].x,y:P_[i].y-1,z:P_[i].z,r:1+.04*i,gap:.02})}})}
   function gale(W){const lv=upg[13]||0,d=V(0,0,-1).applyQuaternion(camera.quaternion),o=camera.position.clone();if(NET)netSend({t:'wn',k:'ga',p:R3(o),d:[+d.x.toFixed(2),+d.y.toFixed(2),+d.z.toFixed(2)],lv});shake=Math.max(shake,.7);
     P.vx-=d.x*4;P.vz-=d.z*4;blow(o,d,lv,me())}
   const rings=[],ringG=new THREE.TorusGeometry(1,.05,6,36);
-  function blow(o,d,lv,by){const R=11+lv*2,cone=.84-lv*.03,here=by===me();sfx('slam',{x:o.x,z:o.z,y:o.y-1.6,v:here?.9:.7,r:1.25});sfx('whoosh',{x:o.x,z:o.z,y:o.y-1.6,v:2,r:.55});
+  function blow(o,d,lv,by){const R=11+lv*2,cone=.84-lv*.03,here=by===me();sfx('g_gale',here?{dry:true}:{x:o.x,z:o.z,y:o.y-1.6});
     for(let i=0;i<4;i++){const m=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:i%2?0xffffff:lv?UPL[13].c[1]:0xb2f2e5,transparent:true,opacity:.85,depthWrite:false}));m.visible=false;m.lookAt(d);scene.add(m);rings.push({m,o:o.clone(),d:d.clone(),t:-i*.05,R})}
     for(let i=0;i<14;i++){const q=o.clone().addScaledVector(d,rr(1.5,R*.8));q.x+=rr(-1,1);q.z+=rr(-1,1);q.y=Math.max(heightAt(q.x,q.z,q.y)+.1,q.y+rr(-1.2,.3));if(typeof FX!=='undefined')FX.spr(FX.T.smoke,q.x,q.y,q.z,rr(.4,.9),rr(.35,.7),{vx:d.x*7,vy:rr(.3,1.4),vz:d.z*7,grow:.8})}
     if(!sim())return;const c=V(0,0,0);for(const e of enemies.slice()){if(!e.zombie||e.hp<=0)continue;c.copy(chest(e)).sub(o);const l=c.length();if(l>R||(l>1.6&&c.dot(d)/l<cone)||!sees({x:o.x,z:o.z,y:o.y-1.6},e))continue;const h=Math.hypot(c.x,c.z)||1;
@@ -83,17 +83,17 @@ const ARS=(()=>{
     for(const x of[-.055,0,.055]){const c=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.2,8),toon(0xb3261e)),.1);c.position.set(x,.2,-.13);g.add(c)}const led=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),nadeLed);led.position.set(0,.33,-.13);g.add(led);
     return{g,hd,arms,led}}
   function monk(p,v,vis,id){const m=toy();m.g.position.copy(p);m.g.rotation.y=P.yaw;scene.add(m.g);const q={m,x:p.x,y:p.y,z:p.z,v,t:T,on:false,age:0,vis,id,beat:0,n:0,ND:new Int16Array(GN*NL).fill(-1)};DECOYS.push(q);return q}
-  function land(q,x,y,z){q.x=x;q.y=y;q.z=z;q.on=true;q.t=T;q.m.g.position.set(x,y,z);q.m.g.rotation.set(0,Math.atan2(P.x-x,P.z-z),0);sfx('type',{x,z,y,v:1.4});sfx('wrench',{x,z,y,v:.7,r:1.6})}
+  function land(q,x,y,z){q.x=x;q.y=y;q.z=z;q.on=true;q.t=T;q.m.g.position.set(x,y,z);q.m.g.rotation.set(0,Math.atan2(P.x-x,P.z-z),0);sfx('mk_wind',{x,z,y,j:.03})}
   function toss(){if(P.dead||P.down||state!=='play'||mode!=='zombie'||nadeCd>0||swapT>0||handsBusy())return;if(!(P.monk>0)){return}
-    P.monk--;nadeCd=.9;const{p,v}=nadeStart();v.multiplyScalar(.82);const id=(NET?NET.me:'')+'/'+(++cnt);monk(p,v,false,id);if(NET)netSend({t:'pj',k:5,p:R3(p),v:R3(v),id});sfx('throw',{dry:true,r:.85});sfx('attack',{dry:true,r:2.1,v:.45});swapT=Math.max(swapT,.3);hud()}
+    P.monk--;nadeCd=.9;const{p,v}=nadeStart();v.multiplyScalar(.82);const id=(NET?NET.me:'')+'/'+(++cnt);monk(p,v,false,id);if(NET)netSend({t:'pj',k:5,p:R3(p),v:R3(v),id});sfx('throw',{dry:true,r:.85});sfx('mk_yell',{dry:true,r:1.15,v:.5});swapT=Math.max(swapT,.3);hud()}
   const TUNE=[0,4,7,4,9,7,4,2,0,4,7,12,11,7,5,2];
   function tickMonk(dt){const solid=DECOYS.some(q=>!q.on)?nadeSolids():null;
     for(let i=DECOYS.length-1;i>=0;i--){const q=DECOYS[i],g=q.m.g;q.age+=dt;
       if(!q.on){const h=nadeStep(g.position,q.v,dt,solid);if(h===1&&q.v.length()>2)sfx('bounce',{x:q.x,z:q.z,y:q.y,j:.1});g.rotation.x+=dt*9;q.x=g.position.x;q.y=g.position.y;q.z=g.position.z;
         if(!q.vis&&(q.age>.5&&h===2&&q.v.length()<3||q.age>2.4)){land(q,q.x,heightAt(q.x,q.z,q.y),q.z);if(NET)netSend({t:'wn',k:'mk',id:q.id,p:R3(q)})}else if(q.vis&&q.age>3.2)land(q,q.x,heightAt(q.x,q.z,q.y),q.z);continue}
       q.t-=dt;q.beat-=dt;const fast=q.t<1.6,c=.5-.5*Math.cos((q.n+1-q.beat/(q.B||.2))*Math.PI);for(const[k,a]of q.m.arms.entries())a.rotation.y=(k?-1:1)*(.12-.75*c);q.m.hd.rotation.z=Math.sin(q.age*9)*.16;g.position.y=q.y+Math.abs(Math.sin(q.age*(fast?20:12)))*.05;q.m.led.visible=Math.sin(q.t*(fast?40:12))>0;
-      if(q.beat<=0){q.B=q.beat=fast?.11:.19;const o={x:q.x,z:q.z,y:q.y};sfx('m_pizz2',{...o,r:Math.pow(2,(TUNE[q.n%16]+(fast?5:0))/12),j:0,v:2.2,gap:0});if(q.n%2===0)sfx('m_snare',{...o,r:1.9,v:1.1,gap:0});q.n++}
-      if(q.t<.5&&!q.yell){q.yell=1;sfx('attack',{x:q.x,z:q.z,y:q.y,r:2.2,v:1.3})}
+      if(q.beat<=0){q.B=q.beat=fast?.11:.19;const o={x:q.x,z:q.z,y:q.y};sfx('mk_note',{...o,r:Math.pow(2,(TUNE[q.n%16]+(fast?5:0))/12),j:0,gap:0});if(q.n%2===0)sfx('mk_clap',{...o,gap:0});q.n++}
+      if(q.t<.5&&!q.yell){q.yell=1;sfx('mk_yell',{x:q.x,z:q.z,y:q.y,r:1.1})}
       if(q.t<=(q.vis?-.6:0)){scene.remove(g);DECOYS.splice(i,1);if(!q.vis)netBoom('monk',q.x,q.y+.4,q.z,1.2,3)}}}
   function give(){P.mkOwn=true;P.monk=MONKS;callout('MONKEY BOMBS!','#ffd166');popup('Throw one with '+(pad.on?'D-pad down':touch.on?'the Monkey button':keyName(SET.binds.KeyT||'KeyT'))+' to draw zombies away','#ffd166');hud()}
   function clear(){for(const q of DECOYS)scene.remove(q.m.g);DECOYS.length=0;hops.length=0;for(const q of rings)scene.remove(q.m);rings.length=0}
@@ -103,7 +103,7 @@ const ARS=(()=>{
   const v3=a=>V(+a[0]||0,+a[1]||0,+a[2]||0),ok=a=>Array.isArray(a)&&a.length===3;
   function net(x,from){ // what other players did
     if(x.k==='arc'&&ok(x.a)&&ok(x.b))arc(v3(x.a),v3(x.b),x.c|0,.045);
-    else if(x.k==='co'&&Array.isArray(x.L)&&x.L.length<=16&&x.L.every(ok)){chain(x.L.map(v3),x.c|0);sfx('g_zap',{x:+x.L[0][0],z:+x.L[0][2],r:.75})}
+    else if(x.k==='co'&&Array.isArray(x.L)&&x.L.length<=16&&x.L.every(ok)){chain(x.L.map(v3),x.c|0);sfx('g_coil',{x:+x.L[0][0],z:+x.L[0][2]})}
     else if(x.k==='st'&&(x.f==='burn'||x.f==='frost'))status(enemyById(x.id|0),x.f,clamp(x.lv|0,1,3),from);
     else if(x.k==='ga'&&ok(x.p)&&ok(x.d))blow(v3(x.p),v3(x.d).normalize(),clamp(x.lv|0,0,3),from);
     else if(x.k==='mk'&&ok(x.p)){const q=DECOYS.find(q=>q.id===x.id&&q.vis);if(q)land(q,+x.p[0]||0,+x.p[1]||0,+x.p[2]||0)}}

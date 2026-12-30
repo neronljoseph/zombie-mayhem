@@ -101,7 +101,7 @@ function press(code,rep){
   if(state==='play'&&netFrozen()&&!['Tab','KeyM','KeyP','Escape'].includes(code))return;
   keys[code]=true;if(code==='Tab'&&NET)renderPList();
   if(code==='KeyR')reload();
-  if(code==='KeyE')useInteract();
+  if(code==='KeyE')useInteract(rep);
   if(code==='KeyG'&&!rep)nadeHold();if(code==='KeyT'&&!rep)ARS.toss();
   if((code==='KeyV'||code==='KeyQ')&&!rep)melee();
   if(code==='KeyC'&&!rep&&state==='play'&&!P.air&&Math.hypot(P.vx,P.vz)>8.5&&P.slideT<=0){P.slideT=.75;const v=Math.hypot(P.vx,P.vz);P.vx*=13/v;P.vz*=13/v;sfx('slide',{dry:true})}
