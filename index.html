@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Warehouse Mayhem</title>
+<meta name="claude:search" content="Warehouse Mayhem, shown in game as Zombie Mayhem, is a multiplayer 3D first-person zombie shooter with a hand-drawn anime look, inked outlines and painted colours. Survive rounds solo or in co-op on three multi-level maps, a warehouse, an abandoned mall and a high school, buy and upgrade guns, open a mystery box, fight a boss every ten rounds, and fix a radio to escape. It also has team deathmatch and free-for-all deathmatch. Also known as a round-based zombies FPS.">
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/hud.css">
+<link rel="stylesheet" href="css/weapons.css">
+<link rel="stylesheet" href="css/menu.css">
+<script>addEventListener('error',e=>{const s=e.target;if(s&&s.tagName==='SCRIPT'){const m=document.getElementById('ov-msg');if(m)m.textContent='Part of the game did not load. Please reload the page.'}},true)</script>
+</head>
+<body>
+<div id="game"></div>
+
+<div id="hud">
+  <div id="dmg"></div>
+  <div id="vig"></div>
+  <div id="cross"><div id="bars"><b class="u"></b><b class="d"></b><b class="l"></b><b class="r"></b></div><div id="dot"></div></div><div id="hit"></div><div id="dirs"></div><div class="mark"></div><div class="mark"></div><div class="mark"></div>
+  <div class="pill" id="score">Score 0</div><div id="area"></div>
+  <div id="objective"></div><div id="boss">THE FOREMAN<div><i id="bossfill"></i></div></div><div class="pill" id="wave">Wave 1</div>
+  <div class="pill" id="foes"><span id="foetxt">Get ready</span><div id="foebar"><div id="foefill"></div></div></div>
+  <div class="pill" id="ammo"><small id="ammoname">Pistol</small><span id="ammotxt">12 / 12</span><small id="gren"></small><small id="ammosub">&nbsp;</small><div id="tiles"></div></div>
+  <div id="wheel"></div>
+  <div id="hp"><i></i></div>
+  <div id="banner">Wave 1</div>
+  <div id="callout"></div><div id="pops"></div>
+  <div id="combo"><span id="combox">x2</span><small id="combon">COMBO</small><div id="combobar"><div id="combofill"></div></div></div>
+  <div class="pill" id="cash">$0</div><div id="perks"></div><div id="pups"></div><div id="prompt"></div><div id="plist"></div><div id="feed"></div><div id="board"></div><div id="downmsg"></div>
+  <div id="tip"></div>
+</div>
+
+<div id="touch"><div id="tstick"><div id="tnub"></div></div>
+  <div data-k="KeyF" style="right:26px;bottom:120px;width:82px;height:82px">Fire</div><div data-k="ads" style="right:122px;bottom:150px">Aim</div><div data-k="Space" style="right:22px;bottom:208px">Jump</div><div data-k="KeyC" style="right:96px;bottom:222px">Duck</div>
+  <div data-k="KeyR" style="right:128px;bottom:84px">Reload</div><div data-k="next" style="right:196px;bottom:120px">Swap</div><div data-k="KeyE" style="left:calc(50% - 29px);bottom:62px">Use</div><div data-k="KeyG" style="right:196px;bottom:190px">Nade</div><div data-k="KeyV" style="right:166px;bottom:256px">Melee</div><div data-k="KeyP" style="right:calc(50% - 190px);top:18px;width:44px;height:44px">II</div></div>
+<div id="ov" class="menu">
+  <div id="card">
+    <h1 id="ov-title">Zombie Mayhem</h1>
+    <p id="ov-msg"></p>
+    <div id="modes">
+      <button class="mode" id="m-zombie"><b>Play solo</b><span id="best-zombie">Survive the rounds, or fix the radio and escape</span></button>
+      <button class="mode" id="m-host"><b>Host a match</b><span id="host-sub">Pick a game mode, then a map</span></button>
+      <button class="mode" id="join-btn"><b>Join a match</b><span id="join-n">See the open servers</span></button>
+    </div>
+    <div id="side"><h2>Your name</h2><input type="text" id="mpname" maxlength="14" autocomplete="off" aria-label="Your name"></div>
+    <div id="draft"></div>
+    <div id="meta"></div>
+    <div id="ov-btns"><button class="btn" id="ov-btn">Resume</button><button class="btn" id="ov-keep">Keep playing</button><button class="btn alt" id="ov-menu">Main menu</button></div>
+    <div id="ov-more"><button class="btn alt" id="set-btn">Settings</button><button class="btn alt" id="ctrl-btn">Controls</button><button class="btn alt" id="notes-btn">Patch notes<i id="notes-new">New</i></button></div>
+    <div id="dev"><label class="dev-tog"><input type="checkbox" id="dev-on"> Developer mode</label>
+      <div id="dev-body">Round <input type="number" id="dev-round" min="1" max="99" value="5">
+        <label><input type="checkbox" id="dev-hound"> Hound round</label>
+        Cash $<input type="number" id="dev-cash" min="0" max="999999" step="500" value="500">
+        <button class="btn" id="dev-go">Play</button></div></div>
+    <div id="mapp"><p id="mapfor"></p>
+      <div id="maps"><button class="mapb" data-map="warehouse"><i></i><span>Warehouse<small>Tight aisles, a loft, a basement and an open yard</small></span></button><button class="mapb" data-map="mall"><i></i><span>Mayhem Mall<small>Shops and a cinema around an open court, with a garage below</small></span></button><button class="mapb" data-map="school"><i></i><span>Mayhem High<small>The biggest map: classrooms, a gym, an empty pool and a courtyard on three levels</small></span></button></div>
+      <div id="mapgo"><i></i><button class="btn" id="map-start">Start</button><button class="btn alt" id="map-change">Change map</button></div>
+      <button class="btn alt" data-back id="map-back">Back</button></div>
+    <div id="ctrl">
+      <div class="cgrp"><h3>Keyboard and mouse</h3>
+        <div>Move<span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div><div>Sprint<span><kbd>Shift</kbd></span></div><div>Jump<span><kbd>Space</kbd></span></div>
+        <div>Crouch, or slide while sprinting<span><kbd>C</kbd></span></div><div>Shoot<span><kbd>Left click</kbd></span></div><div>Aim down sights<span><kbd>Right click</kbd></span></div>
+        <div>Reload<span><kbd>R</kbd></span></div><div>Switch weapon<span><kbd>Scroll</kbd> <kbd>1</kbd> to <kbd>=</kbd></span></div><div>Last weapon<span>Tap <kbd>X</kbd></span></div><div>Weapon wheel<span>Hold <kbd>X</kbd></span></div><div>Grenade<span>Hold <kbd>G</kbd> to aim</span></div><div>Melee<span><kbd>V</kbd> <kbd>Q</kbd></span></div>
+        <div>Buy, open, pick up<span><kbd>E</kbd></span></div><div>Rebuild a window, revive<span>Hold <kbd>E</kbd></span></div><div>Scoreboard<span><kbd>Tab</kbd></span></div><div>Mute<span><kbd>M</kbd></span></div><div>Pause<span><kbd>Esc</kbd> <kbd>P</kbd></span></div></div>
+      <div class="cgrp"><h3>Controller</h3>
+        <div>Move and look<span>Sticks</span></div><div>Shoot<span>Right trigger</span></div><div>Aim<span>Left trigger</span></div><div>Jump<span>A</span></div><div>Crouch<span>B</span></div><div>Reload<span>X</span></div><div>Last weapon<span>Y</span></div><div>Weapon wheel<span>Hold Y, right stick</span></div><div>Next weapon<span>D-pad sides</span></div>
+        <div>Melee<span>Left bumper</span></div><div>Grenade<span>Right bumper</span></div><div>Use or revive<span>D-pad up</span></div><div>Sprint<span>Hold left stick</span></div><div>Pause<span>Start</span></div></div>
+      <p class="ctip">Headshots kill regular zombies instantly, but from round 8 pistols and SMGs need more than one. Jump to dodge the boss's ground slam. The radio parts, the mystery box and the way out are all marked with light beams.</p>
+      <button class="btn" data-back>Back</button></div>
+    <div id="modep"><button class="btn alt mpick" data-host="zombie"><b>Co-op zombies</b><span>Hold out together and revive each other</span></button><button class="btn alt mpick" data-host="tdm"><b>Team deathmatch</b><span>Two teams, first to 30 kills</span></button><button class="btn alt mpick" data-host="dm"><b>Deathmatch</b><span>Everyone for themselves, first to 15 kills</span></button><button class="btn" data-back>Back</button></div>
+    <div id="joinp"><div id="mplist" aria-live="polite"></div><p id="mpstat"></p><button class="btn" id="mp-refresh">Refresh</button><button class="btn alt" data-back>Back</button></div>
+    <div id="lobp"><p id="lobinfo"></p><div id="loblist" aria-live="polite"></div><p id="lobstat"></p><button class="btn" id="lob-start">Start match</button><button class="btn alt" data-back>Leave</button></div>
+    <div id="notesp"><div id="noteslist" tabindex="0" aria-label="Recent updates"></div><button class="btn" data-back>Back</button></div>
+    <div id="setp">
+      <h3>Sound</h3><div class="srow"><label for="s-vol">Master volume</label><input type="range" id="s-vol" min="0" max="100" step="5"><output></output></div><div class="srow"><label for="s-mus">Music</label><input type="range" id="s-mus" min="0" max="100" step="5"><output></output></div>
+      <h3>Visuals</h3><div class="srow"><label for="s-fov">Field of view</label><input type="range" id="s-fov" min="60" max="100" step="1"><output></output></div><div class="srow"><label for="s-afov">FOV scale when aiming</label><input type="range" id="s-afov" min="70" max="130" step="5"><output></output></div><div class="srow"><label for="s-q">Graphics quality</label><select id="s-q"><option value="low">Low (fastest)</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+      <h3>Aiming</h3><div class="srow"><label for="sens">Look sensitivity</label><input type="range" id="sens" min="1" max="10" step="0.5" value="5"><output id="sensv">5</output></div><div class="srow"><label for="s-inv">Invert up and down</label><input type="checkbox" id="s-inv"></div>
+      <h3>Keys</h3><div id="binds"></div>
+      <button class="btn" data-back>Back</button><button class="btn alt" id="s-reset">Reset keys</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- The game code. The files share one scope and load in this order; start.js stays last. History and licence notes: CHANGELOG.md -->
+<script src="js/p2p.js"></script>
+<script src="js/core.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/school.js"></script>
+<script src="js/nav.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/weapons.js"></script>
+<script src="js/state.js"></script>
+<script src="js/zombies.js"></script>
+<script src="js/rounds.js"></script>
+<script src="js/net.js"></script>
+<script src="js/game.js"></script>
+<script src="js/climb.js"></script>
+<script src="js/thumbs.js"></script>
+<script src="js/notes.js"></script>
+<script src="js/menus.js"></script>
+<script src="js/visuals.js"></script>
+<script src="js/nadeaim.js"></script>
+<script src="js/start.js"></script>
+</body>
+</html>

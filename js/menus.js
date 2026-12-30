@@ -1,0 +1,145 @@
+/* menus.js: gamepad and touch, map screen, menu scene, settings page, keyboard and mouse input. */
+/* ---------- [Z27] gamepad and touch ---------- */
+const PADKEYS={3:'KeyX',0:'Space',1:'KeyC',2:'KeyR',5:'KeyG',4:'KeyV',7:'KeyF',12:'KeyE',10:'ShiftLeft'};
+const pad={on:false,b:[],x:0,y:0,foc:0},touch={on:false,mx:0,my:0};
+function pollPad(dt){
+  let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected)}catch(e){}
+  if(!gp){if(pad.on){pad.on=false;pad.x=pad.y=0;for(const k in PADKEYS)if(pad.b[k])release(PADKEYS[k]);pad.b=[];adsHeld=false}return}
+  pad.on=true;const dz=v=>Math.abs(v)<.16?0:(v-Math.sign(v)*.16)/.84,ax=gp.axes,now=gp.buttons.map(b=>b.pressed||b.value>.4),hit=i=>now[i]&&!pad.b[i];
+  if(state==='play'){pad.x=dz(ax[0]||0);pad.y=dz(ax[1]||0);const k=(3.4*SENS/5)*(camera.fov/75)*dt,lx=dz(ax[2]||0),ly=dz(ax[3]||0);if(WHL.open){if(Math.hypot(lx,ly)>.4)wheelPoint(lx,ly)}else P.yaw-=lx*Math.abs(lx)*k;if(!WHL.open)P.pitch=clamp(P.pitch-ly*Math.abs(ly)*k*.75*(SET.inv?-1:1),-1.45,1.45);
+    for(const i in PADKEYS){if(now[i]&&!pad.b[i])press(PADKEYS[i],false);else if(!now[i]&&pad.b[i])release(PADKEYS[i])}
+    if(now[6]!==pad.b[6])adsHeld=!!now[6];if(hit(15))switchTo(cw,1);if(hit(14))switchTo(cw,-1);if(hit(9))press('KeyP',false)}
+  else{pad.x=pad.y=0;if($('ov').classList.contains('notes'))$('noteslist').scrollTop+=dz(ax[3]||0)*900*dt;const bs=[...document.querySelectorAll('#ov button')].filter(b=>b.offsetParent&&!b.disabled);
+    if(bs.length){let mv=(hit(13)||hit(15)?1:0)-(hit(12)||hit(14)?1:0);if(mv){pad.foc=((pad.foc+mv)%bs.length+bs.length)%bs.length;bs[pad.foc].focus()}if(hit(0)){(bs.includes(document.activeElement)?document.activeElement:bs[Math.min(pad.foc,bs.length-1)]).click()}}
+    if(hit(9)&&state==='paused')beginPlay()}
+  pad.b=now}
+function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display='block';document.body.classList.add('touching');tip()}
+{const T=$('touch'),st=$('tstick'),nub=$('tnub');let mid=null,lid=null,lx=0,ly=0,cx=0,cy=0;
+ addEventListener('touchstart',enableTouch,{once:true,passive:true});
+ const end=e=>{for(const t of e.changedTouches){if(t.identifier===mid){mid=null;touch.mx=touch.my=0;keys.ShiftLeft=false;nub.style.transform=''}if(t.identifier===lid)lid=null}};
+ T.addEventListener('touchstart',e=>{if(state!=='play')return;for(const t of e.changedTouches){if(t.target.dataset&&t.target.dataset.k)continue;if(t.clientX<innerWidth*.42&&mid===null){mid=t.identifier;const r=st.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2}else if(lid===null){lid=t.identifier;lx=t.clientX;ly=t.clientY}}e.preventDefault()},{passive:false});
+ T.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===mid){let dx=(t.clientX-cx)/52,dy=(t.clientY-cy)/52;const l=Math.hypot(dx,dy);keys.ShiftLeft=l>1.35&&dy<-.8;if(l>1){dx/=l;dy/=l}touch.mx=dx;touch.my=dy;nub.style.transform='translate('+dx*36+'px,'+dy*36+'px)'}
+   else if(t.identifier===lid){const k=SENS*.0011*(camera.fov/75);P.yaw-=(t.clientX-lx)*k;P.pitch=clamp(P.pitch-(t.clientY-ly)*k*(SET.inv?-1:1),-1.45,1.45);lx=t.clientX;ly=t.clientY}}e.preventDefault()},{passive:false});
+ T.addEventListener('touchend',end);T.addEventListener('touchcancel',end);
+ T.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(k==='ads'){adsHeld=!adsHeld;b.classList.toggle('on',adsHeld)}else if(k==='next')WHL.hold=setTimeout(()=>{WHL.hold=0;wheelOpen()},280);else press(k,false)},{passive:false});
+   b.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();if(k==='next'){if(WHL.hold){clearTimeout(WHL.hold);WHL.hold=0;switchTo(cw,1)}}else if(k!=='ads')release(k)},{passive:false})})}
+
+// a zombie that has made no headway for 1.5 s squeezes through with a slim body for a moment, so nobody jams in a doorway
+function slimR(e,dt){if(e.slim>0){e.slim-=dt;return .5}e.pt=(e.pt||0)+dt;if(e.pt>1.5){if(e.px!==undefined&&Math.hypot(e.x-e.px,e.z-e.pz)<(e.speed<1?.3:.7)&&TP&&Math.hypot(TP.x-e.x,TP.z-e.z)>3&&!(e.slamT>0)){e.jam=Math.min((e.jam||0)+1,5);e.slim=3*e.jam}e.px=e.x;e.pz=e.z;e.pt=0}return e.rad||.8*e.s}
+function switchMap(m){try{localStorage.setItem('wm-map',m)}catch(e){}location.reload()}
+/* [Z29] pick a mode, then a map. The other map needs a page reload, so the choice is kept and waits behind a Start button */
+let mapPick='solo';
+const pickName=()=>mapPick==='solo'?'Play solo':mapPick==='dev'?'Developer mode, round '+$('dev-round').value:'Host '+MODE_NAME[mapPick].toLowerCase(),pickHost=()=>mapPick!=='solo'&&mapPick!=='dev';
+function openMaps(k,ready){mapPick=k;$('mapp').classList.toggle('ready',!!ready);openSub('maps',ready?MAP_NAME[MAP]:'Choose a map');renderPick();const f=ready?$('map-start'):document.querySelector('#maps [data-map="'+MAP+'"]');f.focus({preventScroll:true})}
+function renderPick(){const wait=pickHost()&&!ROOM;$('mapfor').textContent=wait&&roomState!=='wait'?'You are not connected to multiplayer, so this match cannot be hosted.':pickName();$('map-start').disabled=wait;$('map-start').textContent=wait&&roomState==='wait'?'Connecting…':'Start'}
+function goPick(){if(mapPick==='dev')devGo();else if(mapPick==='solo')startGame('zombie');else netHost(mapPick)}
+document.querySelectorAll('#maps .mapb').forEach(b=>{b.querySelector('i').style.backgroundImage='url('+THUMB[b.dataset.map]+')';b.addEventListener('click',()=>{if(b.dataset.map===MAP)return goPick();try{localStorage.setItem('wm-start',JSON.stringify({k:mapPick,t:Date.now()}))}catch(e){}switchMap(b.dataset.map)})});
+document.querySelector('#mapgo i').style.backgroundImage='url('+THUMB[MAP]+')';
+$('map-start').addEventListener('click',goPick);$('map-change').addEventListener('click',()=>{closeCtrl();openMaps(mapPick)});
+LOADED.then(()=>{try{const v=JSON.parse(localStorage.getItem('wm-start')||'null');localStorage.removeItem('wm-start');if(v&&Date.now()-v.t<60000&&(v.k==='solo'||v.k==='dev'||MODE_NAME[v.k])&&state==='menu')openMaps(v.k,true)}catch(e){}});
+$('m-zombie').addEventListener('click',()=>openMaps('solo'));
+$('ov-keep').addEventListener('click',()=>beginPlay());
+$('ov-btn').addEventListener('click',()=>{if(state==='paused')beginPlay();else if(NET){if(NET.host)netRestartLocal(true)}else startGame(mode)});
+document.querySelectorAll('[data-host]').forEach(b=>b.addEventListener('click',()=>openMaps(b.dataset.host)));
+{const ni=$('mpname');ni.value=myName;ni.addEventListener('input',()=>{myName=cleanName(ni.value);try{localStorage.setItem('wm-name',myName)}catch(e){}});
+ ['click','mousedown','pointerdown','keydown'].forEach(ev=>ni.addEventListener(ev,e=>e.stopPropagation()))}
+$('ov-menu').addEventListener('click',showMenu);
+/* ---------- [Z28] menu scene, settings page ---------- */
+const menuZ=[];
+function menuScene(){
+  const[bx,bz]=START;
+  for(const[ty,dx,dz]of[[10,1.15,-2.9],[11,2.6,-4],[12,3.4,-6.6],[14,.3,-6],[10,5.2,-5.6],[15,1.7,-8]]){spawnZombie({id:0,ty,x:bx+dx,y:0,z:bz+dz});const e=enemies.pop();e.g.scale.setScalar(e.s);e.g.rotation.y=Math.atan2(-dx,-dz)+rr(-.2,.2);menuZ.push(e)}
+  menuZ.cam=[bx,1.62,bz]}
+function updateMenu(now){
+  if(!menuZ.length)menuScene();const t=now/1000,[x,y,z]=menuZ.cam,wide=innerWidth>900;torch.intensity=1.7;gun.visible=false;
+  camera.position.set(x+Math.sin(t*.25)*.18,y+Math.sin(t*.4)*.04,z);camera.lookAt(x+(wide?.75:1.6),1.35,z-4);
+  for(const e of menuZ){e.t+=.016*(e.runner?5:2.4);const w=Math.sin(e.t);e.legs[0].rotation.x=w*.28;e.legs[1].rotation.x=-w*.28;e.arms[0].rotation.x=-1.35+Math.sin(e.t*.7)*.2;e.arms[1].rotation.x=-1.35-Math.sin(e.t*.8)*.2;e.body.rotation.z=Math.sin(e.t*.5+e.swayP)*.13}}
+function openSub(k,title){closeCtrl();$('ov').classList.add('sub',k);ctrlTitle=$('ov-title').textContent;$('ov-title').textContent=title;$('ov').scrollTop=0}
+function closeCtrl(){if(!$('ov').classList.contains('sub'))return false;$('ov').classList.remove('sub','ctrl','set','maps','notes','mode','join','lobby');$('ov-title').textContent=ctrlTitle;waitBind=null;renderBinds();if(NET&&NET.lobby)netLeave();return true} // backing out of a lobby leaves the match
+let ctrlTitle='',waitBind=null;
+/* host: mode screen, then the map screen. join: the list also updates once a second; Refresh reads the room again at once */
+function openModes(){openSub('mode','Choose a game mode');document.querySelector('#modep [data-host]').focus({preventScroll:true})}
+$('m-host').addEventListener('click',openModes);
+$('join-btn').addEventListener('click',()=>{openSub('join','Join a match');mpRender();$('mp-refresh').focus({preventScroll:true})});
+$('mp-refresh').addEventListener('click',()=>{if(NET&&ROOM)netPush();mpRender();const b=$('mp-refresh');b.textContent='Refreshed';setTimeout(()=>b.textContent='Refresh',900)});
+LOADED.then(()=>{if(joinWant&&state==='menu')$('join-btn').click()}); // the page reloaded for the match's map: show the list again
+$('lob-start').addEventListener('click',lobbyStart);
+$('ctrl-btn').addEventListener('click',()=>openSub('ctrl','Controls'));$('set-btn').addEventListener('click',()=>openSub('set','Settings'));
+/* [Z42] patch notes; the text is in notes.js. The New tag shows until the newest entry has been opened on this device */
+{let seen='';try{seen=localStorage.getItem('wm-notes')||''}catch(e){}
+ $('notes-new').style.display=seen===NOTES[0].id?'none':'';
+ $('noteslist').innerHTML=NOTES.map(n=>'<section><h3>'+esc(n.title)+'</h3><small>'+esc(n.date)+'</small><ul>'+n.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul></section>').join('');
+ $('notes-btn').addEventListener('click',()=>{openSub('notes','Patch notes');const l=$('noteslist');l.scrollTop=0;l.focus({preventScroll:true});$('notes-new').style.display='none';try{localStorage.setItem('wm-notes',NOTES[0].id)}catch(e){}})}
+document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',closeCtrl));
+$('map-back').addEventListener('click',()=>{if(pickHost())openModes()}); // back from a host's map screen returns to the modes
+const keyName=c=>c==='none'?'Not set':c.replace(/^Key|^Digit/,'').replace('ShiftLeft','Left Shift').replace('ShiftRight','Right Shift').replace('ControlLeft','Left Ctrl').replace(/^Arrow(.*)/,'$1 arrow');
+function renderBinds(){$('binds').innerHTML=BINDS.map(([n,c])=>'<div class="srow"><span>'+n+'</span><button data-c="'+c+'" class="'+(waitBind===c?'wait':'')+'">'+(waitBind===c?'Press a key':esc(keyName(SET.binds[c]||c)))+'</button></div>').join('');
+  $('binds').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{waitBind=b.dataset.c;renderBinds()}))}
+function setBind(c,k){if(k!=='Escape'){for(const[,o]of BINDS)if(o!==c&&(SET.binds[o]||o)===k)SET.binds[o]=SET.binds[c]||c;SET.binds[c]=k;for(const o in SET.binds)if(SET.binds[o]===o)delete SET.binds[o];buildKM();saveSet()}waitBind=null;renderBinds()}
+$('s-reset').addEventListener('click',()=>{SET.binds={};buildKM();saveSet();waitBind=null;renderBinds()});renderBinds();
+function applySet(){if(master)master.gain.value=muted?0:SET.vol/100;renderer.setPixelRatio(pixRatio());if(state!=='play'){camera.fov=SET.fov;camera.updateProjectionMatrix()}}
+for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
+$('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});
+applySet();
+document.addEventListener('pointerlockerror',()=>{fallback=true;tip()});
+document.addEventListener('pointerlockchange',()=>{
+  if(document.pointerLockElement===canvas){lockedOnce=true}
+  else if(state==='play'&&lockedOnce)pauseGame()
+  tip();
+});
+
+/* ---------- input ---------- */
+addEventListener('keydown',e=>{
+  if(waitBind){e.preventDefault();setBind(waitBind,e.code);return}
+  if(state!=='play'&&e.target&&/^(INPUT|SELECT)$/.test(e.target.tagName)&&e.code!=='Escape')return;
+  if(e.code==='Tab'&&NET&&state==='play')e.preventDefault();
+  if(state==='play'&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
+  press(mapKey(e.code),e.repeat);
+});
+function press(code,rep){
+  if(state==='play'&&netFrozen()&&!['Tab','KeyM','KeyP','Escape'].includes(code))return;
+  keys[code]=true;if(code==='Tab'&&NET)renderPList();
+  if(code==='KeyR')reload();
+  if(code==='KeyE')useInteract();
+  if(code==='KeyG'&&!rep)nadeHold();
+  if((code==='KeyV'||code==='KeyQ')&&!rep)melee();
+  if(code==='KeyC'&&!rep&&state==='play'&&!P.air&&Math.hypot(P.vx,P.vz)>8.5&&P.slideT<=0){P.slideT=.75;const v=Math.hypot(P.vx,P.vz);P.vx*=13/v;P.vz*=13/v;sfx('slide',{dry:true})}
+  if(state==='draft'&&code>='Digit1'&&code<='Digit3'){pickUpgrade(+code.slice(5)-1);return}
+  if(code==='Escape'&&closeCtrl())return;
+  if(state==='play'&&(code==='KeyP'||(code==='Escape'&&!document.pointerLockElement)))pauseGame()
+  if(code==='KeyM'){muted=!muted;applySet();popup(muted?'Sound off':'Sound on','#fff')}
+  if(code==='KeyX')wheelKey(true,rep);
+  {const k=code>='Digit1'&&code<='Digit9'?+code.slice(5)-1:['Digit0','Minus','Equal'].indexOf(code)+9;if(k!==8||code==='Digit9')switchTo(ORDER[k])}
+}
+function release(code){keys[code]=false;if(code==='KeyG')nadeRelease();if(code==='KeyX')wheelKey(false);if(code==='Tab'&&NET)renderPList()}
+addEventListener('keyup',e=>release(mapKey(e.code)));
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseDown=false;adsHeld=false;WHL.downAt=0;wheelClose(false)});
+canvas.addEventListener('mousedown',e=>{if(netFrozen())return;if(e.button===0)mouseDown=true;if(e.button===2)adsHeld=true});
+addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;if(e.button===2)adsHeld=false});
+addEventListener('contextmenu',e=>{if(state==='play'||e.target===canvas)e.preventDefault()});
+let SENS=5;try{SENS=+localStorage.getItem('mm-sens')||5}catch(e){}
+let swX=0,swY=0;
+addEventListener('mousemove',e=>{
+  if(state!=='play'||netFrozen())return;
+  const locked=document.pointerLockElement===canvas;
+  if((!locked&&!mouseDown)||touch.on&&!locked)return;
+  const mx=e.movementX||0,my=e.movementY||0;
+  if(Math.abs(mx)>350||Math.abs(my)>350)return; // drop browser pointer-lock spikes
+  if(WHL.open){wheelMouse(mx,my);return}
+  const k=SENS*.00042*(locked?1:1.6)*(camera.fov/75);
+  P.yaw-=mx*k;P.pitch=clamp(P.pitch-my*k*(SET.inv?-1:1),-1.45,1.45);
+  swX=clamp(swX+mx*.00025,-.05,.05);swY=clamp(swY+my*.00025,-.04,.04);
+});
+{const se=$('sens');se.value=SENS;$('sensv').textContent=SENS;
+ 
+ se.addEventListener('input',()=>{SENS=+se.value;$('sensv').textContent=SENS;try{localStorage.setItem('mm-sens',SENS)}catch(e){}})}
+let wheelT=0;
+addEventListener('wheel',e=>{
+  if(state!=='play')return;e.preventDefault();if(netFrozen())return;
+  const n=performance.now();if(n-wheelT<110)return;wheelT=n;
+  {const d=e.deltaY>0?1:-1;if(WHL.open){const n=WHL.items.length,p=WHL.items.findIndex(q=>q.i===WHL.sel);wheelPick(WHL.items[(p+d+n)%n].i)}else switchTo(cw,d)}
+},{passive:false});
+addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+
+/* [Z32] menu bits in the same ink style */
+{const st=document.createElement('style');st.textContent="#mapgo i{border:3px solid var(--inkc)!important;border-radius:6px 9px 5px 10px!important;box-shadow:4px 5px 0 rgba(23,23,31,.55)}\n#ov #maps .mapb{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}\n#maps .mapb i{border-bottom:3px solid var(--inkc)}\n#ov #maps .mapb{font-size:23px!important}#ov #maps .mapb small{font-size:17px!important;opacity:1}\n#ov.menu.sub #card{margin:auto!important;min-height:0!important}\n@media(max-width:560px){.srow{flex-wrap:nowrap!important}.srow label{flex:1}.srow input[type=range]{width:44vw!important;max-width:170px;min-width:0}}";document.head.appendChild(st)}
