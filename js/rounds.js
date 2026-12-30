@@ -510,8 +510,11 @@ function objShow(){if(!obj.g)return;const z=mode==='zombie';obj.g.forEach((g,i)=
 function objWin(){state='over';[0,4,7,12,16].forEach((n,i)=>sfx('m_pizz2',{ui:true,d:i*.13,r:Math.pow(2,n/12),j:0,v:1.4,gap:0}));if(document.pointerLockElement)document.exitPointerLock();const gain=Math.round(score/10)+wave*25+1500,before=levelInfo(xp).lv;addXp(gain);saveBest();const after=levelInfo(xp).lv;
   screen('over','You escaped!','Rescued on round '+wave+' with '+kills+' kills.<br>Score <b>'+score+'</b><br><b style="color:#2b8a3e">+'+gain+' XP</b> (includes a 1500 escape bonus)'+(after>before?' &middot; <b style="color:#ff5d73">LEVEL UP! Level '+after+'</b>':''));
   $('ov-keep').style.display=NET?'none':''}
-/* [Z57] team vote: only when the parts were split in co-op. The host counts; the winner is kept in obj.champ for the class reward, which is not built yet */
-function voteStart(){if(!NET||!NET.coop||new Set(obj.who.slice(0,3)).size<2)return;
+/* [Z57] team vote: only when the parts were split in co-op. The host counts; the winner is kept in obj.champ for the class reward (classes.js) */
+function voteStart(){
+  if(!NET){obj.champ='solo';return}if(!NET.coop)return;
+  const here=[NET.me,...rps.keys()],got=[...new Set(obj.who.slice(0,3))].filter(id=>here.includes(id));obj.cand=[];
+  if(got.length<2){obj.champ=got[0]||(here.includes(obj.fitter)?obj.fitter:NET.me);return}      // one collector: the reward is theirs, no vote
   obj.cand=[NET.me,...rps.keys()].slice(0,8).map(id=>[id,obj.who.slice(0,3).filter(w=>w===id).length]);obj.votes={};obj.champ='';obj.vt=10}
 const pName=id=>id===(NET&&NET.me)?'You':(rps.get(id)||{}).name||'Teammate';
 function castVote(i){if(!(obj.vt>0)||obj.voted!==undefined||!obj.cand[i])return false;obj.voted=i;objAct('vote',i);return true}
@@ -519,7 +522,7 @@ function voteTick(dt,sim){
   if(obj.vt>0){obj.vt=Math.max(0,obj.vt-dt);
     if(sim){const n=[NET.me,...rps.keys()].length;if(obj.vt<=0||Object.keys(obj.votes).length>=n){const c=obj.cand.map(()=>0);for(const k in obj.votes)c[obj.votes[k]]++;const top=Math.max(...c),tied=obj.cand.filter((_,i)=>c[i]===top).map(x=>x[0]);
         obj.champ=tied.includes(obj.fitter)?obj.fitter:tied.includes(obj.who.last)?obj.who.last:tied[0];obj.vt=0}}}
-  if(obj.champ&&obj.champ!==obj.said){obj.said=obj.champ;callout((obj.champ===(NET&&NET.me)?'YOU WIN':pName(obj.champ).toUpperCase()+' WINS')+' THE VOTE','#ffd166')}
+  if(obj.champ&&obj.champ!==obj.said){obj.said=obj.champ;callout(!NET?'RESCUE REWARD EARNED':obj.cand.length?(obj.champ===NET.me?'YOU WIN':pName(obj.champ).toUpperCase()+' WINS')+' THE VOTE':(obj.champ===NET.me?'YOU GET':pName(obj.champ).toUpperCase()+' GETS')+' THE REWARD','#ffd166')}
   let el=$('vote');const open=obj.vt>0&&!!NET;if(!open){if(el)el.remove();if(!(obj.vt>0))obj.voted=undefined;return}
   const key=Math.ceil(obj.vt)+'|'+obj.voted+'|'+obj.cand.length;if(el&&el.dataset.k===key)return;
   if(!el){el=document.createElement('div');el.id='vote';el.style.cssText='position:absolute;right:20px;top:34%;background:#f4ecd8;color:#22223b;border:3px solid #22223b;border-radius:8px;padding:10px 14px;font-size:15px;pointer-events:auto;z-index:5';$('hud').appendChild(el)}

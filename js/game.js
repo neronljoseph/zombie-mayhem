@@ -1,5 +1,7 @@
 /* game.js: starting and ending a game, developer mode, the update loop. */
 /* ---------- game flow ---------- */
+// [C4] the Athlete jumps twice as high, but what a jump can get over or onto is what a normal jump can (1.245 m up), so doors, walls and floors can't be skipped
+function jumpFeet(){return P.air&&P.j0!==undefined?Math.min(P.y,P.j0+1.245):P.y}
 function resetGame(){
   if(NET){NET.synced=!!NET.host;NET.lastW=null;NET.dw=0;P.k=0;P.deaths=0}P.down=false;P.dead=false;P.revT=0;
   for(const e of enemies){scene.remove(e.g);if(e.laser)scene.remove(e.laser)}enemies.length=0;
@@ -7,7 +9,7 @@ function resetGame(){
   for(const s of shots)scene.remove(s.m);shots.length=0;
   for(const h of hearts)scene.remove(h.m);hearts.length=0;
   for(const p of parts)scene.remove(p.m);parts.length=0;
-  [P.x,P.z]=START;P.y=0;P.vy=0;P.vx=P.vz=0;P.gren=2;P.crouch=0;P.slideT=0;P.air=false;P.land=0;
+  [P.x,P.z]=START;P.y=0;P.vy=0;P.vx=P.vz=0;P.gren=2;P.crouch=0;P.slideT=0;P.air=false;P.land=0;P.j0=undefined;
   for(const n of nades)scene.remove(n.m);nades.length=0;P.hp=100;P.regenT=0;P.yaw=0;P.pitch=0;
   CLS.start();resetMods();P.hp=MOD.maxHp;setupLoadout();reloading=false;swapT=0;cd=0;camera.fov=SET.fov;camera.updateProjectionMatrix();adsK=0;adsHeld=false;showGun();
   for(const a of arrows)scene.remove(a.m);arrows.length=0;
@@ -97,14 +99,15 @@ function update(dt){
   const tx=(fx*cy+fz*sy)/l*sp*(fx||fz?1:0),tz=(-fx*sy+fz*cy)/l*sp*(fx||fz?1:0);
   if(P.slideT>0){P.slideT-=dt;const f=Math.exp(-dt*1.6);P.vx*=f;P.vz*=f}
   else{const k=1-Math.exp(-dt*(P.air?3:(fx||fz?14:10)));P.vx+=(tx-P.vx)*k;P.vz+=(tz-P.vz)*k}
-  {const n=Math.max(1,Math.ceil(Math.hypot(P.vx,P.vz)*dt/.2));for(let i=0;i<n;i++){P.x+=P.vx*dt/n;P.z+=P.vz*dt/n;collide(P,.5)}}
+  {const n=Math.max(1,Math.ceil(Math.hypot(P.vx,P.vz)*dt/.2));for(let i=0;i<n;i++){P.x+=P.vx*dt/n;P.z+=P.vz*dt/n;{const y=P.y;P.y=jumpFeet();collide(P,.5);P.y=y}}}
   // vertical: jump + gravity, land on floors, ramps and props
-  if(keys.Space&&!P.air&&!P.jumpHeld&&P.crouch<.6&&!P.down){P.vy=7.4*(CLS.has('athlete')?1.225:1);P.air=true;P.slideT=0;sfx('jump',{dry:true})}
+  if(keys.Space&&!P.air&&!P.jumpHeld&&P.crouch<.6&&!P.down){P.j0=P.y;P.vy=7.4*(CLS.has('athlete')?Math.SQRT2:1);P.air=true;P.slideT=0;sfx('jump',{dry:true})}
   P.jumpHeld=!!keys.Space;
-  {const g=heightAt(P.x,P.z,P.y);
-   if(P.air||P.y>g+.5){P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){if(P.vy<-6){P.land=Math.min(.18,-P.vy*.015);sfx('land',{dry:true,v:clamp(-P.vy/12,.5,1.2)})}P.y=g;P.vy=0;P.air=false}else P.air=true}
+  {const g=heightAt(P.x,P.z,jumpFeet());
+   if(P.air||P.y>g+.5){P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){if(P.vy<-6){P.land=Math.min(.18,-P.vy*.015);sfx('land',{dry:true,v:clamp(-P.vy/12,.5,1.2)})}P.y=g;P.vy=0;P.air=false;P.j0=undefined}else P.air=true}
    else{if(Math.abs(g-P.y)>.2)P.lift=clamp((P.lift||0)+g-P.y,-.7,.7);P.y=g;P.vy=0}   // [Z51] onto a low prop: the view follows over a few frames instead of jumping
    const c=rampOver(P.x,P.z,P.y);if(P.y+1.75>c&&P.y>g){P.y=Math.max(g,c-1.75);P.vy=Math.min(0,P.vy)}}   // head against the underside of the escalator
+   if(P.air&&P.j0!==undefined)for(const f of SLABS)if(f.y>P.j0+1.9&&f.y<P.y+1.75&&P.x>=f.x0&&P.x<=f.x1&&P.z>=f.z0&&P.z<=f.z1){P.y=f.y-1.75;P.vy=Math.min(0,P.vy)}   // [C4] a high jump stops under the floor above
   if(P.y<-25){[P.x,P.z]=START;P.y=0;P.vy=0;P.air=false}
   const spd=Math.hypot(P.vx,P.vz);if(!P.air)P.bob+=spd*dt*1.6;P.land=Math.max(0,P.land-dt*.9);
   P.lift=(P.lift||0)*Math.exp(-dt*12);camera.position.set(P.x,P.y-P.lift+1.6-.62*P.crouch-P.land+Math.sin(P.bob)*.03*(1-.8*adsK)*Math.min(1,spd/7),P.z);

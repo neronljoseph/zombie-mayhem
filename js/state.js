@@ -9,7 +9,7 @@ let mode='zombie';
 const CLS={pick:'',id:'',extra:'',noDown:false,burst:0,wait:0,draw:null,
   has(c){return mode==='zombie'&&(this.id===c||this.extra===c)},flaw(c){return mode==='zombie'&&this.id===c&&!this.noDown},
   start(){this.id=this.pick;this.extra='';this.noDown=false;this.burst=this.wait=0},
-  tick(dt){this.burst=Math.max(0,this.burst-dt);this.wait=Math.max(0,this.wait-dt);if(this.draw)this.draw()},
+  tick(dt){this.burst=Math.max(0,this.burst-dt);this.wait=Math.max(0,this.wait-dt);if(this.draw)this.draw(dt)},
   hp(){return Math.round((this.has('builder')?120:100)*(this.flaw('student')?.9:1))},
   reload(){return(this.has('officer')?.8:1)*(this.flaw('builder')?1.1:1)},
   ammoPrice(){return this.has('officer')||this.has('student')?.75:1},

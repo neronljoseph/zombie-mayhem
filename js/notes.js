@@ -1,24 +1,32 @@
 /* notes.js: what the Patch notes window on the main menu shows, newest first.
    Write for players, not developers: a few short lines saying what they get. No technical details or internal names.
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id.
+   EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-30-leftmenu',title:'Clearer home screen',date:'December 30, 2026',at:'2026-12-30T19:16Z',items:[
+  'Customize character is now a button with the other menu buttons, and the right side of the screen is clear.',
+  'Every patch note now shows its time.']},
 {id:'2026-12-30-classpick',title:'Pick your class with your character',date:'December 30, 2026',at:'2026-12-30T19:08Z',items:[
   'Class is now chosen in Customize character, and you can see its gear on your character.',
   'Each saved character remembers its own class.']},
-{id:'2026-12-30-shortcode',title:'Pick your own code',date:'December 30, 2026',items:[
+{id:'2026-12-30-shortcode',title:'Pick your own code',date:'December 30, 2026',at:'2026-12-30T19:07Z',items:[
   'Choose a player code of 4 to 6 digits and log in with your name and code. Change your name under Player code.']},
-{id:'2026-12-30-active',title:'Who\u2019s on?',date:'December 30, 2026',items:[
+{id:'2026-12-30-active',title:'Who\u2019s on?',date:'December 30, 2026',at:'2026-12-30T19:00Z',items:[
   'The home screen now shows how many players are active. This is on the GitHub version of the game.']},
 {id:'2026-12-30-classlooks',title:'Dressed for the job',date:'December 30, 2026',at:'2026-12-30T18:55Z',items:[
   'Each class now has its own gear: the Officer wears a sling, the Student a backpack, the Builder a safety vest, and the Athlete a headband and wristbands.',
   'You can see the spare guns your teammates are carrying.']},
-{id:'2026-12-30-code',title:'Take it with you',date:'December 30, 2026',items:[
+{id:'2026-12-30-code',title:'Take it with you',date:'December 30, 2026',at:'2026-12-30T18:55Z',items:[
   'Press Player code on the main menu to get a code that brings your name, level and characters to any device. It works on the GitHub version of the game.']},
-{id:'2026-12-30-classes',title:'Pick a class',date:'December 30, 2026',items:[
+{id:'2026-12-30-barrels',title:'Knife the barrels',date:'December 30, 2026',at:'2026-12-30T19:14Z',items:[
+  'Knifing a red barrel now sets it off. Mind the blast: you are standing right next to it.']},
+{id:'2026-12-30-reward',title:'A reward for escaping',date:'December 30, 2026',at:'2026-12-30T19:14Z',items:[
+  'Hold out at the radio and one player picks a second class\u2019s bonuses and loses their own downside. In a team, you vote on who.']},
+{id:'2026-12-30-classes',title:'Pick a class',date:'December 30, 2026',at:'2026-12-30T18:45Z',items:[
   'Officer, Student, Builder or Athlete on the main menu, each with its own strengths and one weakness.',
-  'Officers carry three guns. Athletes jump higher, slide further and get a burst of speed from sprinting when it is ready.']},
-{id:'2026-12-30-saved',title:'Keep your characters',date:'December 30, 2026',items:[
+  'Officers carry three guns. Athletes jump twice as high, slide further and get a burst of speed from sprinting when it is ready.']},
+{id:'2026-12-30-saved',title:'Keep your characters',date:'December 30, 2026',at:'2026-12-30T18:41Z',items:[
   'Save up to six characters under Customize character and switch between them.']},
 {id:'2026-12-30-cracks',title:'Cracks, not blotches',date:'December 30, 2026',at:'2026-12-30T18:29Z',items:[
   'Explosions now crack the floor and nearby walls instead of leaving round patches.']},

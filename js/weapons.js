@@ -709,7 +709,13 @@ function updateNades(dt){const solid=nades.length?nadeSolids():null;
     n.m.rotation.x+=dt*8;n.led.visible=Math.sin(n.t*(n.t<.7?40:14))>0;
     if(n.t<=0){scene.remove(n.m);nades.splice(i,1);if(!n.vis)netBoom('nade',p.x,p.y+.2,p.z,.85)}}
 }
+// [C4] a red barrel in reach and in front goes off when knifed, like when shot (queueBoom tells co-op players)
+function knifeBarrel(){
+  const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),eye=new THREE.Vector3(P.x,P.y+1.4,P.z),ray=new THREE.Raycaster();
+  for(const b of barrels){if(!b.alive||Math.abs(b.y-P.y)>1.3)continue;const dx=b.x-P.x,dz=b.z-P.z,d=Math.hypot(dx,dz);if(d>2.3||(dx*fx+dz*fz)/(d||1)<.6)continue;
+    const to=new THREE.Vector3(b.x,b.y+.6,b.z).sub(eye);ray.set(eye,to.clone().normalize());ray.far=to.length()+.5;const h=ray.intersectObjects(shootables,false)[0];if(h&&h.object.userData.barrel===b)return b}
+  return null}
 function melee(){
   if(P.dead||P.down||state!=='play'||meleeCd>0||handsBusy())return;reloading=false;const e=knifeTarget();
   KNF.t=0;KNF.ph=0;KNF.tg=e;KNF.hit=!!e;KNF.pull=e?9:KNFT+.05;KNF.end=e?9:KNFT+.31;KNF.lk.set(.02,-.06,-.95);KNF.blood.visible=false;meleeCd=e?.8:.6;
-  sfx(SMAP.knife?'knife':'melee',{dry:true,j:.08});if(NET)netSend({t:'ml',h:e?1:0,id:e&&!knfFoe(e)?e.id:-1})}
+  sfx(SMAP.knife?'knife':'melee',{dry:true,j:.08});const bar=knifeBarrel();if(bar)queueBoom(bar,.12);if(NET)netSend({t:'ml',h:e?1:0,id:e&&!knfFoe(e)?e.id:-1})}

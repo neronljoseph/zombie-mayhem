@@ -218,6 +218,7 @@ addEventListener('keydown',e=>{
 });
 function press(code,rep){
   if(state==='play'&&netFrozen()&&!['Tab','KeyM','KeyP','Escape'].includes(code))return;
+  if(REW.t>0&&/^Digit[1-4]$/.test(code)&&rewardPick(+code.slice(5)-1))return;
   if(obj.vt>0&&/^Digit[1-8]$/.test(code)&&castVote(+code.slice(5)-1))return;              // [Z57] number keys vote while the vote card is open
   keys[code]=true;if(code==='Tab'&&NET)renderPList();
   if(code==='KeyR')reload();

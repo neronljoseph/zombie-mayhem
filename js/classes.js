@@ -23,6 +23,22 @@ if(typeof DRESS!=='undefined'){const sec=document.createElement('section');sec.c
 // Athlete: speed burst, set off by sprinting; the HUD box only shows whether it is ready
 function speedBurst(){if(state!=='play'||!CLS.has('athlete')||P.dead||P.down||CLS.wait>0)return;CLS.burst=3;CLS.wait=23;sfx('slide',{dry:true});callout('SPEED BURST!','#ffd166')}
 {const b=document.createElement('div');b.id='burst';$('hud').appendChild(b);
-  CLS.draw=()=>{const on=CLS.has('athlete');b.style.display=on?'block':'none';if(!on)return;
+  CLS.draw=dt=>{rewardTick(dt||0);const on=CLS.has('athlete');b.style.display=on?'block':'none';if(!on)return;
     const t=CLS.burst>0?'Speed burst!':CLS.wait>0?'Burst in '+Math.ceil(CLS.wait)+'s':'Sprint to burst';
     if(b.textContent!==t)b.textContent=t;b.classList.toggle('on',CLS.burst>0);b.classList.toggle('wait',CLS.burst<=0&&CLS.wait>0)}}
+// quest reward [C3]: whoever wins the radio quest (obj.champ, rounds.js) picks another class's bonuses and loses their own downside
+const EXTRAS={officer:'3 guns, faster reload, cheaper ammo',student:'Cheaper wall guns and ammo',builder:'120 health, cheaper doors, better rebuilding',athlete:'Higher jumps, longer slides, speed burst'};
+const REW={t:0,done:false,ids:[],el:null};
+function rewardPick(i){
+  const id=REW.ids[i];if(REW.t<=0||!id)return false;
+  const r=CLS.reload();CLS.extra=id;CLS.noDown=true;MOD.reload*=CLS.reload()/r;MOD.maxHp=CLS.hp()+(perksOwned.tough?80:0);if(!P.down&&!P.dead)P.hp=MOD.maxHp;
+  REW.t=0;callout(CLASSES.find(c=>c[0]===id)[1].toUpperCase()+' BONUS IS YOURS!','#ffd166');popup(CLS.id?'And your class downside is gone':EXTRAS[id],'#b5e48c');sfx('m_bell',{ui:true,r:2,j:0});hud();return true}
+function rewardTick(dt){
+  if(!obj.champ){REW.done=false;REW.t=0}
+  else if(!REW.done&&mode==='zombie'&&obj.champ===(NET?NET.me:'solo')){REW.done=true;REW.t=30;REW.ids=Object.keys(EXTRAS).filter(id=>id!==CLS.id)}
+  if(REW.t>0){REW.t-=dt;if(REW.t<=0){REW.t=1;rewardPick(Math.floor(Math.random()*REW.ids.length))}}   // nobody chose: one at random
+  if(REW.t<=0){if(REW.el){REW.el.remove();REW.el=null}return}
+  if(!REW.el){const el=REW.el=document.createElement('div');el.id='reward';el.style.cssText='position:absolute;right:20px;top:34%;max-width:300px;background:#f4ecd8;color:#22223b;border:3px solid #22223b;border-radius:8px;padding:10px 14px;font-size:15px;pointer-events:auto;z-index:5';
+    const head=document.createElement('b');el.appendChild(head);
+    REW.ids.forEach((id,i)=>{const b=document.createElement('div');b.textContent=(i+1)+'.  '+CLASSES.find(c=>c[0]===id)[1]+': '+EXTRAS[id];b.style.cssText='cursor:pointer;margin-top:6px';for(const ev of['touchstart','mousedown'])b.addEventListener(ev,e=>{e.preventDefault();e.stopPropagation();rewardPick(i)},{passive:false});el.appendChild(b)});$('hud').appendChild(el)}
+  const t='Your reward: pick a bonus ('+Math.ceil(REW.t)+'s)';if(REW.el.firstChild.textContent!==t)REW.el.firstChild.textContent=t}
