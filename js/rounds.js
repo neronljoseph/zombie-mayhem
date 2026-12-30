@@ -486,8 +486,10 @@ function updateObj(dt,sim){
   if(obj.g){for(const g of obj.g)g.rotation.y+=dt*1.6}
   if(obj.step===3&&!P.down&&!P.dead&&obj.exit&&Math.hypot(P.x-obj.exit.position.x,P.z-obj.exit.position.z)<2.4&&Math.abs(P.y-obj.exit.position.y)<2){if(!obj.sent){obj.sent=true;setTimeout(()=>obj.sent=false,1500);objAct('exit')}}
   const t=obj.step===0?'Escape: find radio parts '+partsGot()+'/3'+(partsGot()<3?' ('+[0,1,2].filter(i=>!(obj.mask>>i&1)).map(i=>SITES.parts[obj.picks[i]][0]).join(', ')+')':''):obj.step===1?'Escape: fix the radio '+(SITES.radioAt||(MAP==='mall'?'in Center Court':'on the Warehouse Floor')):obj.step===2?'Hold out: '+Math.ceil(obj.t)+'s':obj.step===3?'Get to the green light: '+SITES.exit[0]:'';
-  const all=t+(POWER?'':'\nPower: find the switch in the '+PSW.where);                        // [Z53] the power has its own line under the escape task
-  if(all!==objKey){objKey=all;const el=$('objective');el.style.whiteSpace='pre-line';el.textContent=all}
+  const pw='Power: find the switch in the '+PSW.where,all=obj.step+'|'+t+'|'+POWER;          // [Z53] tasks: finished ones stay, crossed out; the power has its own line
+  if(all!==objKey){objKey=all;const el=$('objective'),line=(text,done)=>{const n=document.createElement(done?'s':'span');n.textContent=text;n.style.cssText='display:block'+(done?';opacity:.65;text-decoration-thickness:2px':'');return n};
+    const past=['Escape: find radio parts 3/3','Escape: fix the radio','Escape: hold out for rescue'].slice(0,Math.min(obj.step,3)).map(x=>line(x,true));
+    el.replaceChildren(...past,line(t,obj.step>3),line(pw,POWER))}
   // mystery box
   if(ZB){if(ZB.st===1){ZB.t-=dt;ZB.sw-=dt;if(ZB.sw<=0){ZB.sw=.09+(3-ZB.t)*.06;ZB.show.material.map=gunTex(Math.floor(Math.random()*WEAPONS.length));sfx('tick',{x:ZB.o.box.x,z:ZB.o.box.z,v:1.3})}if(ZB.t<=0){ZB.st=2;ZB.t=10;ZB.show.material.map=gunTex(ZB.gun);sfx('stamp',{x:ZB.o.box.x,z:ZB.o.box.z,v:1.5});sfx('m_pizz2',{ui:true,j:0});sfx('m_pizz2',{ui:true,d:.1,r:1.5,j:0})}}
     else if(ZB.st===2){ZB.t-=dt;if(ZB.t<=0){ZB.st=0;ZB.show.visible=false;placeBox()}}
