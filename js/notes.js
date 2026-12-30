@@ -11,10 +11,11 @@ const NOTES=[
   'The pause menu is now one neat list.',
   'The character screen runs smoother.',
   'Patch notes show when each update arrived.']},
-{id:'2026-12-30-touch2',title:'Simpler phone controls',date:'December 30, 2026',at:'2026-12-30T18:23Z',items:[
+{id:'2026-12-30-touch3',title:'Simpler phone controls',date:'December 30, 2026',at:'2026-12-30T18:30Z',items:[
   'Tap the right side of the screen for one shot, drag to aim. Tap twice and hold to keep firing.',
   'Fewer buttons. Swipe down on jump to duck, and up on grenade to throw a Monkey Bomb.',
-  'Tap the ammo box to swap guns, or hold it for the wheel. Shooting a zombie up close stabs it.']},
+  'Tap the ammo box to swap guns, or hold it for the wheel. Shooting a zombie up close stabs it.',
+  'Fixed the picture only filling part of the screen after turning your phone.']},
 {id:'2026-12-30-gameplay',title:'Power up',date:'December 30, 2026',at:'2026-12-30T18:01Z',items:[
   'Headshots now have to actually hit the head.',
   'Switch automatic and burst guns to single fire with B, and your flashlight with Z (or Use on a phone when there is nothing else to use).',

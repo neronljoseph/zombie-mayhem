@@ -248,7 +248,12 @@ addEventListener('wheel',e=>{
   const n=performance.now();if(n-wheelT<110)return;wheelT=n;
   {const d=e.deltaY>0?1:-1;if(WHL.open){const n=WHL.items.length,p=WHL.items.findIndex(q=>q.i===WHL.sel);wheelPick(WHL.items[(p+d+n)%n].i)}else switchTo(cw,d)}
 },{passive:false});
-addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
+/* [T3] the 3D view fills the screen. CSS sizes the canvas; the drawing size follows it. Checked on a timer too, because a phone
+   turned on its side can report the old size when the resize event fires, or send none */
+let fitW=0,fitH=0;
+function fitView(){const w=canvas.clientWidth||innerWidth,h=canvas.clientHeight||innerHeight;if(w===fitW&&h===fitH)return;fitW=w;fitH=h;
+  renderer.setSize(w,h,false);canvas.style.width=canvas.style.height='';camera.aspect=w/h;camera.updateProjectionMatrix()}
+addEventListener('resize',fitView);addEventListener('orientationchange',fitView);LOADED.then(()=>{fitView();setInterval(fitView,250)});
 
 /* [Z63] pause menu: one column, Resume, Controls, Settings, Main menu. The buttons are moved, not just restyled, so a
    controller steps through them in the order shown; the main and end screens get them back where they were */
