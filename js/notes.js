@@ -1,6 +1,9 @@
 /* notes.js: what the Patch notes window on the main menu shows, newest update first.
    To add one, put a new block at the top: id (any new text; it lights the New tag), title, date, and short lines a player understands. */
 const NOTES=[
+{id:'2026-12-30-character',title:'Make your own character',date:'December 30, 2026',items:[
+  'Customize character on the main menu: gender, build, height, skin, 20 hairstyles, faces, clothes, hats and gear.',
+  'Teammates see your character online, and your own hands and sleeves match it.']},
 {id:'2026-12-30-survivors',title:'New teammate looks',date:'December 30, 2026',items:[
   'Your teammates are now an officer, a builder, a student and an athlete, drawn in the game\'s anime style.']},
 {id:'2026-12-30-fixes',title:'Bug fixes',date:'December 30, 2026',items:[

@@ -306,7 +306,7 @@ let netErr='',lastPush=0;
 function netPush(){
   lastPush=performance.now();
   const s=[R1(P.x),R1(P.y),R1(P.z),+P.yaw.toFixed(2),+P.pitch.toFixed(2),+(+P.crouch||0).toFixed(1),cw,(P.down?1:0)|(P.dead?2:0)|(state!=='play'?4:0)];
-  const pr={g:NET.code,md:NET.md,mp:MAP,tm:NET.tm,jt:NET.jt,nm:myName,s,hp:Math.max(0,Math.round(P.hp)),k:P.k||0,d:P.deaths||0,sc:score,dr:state==='draft'?1:0,pz:NET.host&&state==='paused'?1:0,lb:NET.lobby?1:0,ev:NET.evq,W:NET.host&&NET.coop?netSnapshot():null};
+  const pr={g:NET.code,md:NET.md,mp:MAP,tm:NET.tm,jt:NET.jt,nm:myName,lk:LOOK.code,s,hp:Math.max(0,Math.round(P.hp)),k:P.k||0,d:P.deaths||0,sc:score,dr:state==='draft'?1:0,pz:NET.host&&state==='paused'?1:0,lb:NET.lobby?1:0,ev:NET.evq,W:NET.host&&NET.coop?netSnapshot():null};
   // claude.ai refuses more than 4 KiB in one go, and then nothing at all gets through: thin out the climbing details first, then old events, then far zombies
   let json=JSON.stringify(pr);const big=n=>json.length+(json.match(/[^\x00-\x7f]/g)||[]).length*2>n;
   if(pr.W&&big(3600)){let n=0;for(const a of pr.W.e)if(a[10]&&++n>5)a[10]=0;json=JSON.stringify(pr)}
