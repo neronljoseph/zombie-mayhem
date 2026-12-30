@@ -57,9 +57,21 @@ function devJump(N,hound,money){
   nextHound=hound?N:N+4+Math.floor(Math.random()*3);if(money>=0)cash=money|0;
   hud();callout('DEV: ROUND '+N+(hound?' (HOUNDS)':''),'#b197fc');
 }
-let devGo=null;
-(()=>{const D=$('dev'),on=$('dev-on');try{const v=JSON.parse(localStorage.getItem('wm-dev')||'{}');on.checked=!!v.on;if(v.r)$('dev-round').value=v.r;$('dev-hound').checked=!!v.h;if(v.c!=null)$('dev-cash').value=v.c}catch(e){}
+let devGo=null,devUnlocked=false;
+function devGod(){return!NET&&mode==='zombie'&&$('dev-on').checked&&devOpen()}
+function devHash(t){let x=2166136261;for(const c of 'wm-dev:'+t)x=Math.imul(x^c.charCodeAt(0),16777619)>>>0;return x}
+function devOpen(set){if(set!==undefined){devUnlocked=set;try{sessionStorage.setItem('wm-devok',set?'1':'')}catch(e){}}try{return devUnlocked||sessionStorage.getItem('wm-devok')==='1'}catch(e){return devUnlocked}}
+(()=>{const D=$('dev'),on=$('dev-on');try{const v=JSON.parse(localStorage.getItem('wm-dev')||'{}');on.checked=!!v.on&&devOpen();if(v.r)$('dev-round').value=v.r;$('dev-hound').checked=!!v.h;if(v.c!=null)$('dev-cash').value=v.c}catch(e){}
   const save=()=>{D.classList.toggle('on',on.checked);try{localStorage.setItem('wm-dev',JSON.stringify({on:on.checked,r:+$('dev-round').value,h:$('dev-hound').checked,c:+$('dev-cash').value}))}catch(e){}};
+  // [Z52] switching developer mode on asks for a password; it stays unlocked until switched off or the tab closes
+  const lock=document.createElement('div');lock.style.cssText='display:none;gap:8px;align-items:center;margin-top:8px';
+  lock.innerHTML='<input type="password" id="dev-pass" placeholder="Password" autocomplete="off" style="width:120px"><button class="btn" id="dev-unlock" style="margin:0;font-size:15px;padding:5px 14px">Unlock</button><span id="dev-wrong"></span>';
+  D.appendChild(lock);const pw=lock.querySelector('#dev-pass'),wrong=lock.querySelector('#dev-wrong');
+  const ask=show=>{lock.style.display=show?'flex':'none';pw.value='';wrong.textContent=''};
+  const unlock=()=>{if(devHash(pw.value)!==2338285310){wrong.textContent='Wrong password';pw.select();return}devOpen(true);ask(false);on.checked=true;save()};
+  on.addEventListener('change',()=>{if(on.checked&&!devOpen()){on.checked=false;ask(lock.style.display==='none');if(lock.style.display!=='none')pw.focus()}else{ask(false);if(!on.checked)devOpen(false)}});
+  lock.querySelector('#dev-unlock').addEventListener('click',unlock);
+  pw.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')unlock()});
   save();for(const el of[on,$('dev-round'),$('dev-hound'),$('dev-cash')])el.addEventListener('change',save);
   $('dev-go').addEventListener('click',()=>{if(state==='menu'){save();openMaps('dev')}else devGo()});
   devGo=(()=>{const N=+$('dev-round').value||1,h=$('dev-hound').checked,c=+$('dev-cash').value;save();

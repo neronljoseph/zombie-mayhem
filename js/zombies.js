@@ -180,6 +180,7 @@ function damage(n,sx,sz,by){
   if(!(n>0)||(NET&&NET.teams&&by&&by!==NET.me&&rps.get(by)&&rps.get(by).tm===NET.tm))return;
   if((state!=='play'&&!(NET&&(state==='paused'||state==='draft')))||invulnT>0||P.down||P.dead)return;
   if(sx!==undefined&&sx===sx&&Math.hypot(sx-P.x,sz-P.z)>.3)showDir(sx,sz);
+  if(devGod())return;                                                                        // [Z52] developer mode: no damage
   P.regenT=MOD.regenDelay;waveHurt=true;
   P.hp-=n;const v=$('vig');v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.remove('on')));
   sfx('hurt',{v:clamp(.5+n/45,.5,1.1),gap:.15,dry:true});hud();
