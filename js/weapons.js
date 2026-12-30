@@ -415,14 +415,14 @@ function switchTo(i,dir){
   showGun();sfx('swap',{dry:true});hud();wheelTurn();if(ammo===0)reload();
 }
 /* [W8] Zombies: two guns at a time. A third one takes the place of the gun in your hands, upgrades included */
-const GUN_MAX=2,GSLOT=[];
+const gunMax=()=>CLS.has('officer')?3:2,GSLOT=[];
 function gunList(){if(mode!=='zombie')return ORDER.filter(i=>owned[i]);const l=GSLOT.filter(i=>owned[i]);for(const i of ORDER)if(owned[i]&&!l.includes(i))l.push(i);GSLOT.length=0;GSLOT.push(...l);return l}
-const slotGun=k=>mode==='zombie'?gunList()[k]:ORDER[k],swapNote=i=>mode==='zombie'&&!owned[i]&&gunList().length>=GUN_MAX?' (swaps your '+gunName(cw)+')':'';
-function takeGun(i){if(owned[i])return;const l=gunList(),old=cw,full=mode==='zombie'&&l.length>=GUN_MAX;owned[i]=true;if(full)GSLOT[l.indexOf(old)]=i;else GSLOT.push(i);upg[i]=0;tintGun(i);switchTo(i);
+const slotGun=k=>mode==='zombie'?gunList()[k]:ORDER[k],swapNote=i=>mode==='zombie'&&!owned[i]&&gunList().length>=gunMax()?' (swaps your '+gunName(cw)+')':'';
+function takeGun(i){if(owned[i])return;const l=gunList(),old=cw,full=mode==='zombie'&&l.length>=gunMax();owned[i]=true;if(full)GSLOT[l.indexOf(old)]=i;else GSLOT.push(i);upg[i]=0;tintGun(i);switchTo(i);
   if(full&&cw!==old){owned[old]=false;reserve[old]=0;ammoW[old]=0;upg[old]=0;if(WHL.last===old)WHL.last=-1;setTimeout(()=>{if(!owned[old])tintGun(old)},400)}hud()}
 function setupLoadout(){GSLOT.length=0;
   const z=mode==='zombie';
-  for(let i=0;i<WEAPONS.length;i++){owned[i]=z?i===0:!WEAPONS[i].won;reserve[i]=z?(i===0?48:0):1/0;delete singleFire[i]}
+  for(let i=0;i<WEAPONS.length;i++){owned[i]=z?i===0:!WEAPONS[i].won;reserve[i]=z?(i===0?(CLS.flaw('athlete')?36:48):0):1/0;delete singleFire[i]}
   flashOn=true;
   ammoW=WEAPONS.map((w,i)=>magOf(i));cw=0;ammo=ammoW[0];burstN=0;wheelReset();
 }
@@ -554,7 +554,7 @@ function updateHammer(dt){
       else{sfx(k===1?(SMAP.hammer?'hammer':'board_fix'):(SMAP.hammer_last?'hammer_last':'board_fix'),{...at,r:SMAP.hammer?1:k===1?1.15:.9});boardPose(f);const q=nailAt(f,k).clone();puff(q,0xffe9a8,k===2?4:3,1.7);if(f.mine)shake=Math.max(shake,k===2?.09:.06)}}
     if(f.t>=HAM_T||!f.p.visible){boardDone(f);boardFx.splice(i,1)}else boardPose(f)}
   // first-person hammer
-  HAM.t+=dt;const on=HAM.t<HAM_T+.04&&state==='play'&&!P.down&&!P.dead;HAM.k=clamp(HAM.k+(on?dt/.09:-dt/.14),0,1);HAM.g.visible=HAM.k>.01;if(HAM.k>.01)gun.position.y-=HAM.k*HAM.k*(3-2*HAM.k)*.62;gun.visible=HAM.k<.97;
+  HAM.t+=dt*(CLS.has('builder')?1.333:1);const on=HAM.t<HAM_T+.04&&state==='play'&&!P.down&&!P.dead;HAM.k=clamp(HAM.k+(on?dt/.09:-dt/.14),0,1);HAM.g.visible=HAM.k>.01;if(HAM.k>.01)gun.position.y-=HAM.k*HAM.k*(3-2*HAM.k)*.62;gun.visible=HAM.k<.97;
   if(!HAM.g.visible)return;
   const t=HAM.t,wind=(a,b)=>{const u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)},blow=k=>{const u=clamp((t-HAMT[k]+.075)/.075,0,1);return u*u};
   // x: 1 = cocked back over the shoulder, 0 = on the nail

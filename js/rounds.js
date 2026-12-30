@@ -117,7 +117,7 @@ function updateRunHud(){
 
 /* ---------- zombies mode: wall-buys, debris doors, perk machines, power-ups ---------- */
 const PERKS=[
- {id:'tough',name:'Tough Nut',short:'TN',desc:'max health 180',price:2500,col:0xff5d73,css:'#ff5d73',apply:()=>{MOD.maxHp=180;P.hp=180},off:()=>{MOD.maxHp=100},at:[-5.1,14.5,Math.PI/2,BASE]},
+ {id:'tough',name:'Tough Nut',short:'TN',desc:'+80 max health',price:2500,col:0xff5d73,css:'#ff5d73',apply:()=>{MOD.maxHp=CLS.hp()+80;P.hp=MOD.maxHp},off:()=>{MOD.maxHp=CLS.hp()},at:[-5.1,14.5,Math.PI/2,BASE]},
  {id:'quick',name:'Quick Hands',short:'QH',desc:'reload twice as fast',price:2000,col:0x4dabf7,css:'#4dabf7',apply:()=>MOD.reload*=.5,off:()=>{MOD.reload/=.5},at:[-23.1,-12.8,Math.PI/2,0]},
  {id:'rapid',name:'Rapid Fire',short:'RF',desc:'33% faster fire rate',price:2000,col:0xffd166,css:'#ffd166',apply:()=>MOD.rate*=.75,off:()=>{MOD.rate/=.75},at:[-3.2,-23.1,0,0]},
  {id:'wind',name:'Second Wind',short:'SW',desc:'survive one fatal hit',price:1500,col:0x06d6a0,css:'#06d6a0',apply:()=>{secondWind=true},off:()=>{secondWind=false},at:[-23.1,11,Math.PI/2,0]},
@@ -163,8 +163,8 @@ const zObjs=[],interacts=[];let zBuilt=false;
 const FONT='bold 24px Fredoka, system-ui, sans-serif';
 function buildZombieProps(){
   zBuilt=true;buildAmmoStation();buildExtras();buildPowerSwitch();
-  for(const b of BARS)interacts.push({x:b.ix,z:b.iz,y:b.fy,r:2.1,bar:b,label:()=>'Rebuild barrier  '+b.boards+'/6   '+(paidBoards<BUILD_CAP?'(+$50 per board, '+(BUILD_CAP-paidBoards)+' paid left this round)':'(no more pay this round)'),cost:()=>0,can:()=>b.boards<6&&zoneOpen(b.zone),
-    use:()=>{const t=performance.now();if(HAM.t<HAM_T||KNF.t<KNF.end||t-b.rebT<HAM_T*900)return false;b.rebT=t;rebuildBoard(b,true);if(NET)netSend({t:'hm',i:b.idx,n:b.boards});score+=10;if(paidBoards<BUILD_CAP){paidBoards++;cash+=50;popup('REBUILD +$50','#b5e48c')}hud();if(NET&&!NET.host)netSend({t:'rb',i:b.idx})}});
+  for(const b of BARS)interacts.push({x:b.ix,z:b.iz,y:b.fy,r:2.1,bar:b,label:()=>'Rebuild barrier  '+b.boards+'/6   '+(paidBoards<BUILD_CAP?'(+$'+boardPay()+' per board, '+(BUILD_CAP-paidBoards)+' paid left this round)':'(no more pay this round)'),cost:()=>0,can:()=>b.boards<6&&zoneOpen(b.zone),
+    use:()=>{const t=performance.now();if(HAM.t<HAM_T||KNF.t<KNF.end||t-b.rebT<HAM_T*(CLS.has('builder')?675:900))return false;b.rebT=t;rebuildBoard(b,true);if(NET)netSend({t:'hm',i:b.idx,n:b.boards});score+=10;if(paidBoards<BUILD_CAP){paidBoards++;cash+=boardPay();popup('REBUILD +$'+boardPay(),'#b5e48c')}hud();if(NET&&!NET.host)netSend({t:'rb',i:b.idx})}});
   for(const wb of WALLBUYS){const W=WEAPONS[wb.i];
     const tex=signTex(256,150,(g,w,h)=>{g.fillStyle='#2b2d42';g.fillRect(0,0,w,h);g.strokeStyle='#ffd166';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);
       g.save();g.translate(64,12);g.scale(2,2);g.strokeStyle='#fff';g.lineWidth=1.5;g.fillStyle='rgba(255,255,255,.15)';
@@ -175,7 +175,7 @@ function buildZombieProps(){
     const fx=wb.at[0]+Math.sin(wb.at[2])*.8,fz=wb.at[1]+Math.cos(wb.at[2])*.8;
     interacts.push({x:fx,z:fz,y:wb.at[3],r:2.2,
       ask:()=>!owned[wb.i],
-      label:()=>owned[wb.i]?'Refill '+W.name+' ammo and grenades':'Buy '+W.name+swapNote(wb.i),cost:()=>owned[wb.i]?wb.ammo:wb.price,
+      label:()=>owned[wb.i]?'Refill '+W.name+' ammo and grenades':'Buy '+W.name+swapNote(wb.i),cost:()=>Math.round(owned[wb.i]?wb.ammo*CLS.ammoPrice():wb.price*CLS.gunPrice()),
       can:()=>!owned[wb.i]||P.gren<NADES||reserve[wb.i]<resMax(wb.i)||(wb.i===cw?ammo:ammoW[wb.i])<magOf(wb.i),
       use:()=>{const fresh=!owned[wb.i];reserve[wb.i]=Math.min(resMax(wb.i),(fresh||!isFinite(reserve[wb.i])?0:reserve[wb.i])+Math.ceil(resMax(wb.i)/2));if(wb.i===cw)ammo=magOf(cw);else ammoW[wb.i]=magOf(wb.i);
         if(fresh){takeGun(wb.i);callout(W.name.toUpperCase()+'!','#ffd166')}else{P.gren=NADES;popup('Ammo and grenades refilled','#74c0fc')}hud()}});
@@ -191,7 +191,7 @@ function buildZombieProps(){
     const hx=ax?w/2:.45,hz=ax?.45:w/2,box={x,z,hx,hz,y0:dy,y1:Math.min(dy+(name==='Sewers'?3.2:6),debrisCeil(x,z,dy))};
     const hit=new THREE.Mesh(new THREE.BoxGeometry(hx*2,3.2,hz*2),hitMat);hit.position.set(x,dy+1.6,z);scene.add(hit);
     const o={grp,box,hit,debris:true,open:false,name,zones:zones||[name],x,z,dy,idx:DOBJ.length};zObjs.push(o);DOBJ.push(o);
-    interacts.push({x,z,y:dy,r:2.7,label:()=>'Clear debris to '+(sides?sides[(ax?P.z<z:P.x<x)?1:0]:name),cost:()=>cost,can:()=>!o.open,use:()=>{openDebrisIdx(o.idx);if(NET)netSend({t:'door',i:o.idx})}});
+    interacts.push({x,z,y:dy,r:2.7,label:()=>'Clear debris to '+(sides?sides[(ax?P.z<z:P.x<x)?1:0]:name),cost:()=>Math.round(cost*(CLS.has('builder')?.9:1)),can:()=>!o.open,use:()=>{openDebrisIdx(o.idx);if(NET)netSend({t:'door',i:o.idx})}});
     void(()=>{
       o.open=true;o.grp.visible=false;boxes.splice(boxes.indexOf(o.box),1);shootables.splice(shootables.indexOf(o.hit),1);buildNav(o.box);
       for(const d of zObjs)if(d.debris&&!d.open&&d.name===name&&false){}
@@ -217,7 +217,7 @@ function buildAmmoStation(){
   const tex=signTex(256,96,(g,W,H)=>{g.fillStyle='#ffd166';g.fillRect(0,0,W,H);g.fillStyle='#22223b';g.textAlign='center';g.font=FONT;g.fillText('AMMO CRATE',W/2,42);g.fillText('ALL WEAPONS $1200',W/2,78)});
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.7),new THREE.MeshBasicMaterial({map:tex}));sg.position.set(0,.65,.61);grp.add(sg);scene.add(grp);
   const box={x:AX,z:AZ,hx:flat?1.1:.6,hz:flat?.6:1.1,y0:0,y1:1.2},hit=new THREE.Mesh(new THREE.BoxGeometry(flat?2.2:1.2,1.2,flat?1.2:2.2),hitMat);hit.position.set(AX,.6,AZ);scene.add(hit);zObjs.push({grp,box,hit});
-  interacts.push({x:AX+Math.sin(AR)*1.1,z:AZ+Math.cos(AR)*1.1,y:0,r:2.3,label:()=>'Refill every weapon and grenades',cost:()=>1200,can:()=>P.gren<NADES||owned.some((o,i)=>o&&reserve[i]<resMax(i)),
+  interacts.push({x:AX+Math.sin(AR)*1.1,z:AZ+Math.cos(AR)*1.1,y:0,r:2.3,label:()=>'Refill every weapon and grenades',cost:()=>Math.round(1200*CLS.ammoPrice()),can:()=>P.gren<NADES||owned.some((o,i)=>o&&reserve[i]<resMax(i)),
     use:()=>{for(let i=0;i<WEAPONS.length;i++)if(owned[i]){reserve[i]=Math.min(resMax(i),(isFinite(reserve[i])?reserve[i]:0)+Math.ceil(resMax(i)/2));ammoW[i]=magOf(i)}ammo=magOf(cw);reloading=false;P.gren=NADES;popup('All ammo refilled','#74c0fc');hud()}});
 }
 function openDebrisIdx(i,remote){
@@ -344,13 +344,13 @@ function collectPU(p){
 
 /* ---------- [Z21-Z24] late-game systems: tougher rounds, special zombies, boss, mystery box, upgrades, escape ---------- */
 const LATE=15;                                                   // from this round headshots and explosions stop being instant kills
-const BUILD_CAP=10;let paidBoards=0;                             // boards that pay cash, per player per round
+const BUILD_CAP=10,boardPay=()=>CLS.has('builder')?75:50;let paidBoards=0;                             // boards that pay cash, per player per round
 const nPlayers=()=>NET&&NET.coop?1+[...rps.values()].filter(r=>r.lt).length:1;
 function zCount(w){return Math.min(120,Math.round((w<=13?6+w*3:45+(w-13)*2.5)*(1+.35*(nPlayers()-1))))}
 const zHurt=n=>Math.round(n*clamp(1+(wave-12)*.03,1,1.75));
 const upg=[],UPCOST=[5000,10000,15000],UPDMG=[1,2,3.5,6],UPCOL=[0,0x3a1466,0x0b4a5c,0x6b3a00];
 const dmgOf=i=>WEAPONS[i].dmg*UPDMG[upg[i]||0];
-const resMax=i=>Math.round(RESMAX[i]*(upg[i]?1.5:1)*(perksOwned.pockets?1.5:1));
+const resMax=i=>Math.round(RESMAX[i]*(upg[i]?1.5:1)*(perksOwned.pockets?1.5:1)*(CLS.flaw('athlete')?.75:1));
 const gunName=i=>upg[i]?UPL[i].n+['','',' II',' III'][upg[i]]:WEAPONS[i].name;                       // [W8] upgraded guns have names of their own (arsenal.js)
 function tintGun(i){guns[i].traverse(o=>{if(!o.isMesh||!o.material.emissive)return;if(!o.userData.m0)o.userData.m0=o.material;const t=upg[i]||0;
   if(!t){o.material=o.userData.m0;return}o.material=o.userData.m0.clone();o.material.emissive.setHex(UPCOL[t])})}

@@ -9,7 +9,7 @@ function resetGame(){
   for(const p of parts)scene.remove(p.m);parts.length=0;
   [P.x,P.z]=START;P.y=0;P.vy=0;P.vx=P.vz=0;P.gren=2;P.crouch=0;P.slideT=0;P.air=false;P.land=0;
   for(const n of nades)scene.remove(n.m);nades.length=0;P.hp=100;P.regenT=0;P.yaw=0;P.pitch=0;
-  resetMods();setupLoadout();reloading=false;swapT=0;cd=0;camera.fov=SET.fov;camera.updateProjectionMatrix();adsK=0;adsHeld=false;showGun();
+  CLS.start();resetMods();P.hp=MOD.maxHp;setupLoadout();reloading=false;swapT=0;cd=0;camera.fov=SET.fov;camera.updateProjectionMatrix();adsK=0;adsHeld=false;showGun();
   for(const a of arrows)scene.remove(a.m);arrows.length=0;
   pendingBooms.length=0;shake=0;for(const sc of scorches)scene.remove(sc);scorches.length=0;
   restockBarrels();setZombieProps(mode==='zombie');for(const b of BARS)setBoards(b,6);curArea='';houndRound=false;nextHound=5+Math.floor(Math.random()*3);lastHound=null;
@@ -92,13 +92,13 @@ function update(dt){
   const ax=pad.x||touch.mx,ay=pad.y||touch.my,an=Math.min(1,Math.hypot(ax,ay));if(an&&!fx&&!fz){fx=ax;fz=ay}
   const crouchWant=keys.KeyC||P.slideT>0||P.down;P.crouch+=((crouchWant?1:0)-P.crouch)*Math.min(1,dt*12);
   const sprinting=!P.down&&(keys.ShiftLeft||keys.ShiftRight)&&adsK<.3&&P.crouch<.5&&fz<0;
-  const l=Math.hypot(fx,fz)||1,sp=(an&&an<1?an:1)*(sprinting?11:7*(1-.4*adsK)*(1-.45*P.crouch))*MOD.speed*(P.down?.35:1)*((P.slowT=Math.max(0,(P.slowT||0)-dt))>0?.6:1),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+  const l=Math.hypot(fx,fz)||1,sp=(an&&an<1?an:1)*(sprinting?11*(CLS.flaw('officer')?.9:1):7*(1-.4*adsK)*(1-.45*P.crouch))*(CLS.burst>0?1.35:1)*MOD.speed*(P.down?.35:1)*((P.slowT=Math.max(0,(P.slowT||0)-dt))>0?.6:1),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   const tx=(fx*cy+fz*sy)/l*sp*(fx||fz?1:0),tz=(-fx*sy+fz*cy)/l*sp*(fx||fz?1:0);
   if(P.slideT>0){P.slideT-=dt;const f=Math.exp(-dt*1.6);P.vx*=f;P.vz*=f}
   else{const k=1-Math.exp(-dt*(P.air?3:(fx||fz?14:10)));P.vx+=(tx-P.vx)*k;P.vz+=(tz-P.vz)*k}
   {const n=Math.max(1,Math.ceil(Math.hypot(P.vx,P.vz)*dt/.2));for(let i=0;i<n;i++){P.x+=P.vx*dt/n;P.z+=P.vz*dt/n;collide(P,.5)}}
   // vertical: jump + gravity, land on floors, ramps and props
-  if(keys.Space&&!P.air&&!P.jumpHeld&&P.crouch<.6&&!P.down){P.vy=7.4;P.air=true;P.slideT=0;sfx('jump',{dry:true})}
+  if(keys.Space&&!P.air&&!P.jumpHeld&&P.crouch<.6&&!P.down){P.vy=7.4*(CLS.has('athlete')?1.225:1);P.air=true;P.slideT=0;sfx('jump',{dry:true})}
   P.jumpHeld=!!keys.Space;
   {const g=heightAt(P.x,P.z,P.y);
    if(P.air||P.y>g+.5){P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){if(P.vy<-6){P.land=Math.min(.18,-P.vy*.015);sfx('land',{dry:true,v:clamp(-P.vy/12,.5,1.2)})}P.y=g;P.vy=0;P.air=false}else P.air=true}
@@ -112,6 +112,7 @@ function update(dt){
   camera.rotation.set(P.pitch,P.yaw,P.roll);
   P.sprintK+=((sprinting&&spd>6?1:0)-P.sprintK)*Math.min(1,dt*6);
   // gun
+  CLS.tick(dt);if(CLS.burst>0)P.regenT=0;const rdt=dt*(CLS.burst>0?1.5:1);
   const Wp=WEAPONS[cw];swX*=Math.exp(-dt*9);swY*=Math.exp(-dt*9);
   const held=!WHL.open&&!handsBusy()&&((mouseDown&&document.pointerLockElement===canvas)||keys.KeyF);
   const pressed=held&&!firePrev;firePrev=held;
@@ -120,9 +121,9 @@ function update(dt){
   if(burstN>0){burstT-=dt;if(burstT<=0){if(reloading||ammo<=0||P.dead)burstN=0;else{burstN--;burstT+=Wp.gap;cd=0;shoot()}}}
   if(pressed&&drySwap());else if(Wp.burst&&!singleFire[cw]){if(pressed&&cd<=0&&!burstN&&ammo>0&&!reloading&&swapT<=0){burstN=Wp.burst-1;burstT=Wp.gap;shoot()}else if(pressed)shoot()}
   else if(Wp.launch){if(pressed)fireGL()}else if(Wp.proj){if(pressed)fireBolt()}else if(Wp.plasma){if(pressed)fireZap()}else if(Wp.auto&&!singleFire[cw]?held:pressed)shoot();
-  if(reloading&&Wp.shells){rt-=dt;if(rt<=0){ammo++;reserve[cw]--;sfx('shell_in',{dry:true});hud();
+  if(reloading&&Wp.shells){rt-=rdt;if(rt<=0){ammo++;reserve[cw]--;sfx('shell_in',{dry:true});hud();
       if(ammo<magOf(cw)&&reserve[cw]>0)rt=Wp.reload*MOD.reload;else{reloading=false;if(reloadEmpty){pumpT=.58;reloadEmpty=false}}}}
-  else if(reloading){rt-=dt;if(rt<=0){reloading=false;const take=Math.min(magOf(cw)-ammo,reserve[cw]);ammo+=take;reserve[cw]-=take;hud()}}
+  else if(reloading){rt-=rdt;if(rt<=0){reloading=false;const take=Math.min(magOf(cw)-ammo,reserve[cw]);ammo+=take;reserve[cw]-=take;hud()}}
   // pump cycle: forend back (eject shell at the end of the stroke) then forward with a little spring
   if(pumpT>0){const was=pumpT;pumpT=Math.max(0,pumpT-dt);const t=1-pumpT/.58;if(was>.58*.62&&pumpT<=.58*.62){ejectShell()}if(was>.58*.9&&pumpT<=.58*.9)sfx('pump',{dry:true})}
   const rl=reloading?(Wp.shells?.32+.06*Math.sin(clamp(1-rt/(Wp.reload*MOD.reload),0,1)*Math.PI):Math.sin(clamp(1-rt/(Wp.reload*MOD.reload),0,1)*Math.PI)):0,swp=swapT/.25,base=gun.userData.base;
@@ -185,7 +186,7 @@ function updateWorld(dt){
   updateBooms(dt);updateStrikes(dt);updateShells(dt);updateEnv(dt);
   invulnT=Math.max(0,invulnT-dt);comboT-=dt;if(comboT<=0)combo=0;multiT-=dt;for(const k in pu)if(pu[k]>0)pu[k]-=dt;
   if(mode==='zombie')updateDrops(dt);updateHazards(dt);updateObj(dt,sim);bossHud();updateRunHud();updateMarks(dt);
-  P.regenT=(P.regenT||0)-dt;if(P.regenT<=0&&P.hp<MOD.maxHp&&P.hp>0&&!P.down&&!P.dead)P.hp=Math.min(MOD.maxHp,P.hp+MOD.regenRate*dt);
+  P.regenT=(P.regenT||0)-dt;if(P.regenT<=0&&P.hp<MOD.maxHp&&P.hp>0&&!P.down&&!P.dead)P.hp=Math.min(MOD.maxHp,P.hp+MOD.regenRate*(CLS.burst>0?2:1)*dt);
   dmgFx(dt);
   if(!sim)netClientEnemies(dt);else{
   fieldT-=dt;if(fieldT<=0){computeField();netFields();if(obj.step===2&&obj.rt)computeField(obj.rt);for(const d of decoys()){if(!d.ND)d.ND=new Int16Array(GN*NL);computeField(d)}fieldT=.25}

@@ -5,7 +5,16 @@ const keys={};let mouseDown=false;
 let ammo=WEAPONS[0].mag,reloading=false,rt=0,cd=0,recoil=0,flash=0;
 let score=0,wave=0,waveTotal=0,toSpawn=0,spawnT=0,waveDelay=1.5,kills=0;
 let mode='zombie';
-const MOD={};function resetMods(){Object.assign(MOD,{dmg:1,reload:1,mag:0,rate:1,maxHp:100,regenDelay:4.5,regenRate:28,vamp:0,blast:1,spread:1,speed:1,headHeal:0,volatile:0,stacks:{}})}resetMods();
+// [C1] classes (Zombies only). pick = chosen on the menu, id = the class this match runs with
+const CLS={pick:'',id:'',extra:'',noDown:false,burst:0,wait:0,draw:null,
+  has(c){return mode==='zombie'&&(this.id===c||this.extra===c)},flaw(c){return mode==='zombie'&&this.id===c&&!this.noDown},
+  start(){this.id=this.pick;this.extra='';this.noDown=false;this.burst=this.wait=0},
+  tick(dt){this.burst=Math.max(0,this.burst-dt);this.wait=Math.max(0,this.wait-dt);if(this.draw)this.draw()},
+  hp(){return Math.round((this.has('builder')?120:100)*(this.flaw('student')?.9:1))},
+  reload(){return(this.has('officer')?.8:1)*(this.flaw('builder')?1.1:1)},
+  ammoPrice(){return this.has('officer')||this.has('student')?.75:1},
+  gunPrice(){return this.has('student')?.75:1}};
+const MOD={};function resetMods(){Object.assign(MOD,{dmg:1,reload:CLS.reload(),mag:0,rate:1,maxHp:CLS.hp(),regenDelay:4.5,regenRate:28,vamp:0,blast:1,spread:1,speed:1,headHeal:0,volatile:0,stacks:{}})}resetMods();
 const magOf=i=>WEAPONS[i].proj?1:WEAPONS[i].fix?WEAPONS[i].mag:Math.round(WEAPONS[i].mag*(1+MOD.mag)*(upg[i]?1.5:1));
 let houndRound=false,nextHound=6,lastHound=null,houndFlashT=4; // [Z2]
 let combo=0,comboT=0,multiN=0,multiT=0,cash=0,waveHurt=false,waveDone=false,secondWind=false,invulnT=0,curInteract=null;

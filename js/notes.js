@@ -3,6 +3,9 @@
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-30-classes',title:'Pick a class',date:'December 30, 2026',items:[
+  'Officer, Student, Builder or Athlete on the main menu, each with its own strengths and one weakness.',
+  'Officers carry three guns. Athletes jump higher, slide further and can burst into speed with Q.']},
 {id:'2026-12-30-saved',title:'Keep your characters',date:'December 30, 2026',items:[
   'Save up to six characters under Customize character and switch between them.']},
 {id:'2026-12-30-cracks',title:'Cracks, not blotches',date:'December 30, 2026',at:'2026-12-30T18:29Z',items:[
