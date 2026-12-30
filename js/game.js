@@ -303,4 +303,5 @@ function loop(now){
   if(!still){updateFx(dt);updateWheel(dt)}
   if(SCHOOL)SCHOOL.cull();
   VIS.frame(still?1e-4:dt,now); // it divides by dt
+  chaseSnap();
 }

@@ -5,8 +5,9 @@
 const NOTES=[
 {id:'2026-12-30-cracks',title:'Cracks, not blotches',date:'December 30, 2026',at:'2026-12-30T18:29Z',items:[
   'Explosions now crack the floor and nearby walls instead of leaving round patches.']},
-{id:'2026-12-30-chase',title:'Run!',date:'December 30, 2026',at:'2026-12-30T18:20Z',items:[
-  'The home screen now shows your own character running from zombies on your last picked map.']},
+{id:'2026-12-30-chase2',title:'Run!',date:'December 30, 2026',at:'2026-12-30T18:20Z',items:[
+  'The home screen now shows your own character running from zombies on your last picked map.',
+  'Your runner now moves much more smoothly, and the run no longer blinks dark when it starts over.']},
 {id:'2026-12-30-grenade',title:'Grenade touch-up',date:'December 30, 2026',at:'2026-12-30T18:19Z',items:[
   'Grenades are smaller and a darker green.']},
 {id:'2026-12-30-menus',title:'Tidier menus',date:'December 30, 2026',at:'2026-12-30T18:02Z',items:[

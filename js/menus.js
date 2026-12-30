@@ -99,9 +99,22 @@ document.querySelectorAll('[data-host]').forEach(b=>b.addEventListener('click',(
 $('ov-menu').addEventListener('click',showMenu);
 /* ---------- [Z28] menu scene, settings page ---------- */
 const menuZ=[];
+/* [Z65] a run cycle drawn as eight key poses, blended smoothly: 0 the foot lands, then it takes the weight, pushes off, trails,
+   folds up, passes under, drives the knee forward and reaches. Degrees; hip forwards and knee bent are positive */
+const RUN={hip:[30,14,-6,-22,-8,22,48,46],knee:[22,42,30,28,80,112,88,40]};
+const cyc=(a,p)=>{const n=a.length,x=((p%1)+1)%1*n,i=Math.floor(x),t=x-i,q=k=>a[(i+k+n)%n],p0=q(-1),p1=q(0),p2=q(1),p3=q(2);
+  return .5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t*t*t)};
+// poses a survivor at cycle position p and returns how high the body rides
+function runPose(h,p){const TAU=Math.PI*2,rad=Math.PI/180,lean=.2,H=h.legs[0].position.y;let tw=0;
+  for(let i=0;i<2;i++){const q=p+i*.5,fwd=.1-.6*Math.cos(TAU*(q-.875)),side=Math.sign(h.arms[i].position.x)||(i?1:-1);   // each arm swings against its own leg
+    h.legs[i].rotation.set(-cyc(RUN.hip,q)*rad,0,0);h.knees[i].rotation.set(cyc(RUN.knee,q)*rad,0,0);
+    h.arms[i].rotation.set(-fwd,0,side*.14);h.elbows[i].rotation.set(-1.35-fwd*.35,0,0);tw-=side*fwd*.08}
+  // lean from the hips, not the feet, so the trunk stays on the legs
+  h.body.rotation.set(lean,tw,0);h.body.position.set(0,H*(1-Math.cos(lean)),-H*Math.sin(lean));h.head.rotation.set(-lean*.7,-tw*.8,0);
+  return -.055-.05*Math.cos(TAU*2*(p-.125))}   // lowest as a foot takes the weight, highest in the air
 /* [Z64] the start screen (Neron): your own character runs from a few zombies across the last picked map, the camera running along.
    Rig spots are [x,z] seen from the camera looking down -z; the whole rig is turned to the longest clear stretch of floor near the start */
-const CHASE={cam:[0,0],man:[.75,-3.3],dir:[-.82,.57],speed:3.2,pack:[[10,1.6,.35],[11,2.3,-.9],[12,3.4,.5],[14,4.3,-.4]]}; // pack: type, metres behind, metres aside
+const CHASE={cam:[0,0],man:[.75,-3.3],dir:[-.82,.57],speed:3.2,stride:2.29,pack:[[10,1.6,.35],[11,2.3,-.9],[12,3.4,.5],[14,4.3,-.4]]}; // pack: type, metres behind, metres aside
 CHASE.at=(back,side)=>{const[x,z]=CHASE.man,[dx,dz]=CHASE.dir;return[x-dx*back+dz*side,z-dz*back-dx*side]};
 function chaseRoute(){
   const[sx,sz]=START,seen=new Map(),clear=(x,z)=>{const key=Math.round(x*4)+','+Math.round(z*4);let v=seen.get(key);if(v===undefined){const[i,j]=cellOf(x,z),k=j*GW+i;
@@ -112,27 +125,27 @@ function chaseRoute(){
       let len=-.5;while(len<30&&pts.every(([x,z])=>clear(ox+x+dx*(len+.5),oz+z+dz*(len+.5))))len+=.5;
       if(len<2)continue;
       let open=0;while(open<14&&clear(ox+mx+fx*(open+1)+dx*len/2,oz+mz+fz*(open+1)+dz*len/2))open++;   // some room behind them, not a wall
-      const score=Math.min(len,12)+open*.4-Math.hypot(ox-sx,oz-sz)*.25;    /* near the start, so the map is recognisable */if(score>best.score)best={score,ox,oz,a,len}}}
+      const score=Math.min(len,20)+open*.4-Math.hypot(ox-sx,oz-sz)*.15;    /* near the start, so the map is recognisable */if(score>best.score)best={score,ox,oz,a,len}}}
   return best}
 function menuScene(){
   for(const[ty]of CHASE.pack){spawnZombie({id:0,ty,x:START[0],y:0,z:START[1]});const e=enemies.pop();e.g.scale.setScalar(e.s);e.chase=true;menuZ.push(e)}
-  menuZ.route=chaseRoute();menuZ.run=0;menuZ.last=0;
-  const f=document.createElement('div');f.style.cssText='position:fixed;inset:0;background:#0b0f14;opacity:0;pointer-events:none';$('ov').before(f);menuZ.fade=f}
+  menuZ.route=chaseRoute();menuZ.route.len=Math.max(1,Math.floor(menuZ.route.len/CHASE.stride))*CHASE.stride;menuZ.run=0;menuZ.last=0;menuZ.mix=0;
+  const f=document.createElement('canvas');f.style.cssText='position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none';$('ov').before(f);menuZ.fade=f}
 // away from the start screen (playing, or dressing up) the runner and the fade are put away
-function chaseIdle(){if(menuZ.man)menuZ.man.root.visible=false;if(menuZ.fade)menuZ.fade.style.opacity=0;menuZ.last=0}
+function chaseIdle(){if(menuZ.man)menuZ.man.root.visible=false;if(menuZ.fade)menuZ.fade.style.opacity=0;menuZ.mix=0;menuZ.grab=false;menuZ.last=0}
+// called right after the frame is drawn (the only moment it can be copied): the run's last frame is kept and dissolves over the new start
+function chaseSnap(){if(!menuZ.grab||state!=='menu')return;menuZ.grab=false;const f=menuZ.fade,c=renderer.domElement;f.width=c.width;f.height=c.height;f.getContext('2d').drawImage(c,0,0);menuZ.mix=1;f.style.opacity=1}
 function chaseMan(){const look=LOOK.mine||LOOK.PRE[0][1],key=(SV?1:0)+LOOK.encode(look);if(menuZ.key===key)return menuZ.man;
   const old=menuZ.man,h=HUMAN(look);if(old){scene.remove(old.root);old.free()}scene.add(h.root);menuZ.key=key;return menuZ.man=h}
 function updateMenu(now){
   if(!menuZ.route)menuScene();const t=now/1000,dt=menuZ.last?Math.min(.05,t-menuZ.last):0;menuZ.last=t;
   const R=menuZ.route,wide=innerWidth>900,c=Math.cos(R.a),s=Math.sin(R.a),turn=([x,z])=>[x*c+z*s,z*c-x*s],[dx,dz]=turn(CHASE.dir),yaw=Math.atan2(dx,dz),V=CHASE.speed;
   torch.intensity=1.7;gun.visible=false;
-  menuZ.run=(menuZ.run+dt*V)%Math.max(R.len,.1);const d=menuZ.run,put=q=>{const[x,z]=turn(q);return[R.ox+x+dx*d,R.oz+z+dz*d]};
-  menuZ.fade.style.opacity=R.len>2?Math.max(0,1-Math.min(d,R.len-d)/(V*.35)):0;    // a short dip hides the jump back to the start
-  const[cx,cz]=put(CHASE.cam),[lx,lz]=put([wide?.45:1,-4]);camera.position.set(cx+Math.sin(t*.25)*.06,1.55+Math.sin(t*9)*.008,cz);camera.lookAt(lx,1.05,lz);
-  // your character, flat out
-  const h=chaseMan(),ph=t*V*3,w=Math.sin(ph),[px,pz]=put(CHASE.man);h.root.visible=true;h.root.position.set(px,Math.abs(Math.cos(ph))*.07,pz);h.root.rotation.y=yaw+.15;
-  h.body.rotation.set(.2,w*.1,0);h.head.rotation.set(-.1,-w*.08,0);
-  for(let i=0;i<2;i++){const q=i?-1:1,a=w*q;h.legs[i].rotation.set(-a*.85,0,0);h.knees[i].rotation.x=.3+Math.max(0,Math.cos(ph)*q)*1.35;h.arms[i].rotation.set(a*.9-.1,0,(i?1:-1)*.12);h.elbows[i].rotation.set(-1.45,0,0)}
+  menuZ.run+=dt*V;if(menuZ.run>=R.len){menuZ.run%=R.len}else if(menuZ.run+dt*V>=R.len)menuZ.grab=true;const d=menuZ.run,put=q=>{const[x,z]=turn(q);return[R.ox+x+dx*d,R.oz+z+dz*d]};
+  if(menuZ.mix>0&&!menuZ.grab){menuZ.mix=Math.max(0,menuZ.mix-dt/.45);const m=menuZ.mix;menuZ.fade.style.opacity=m*m*(3-2*m)}
+  const[cx,cz]=put(CHASE.cam),[lx,lz]=put([wide?.45:1,-4]);camera.position.set(cx+Math.sin(t*.25)*.06,1.55,cz);camera.lookAt(lx,1.05,lz);
+  // your character: one stride every CHASE.stride metres, so the feet keep pace with the floor
+  const h=chaseMan(),[px,pz]=put(CHASE.man);h.root.visible=true;h.root.rotation.y=yaw+.15;const y=runPose(h,d/CHASE.stride);h.root.position.set(px,y*h.size,pz);
   // and the pack behind, gaining and falling back a little
   menuZ.forEach((e,k)=>{const[,back,side]=CHASE.pack[k],[x,z]=put(CHASE.at(back+Math.sin(t*.8+k*2)*.25,side));e.x=x;e.z=z;e.g.position.set(x,0,z);e.g.rotation.y=yaw+(k-1.5)*.07;
     e.t+=dt*(8+k*.4);const u=Math.sin(e.t);e.legs[0].rotation.x=u*.6;e.legs[1].rotation.x=-u*.6;e.arms[0].rotation.x=-1.4+Math.sin(e.t*.7)*.15;e.arms[1].rotation.x=-1.25-Math.sin(e.t*.8)*.15;e.body.rotation.set(.18,0,0)})}
