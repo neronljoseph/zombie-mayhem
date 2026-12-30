@@ -77,7 +77,8 @@ const UPGRADES=[
 ];
 let draftOpts=[],pendingDraft=false;
 function restockBarrels(){let ch=false;for(const b of barrels)if(!b.alive){b.alive=true;scene.add(b.m);shootables.push(b.m);boxes.push(b.box);buildNav(b.box);ch=true}}
-function newRound(){paidBoards=0;placeBox()}
+function newRound(){paidBoards=0;placeBox();PACK.n=0;
+  if(mode==='zombie'&&wave>1&&stageOf(wave)!==stageOf(wave-1))setTimeout(()=>{if(state!=='play')return;banner(STAGE_NAME[stageOf(wave)]);sfx('sting_boss',{ui:true,j:0,r:.7});sfx('howl',{v:1.2,d:.5,r:.6,gap:0})},1900)}   // [Z47]
 function onWaveCleared(){
   const bonus=(mode==='zombie'?50:150)*wave;award(bonus,null,null,false);
   let line='+'+bonus+' wave bonus';
@@ -116,14 +117,30 @@ function updateRunHud(){
 
 /* ---------- zombies mode: wall-buys, debris doors, perk machines, power-ups ---------- */
 const PERKS=[
- {id:'tough',name:'Tough Nut',short:'TN',desc:'max health 180',price:2500,col:0xff5d73,css:'#ff5d73',apply:()=>{MOD.maxHp=180;P.hp=180},at:[-5.1,14.5,Math.PI/2,BASE]},
- {id:'quick',name:'Quick Hands',short:'QH',desc:'reload twice as fast',price:2000,col:0x4dabf7,css:'#4dabf7',apply:()=>MOD.reload*=.5,at:[-23.1,-12.8,Math.PI/2,0]},
- {id:'rapid',name:'Rapid Fire',short:'RF',desc:'33% faster fire rate',price:2000,col:0xffd166,css:'#ffd166',apply:()=>MOD.rate*=.75,at:[-3.2,-23.1,0,0]},
- {id:'wind',name:'Second Wind',short:'SW',desc:'survive one fatal hit',price:1500,col:0x06d6a0,css:'#06d6a0',apply:()=>{secondWind=true},at:[-23.1,11,Math.PI/2,0]},
- {id:'feet',name:'Fast Feet',short:'FF',desc:'move 15% faster',price:2000,col:0xb197fc,css:'#b197fc',apply:()=>MOD.speed*=1.15,at:[-23.3,12,Math.PI/2,LOFT]},
+ {id:'tough',name:'Tough Nut',short:'TN',desc:'max health 180',price:2500,col:0xff5d73,css:'#ff5d73',apply:()=>{MOD.maxHp=180;P.hp=180},off:()=>{MOD.maxHp=100},at:[-5.1,14.5,Math.PI/2,BASE]},
+ {id:'quick',name:'Quick Hands',short:'QH',desc:'reload twice as fast',price:2000,col:0x4dabf7,css:'#4dabf7',apply:()=>MOD.reload*=.5,off:()=>{MOD.reload/=.5},at:[-23.1,-12.8,Math.PI/2,0]},
+ {id:'rapid',name:'Rapid Fire',short:'RF',desc:'33% faster fire rate',price:2000,col:0xffd166,css:'#ffd166',apply:()=>MOD.rate*=.75,off:()=>{MOD.rate/=.75},at:[-3.2,-23.1,0,0]},
+ {id:'wind',name:'Second Wind',short:'SW',desc:'survive one fatal hit',price:1500,col:0x06d6a0,css:'#06d6a0',apply:()=>{secondWind=true},off:()=>{secondWind=false},at:[-23.1,11,Math.PI/2,0]},
+ {id:'feet',name:'Fast Feet',short:'FF',desc:'move 15% faster',price:2000,col:0xb197fc,css:'#b197fc',apply:()=>MOD.speed*=1.15,off:()=>{MOD.speed/=1.15},at:[-23.3,12,Math.PI/2,LOFT]},
  {id:'shield',name:'Blast Shield',short:'BS',desc:'your explosions never hurt you, enemy blasts do half',price:2000,col:0xff922b,css:'#ff922b',apply:()=>{},at:[25.75,8,Math.PI/2,0]},
- {id:'pockets',name:'Deep Pockets',short:'DP',desc:'carry 50% more ammo',price:2500,col:0x2ec4b6,css:'#2ec4b6',apply:()=>{for(let i=0;i<WEAPONS.length;i++)if(owned[i])reserve[i]=resMax(i);hud()},at:[23.4,21,-Math.PI/2,BASE]},
+ {id:'pockets',name:'Deep Pockets',short:'DP',desc:'carry 50% more ammo',price:2500,col:0x2ec4b6,css:'#2ec4b6',apply:()=>{for(let i=0;i<WEAPONS.length;i++)if(owned[i])reserve[i]=resMax(i);hud()},off:()=>{for(let i=0;i<WEAPONS.length;i++)if(owned[i]&&isFinite(reserve[i]))reserve[i]=Math.min(reserve[i],resMax(i))},at:[23.4,21,-Math.PI/2,BASE]},
  {id:'scav',name:'Scavenger',short:'SC',desc:'earn 25% more cash',price:3000,col:0xf783ac,css:'#f783ac',apply:()=>{},at:[-23.3,-10,Math.PI/2,LOFT]}];
+/* ---------- [Z46] power and perk loss ---------- */
+// POWER: perk machines and the upgrade bench stay dead until someone throws the switch (PSW.at: x, z, facing, floor)
+let POWER=false;const psw={dim:[]},PERK_LOSS=true;   // PERK_LOSS false = keep your perks when you go down
+const PSW=SCHOOL?{at:SCHOOL.POWER,where:'Boiler Room'}:MAP==='mall'?{at:[45,30,Math.PI,BASE],where:'Parking Garage'}:{at:[19,3.25,Math.PI,BASE],where:'Basement'};
+function showPower(){for(const[m,c]of psw.dim)m.color.setHex(POWER?c:new THREE.Color(c).multiplyScalar(.28).getHex());if(psw.lever){psw.lever.rotation.x=POWER?.6:2.5;psw.lamp.color.setHex(POWER?0x3ddc84:0xff3b3b)}}
+function setPower(on){if(POWER===on)return;POWER=on;showPower();if(on){callout('POWER IS ON!','#ffd166');sfx('wrench',{ui:true});sfx('m_bell',{ui:true,d:.25,r:1.5,j:0})}}
+function buildPowerSwitch(){
+  const[x,z,ry,y]=PSW.at,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;
+  grp.add(deco(0,1.25,0,.9,1.3,.22,0x6c757d,false));
+  const lever=new THREE.Group();lever.position.set(0,1.15,.14);const arm=deco(0,0,0,.09,.6,.09,0x343a40,false);arm.position.set(0,.28,.08);const knob=deco(0,0,0,.3,.14,.16,0xe63946,false);knob.position.set(0,.6,.08);lever.add(arm,knob);grp.add(lever);
+  const lamp=new THREE.MeshBasicMaterial({color:0xff3b3b,fog:false}),l=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),lamp);l.position.set(0,2.05,.05);grp.add(l);
+  face3(sign3('POWER','PERKS AND UPGRADES','#ffd166','#22223b'),1.1,.41,0,2.45,.02,grp);scene.add(grp);solidProp(grp,x,z,y,.9,1.9,.3,ry);psw.lever=lever;psw.lamp=lamp;
+  interacts.push({x:x+Math.sin(ry)*.7,z:z+Math.cos(ry)*.7,y,r:2.2,label:()=>'Turn on the power',cost:()=>0,can:()=>!POWER,use:()=>objAct('power')})}
+function losePerks(){
+  if(!PERK_LOSS||mode!=='zombie')return;const had=PERKS.filter(p=>perksOwned[p.id]);if(!had.length)return;
+  for(const p of had){delete perksOwned[p.id];if(p.off)p.off()}renderPerks();popup('Perks lost','#ff8fab');hud()}
 const NADES=4; // most grenades a player carries; any ammo purchase fills them up [Z40]
 const WALLBUYS=[{i:4,price:1500,ammo:750,at:[23.97,6.5,-Math.PI/2,0]},{i:2,price:1500,ammo:500,at:[-11.67,-3,Math.PI/2,0]},{i:3,price:2000,ammo:800,at:[-14.5,7.67,Math.PI,0]},{i:1,price:4000,ammo:1000,at:[2.5,-23.97,0,LOFT]},{i:0,price:0,ammo:250,at:[.6,23.97,Math.PI,0]},
   {i:10,price:1250,ammo:600,at:[-12.33,19.5,-Math.PI/2,0]},{i:8,price:1750,ammo:700,at:[9.67,13.5,-Math.PI/2,BASE]},{i:9,price:2500,ammo:900,at:[44.5,2.72,Math.PI,0]}]; // [Z30]
@@ -144,7 +161,7 @@ function debrisCeil(x,z,dy){let c=1e9;for(const sl of SLABS)if(sl.y>dy+.5&&sl.y<
 const zObjs=[],interacts=[];let zBuilt=false;
 const FONT='bold 24px Fredoka, system-ui, sans-serif';
 function buildZombieProps(){
-  zBuilt=true;buildAmmoStation();buildExtras();
+  zBuilt=true;buildAmmoStation();buildExtras();buildPowerSwitch();
   for(const b of BARS)interacts.push({x:b.ix,z:b.iz,y:b.fy,r:2.1,bar:b,label:()=>'Rebuild barrier  '+b.boards+'/6   '+(paidBoards<BUILD_CAP?'(+$50 per board, '+(BUILD_CAP-paidBoards)+' paid left this round)':'(no more pay this round)'),cost:()=>0,can:()=>b.boards<6&&zoneOpen(b.zone),
     use:()=>{const t=performance.now();if(HAM.t<HAM_T||KNF.t<KNF.end||t-b.rebT<HAM_T*900)return false;b.rebT=t;rebuildBoard(b,true);if(NET)netSend({t:'hm',i:b.idx,n:b.boards});score+=10;if(paidBoards<BUILD_CAP){paidBoards++;cash+=50;popup('REBUILD +$50','#b5e48c')}hud();if(NET&&!NET.host)netSend({t:'rb',i:b.idx})}});
   for(const wb of WALLBUYS){const W=WEAPONS[wb.i];
@@ -180,15 +197,15 @@ function buildZombieProps(){
   }
   for(const p of PERKS){
     const grp=new THREE.Group();grp.position.set(p.at[0],p.at[3],p.at[1]);grp.rotation.y=p.at[2];
-    const body=deco(0,1.1,0,1.1,2.2,.75,p.col,false);grp.add(body);
+    const body=deco(0,1.1,0,1.1,2.2,.75,p.col,false);body.material=body.material.clone();grp.add(body);
     const top=new THREE.Mesh(new THREE.BoxGeometry(1.14,.3,.79),new THREE.MeshBasicMaterial({color:0xffffff}));top.position.y=2.1;grp.add(top);
     const tex=signTex(192,256,(g,W,H)=>{g.fillStyle=p.css;g.fillRect(0,0,W,H);g.fillStyle='rgba(255,255,255,.85)';g.fillRect(14,14,W-28,150);g.fillStyle='#22223b';g.textAlign='center';
       g.font='bold 64px Fredoka, sans-serif';g.fillText(p.short,W/2,100);g.font='bold 24px Fredoka, sans-serif';g.fillText(p.name.toUpperCase(),W/2,140);g.fillStyle='#fff';g.font='bold 30px Fredoka, sans-serif';g.fillText('$'+p.price,W/2,220)});
     const face=new THREE.Mesh(new THREE.PlaneGeometry(.9,1.2),new THREE.MeshBasicMaterial({map:tex}));face.position.set(0,1.35,.381);grp.add(face);
     scene.add(grp);
     const box={x:p.at[0],z:p.at[1],hx:.6,hz:.6,y0:p.at[3],y1:p.at[3]+2.2},hit=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.2,1.2),hitMat);hit.position.set(p.at[0],p.at[3]+1.1,p.at[1]);scene.add(hit);
-    zObjs.push({grp,box,hit});
-    interacts.push({x:p.at[0]+Math.sin(p.at[2])*.9,z:p.at[1]+Math.cos(p.at[2])*.9,y:p.at[3],r:2.1,label:()=>'Buy '+p.name+' ('+p.desc+')',cost:()=>p.price,can:()=>!perksOwned[p.id],
+    zObjs.push({grp,box,hit});psw.dim.push([top.material,0xffffff],[face.material,0xffffff],[body.material,p.col]);
+    interacts.push({power:1,x:p.at[0]+Math.sin(p.at[2])*.9,z:p.at[1]+Math.cos(p.at[2])*.9,y:p.at[3],r:2.1,label:()=>'Buy '+p.name+' ('+p.desc+')',cost:()=>p.price,can:()=>!perksOwned[p.id],
       use:()=>{perksOwned[p.id]=true;p.apply();renderPerks();callout(p.name.toUpperCase()+'!',p.css);sfx('drink',{dry:true});sfx('m_pizz2',{ui:true,d:1,r:1.5,j:0});sfx('m_pizz2',{ui:true,d:1.13,r:2,j:0})}});
   }
 }
@@ -271,7 +288,7 @@ function windowThink(e,dt,d,dx,dz){
     else{e.atkCd-=dt;if(e.atkCd<=0)e.atkT=.4}
     return[0,0,Math.atan2(dx,dz),0]}
   e.atkT=Math.max(0,e.atkT-dt);e.tearT-=dt;
-  if(e.tearT<=0&&b.boards>0){tearBoard(b);e.tearT=e.tough?.7:e.runner?.85:1.15;e.atkT=.3}
+  if(e.tearT<=0&&b.boards>0){tearBoard(b);e.tearT=(e.tough?.7:e.runner?.85:1.15)*(e.stage>=3?.65:1);e.atkT=.3}
   if(b.boards<=0&&e.tearT<=0&&!enemies.some(o=>o!==e&&o.bar===b&&o.wph==='climb'&&o.climbT<winClear(o))){e.wph='climb';e.climbT=0;e.atkT=0;e.landed=false}
   return[0,0,faceIn,0];
 }
@@ -289,11 +306,11 @@ function updateInteract(){
   let best=null,bd=1e9;
   if(mode==='zombie'&&state==='play')for(const it of interacts){if(!it.can())continue;const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<it.r&&d<bd&&Math.abs(P.y-(it.y||0))<1.8){bd=d;best=it}}
   curInteract=best;const el=$('prompt');
-  if(best){const c=best.cost(),t='['+(pad.on?'D-pad up':touch.on?'Use':keyName(SET.binds.KeyE||'KeyE'))+']  '+best.label()+(c>0?'   $'+c:'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('poor',cash<c);el.style.display='block'}
+  if(best){const off=best.power&&!POWER,c=off?0:best.cost(),t=off?'No power. Find the switch in the '+PSW.where:'['+(pad.on?'D-pad up':touch.on?'Use':keyName(SET.binds.KeyE||'KeyE'))+']  '+best.label()+(c>0?'   $'+c:'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('poor',cash<c);el.style.display='block'}
   else if(el.style.display!=='none')el.style.display='none';
 }
 function useInteract(){
-  if(state!=='play'||!curInteract||nearDown||P.dead||P.down)return;const c=curInteract.cost();
+  if(state!=='play'||!curInteract||nearDown||P.dead||P.down)return;if(curInteract.power&&!POWER){sfx('deny',{ui:true,j:0});return}const c=curInteract.cost();
   if(cash>=c){if(curInteract.use()===false)return;cash-=c;if(c>0)sfx('cash',{ui:true});hud()}else{sfx('deny',{ui:true,j:0});popup('Not enough cash','#ff8fab')}
 }
 const PU=[{id:'ammo',name:'MAX AMMO',col:0x4dabf7,css:'#74c0fc',t:'A'},{id:'insta',name:'INSTA-KILL',col:0xff3b3b,css:'#ff5d73',t:'K'},{id:'dbl',name:'DOUBLE POINTS',col:0xffd166,css:'#ffd166',t:'2x'},{id:'nuke',name:'NUKE',col:0x06d6a0,css:'#06d6a0',t:'N'},{id:'carp',name:'CARPENTER',col:0xb07d4f,css:'#e0a96d',t:'C'},{id:'sale',name:'BOX SALE',col:0xb197fc,css:'#b197fc',t:'$'}];
@@ -347,6 +364,13 @@ function fireZap(){
 
 /* acid, slams and bloater bursts: everyone simulates them, and each player only ever hurts themselves */
 const acids=[],puddles=[],slams=[];
+/* [Z48] boomer: a bloater near its target swells (e.fuse 0 to 1), blows itself up and leaves poison gas. Everyone simulates the cloud and only hurts themselves */
+const gases=[],GAS_R=3,GAS_T=8,FUSE_T=1.3,gasM=new THREE.MeshBasicMaterial({color:0x8be02a,transparent:true,opacity:.2,depthWrite:false});
+function lightFuse(e){sfx('bloat',{x:e.x,z:e.z,y:e.y,v:1.6,r:1.35})}
+function startGas(x,y,z){const q={x,y,z,t:GAS_T,hit:.4,m:null};
+  if(typeof VFX!=='undefined'&&VFX.gas)VFX.gas(x,y,z,GAS_R,GAS_T);                        // visuals.js draws it; the discs below are a fallback
+  else{q.m=new THREE.Group();for(const[dx,dz,r]of[[0,0,1],[.5,.3,.7],[-.4,-.5,.65]]){const b=new THREE.Mesh(new THREE.SphereGeometry(GAS_R*r,14,10),gasM);b.scale.y=.45;b.position.set(dx*GAS_R*.6,.6,dz*GAS_R*.6);q.m.add(b)}q.m.position.set(x,y,z);scene.add(q.m)}
+  gases.push(q);sfx('sizzle',{x,z,y,v:1.4})}
 const acidM=new THREE.MeshBasicMaterial({color:0xa6ff3d,fog:false}),pudM=new THREE.MeshBasicMaterial({color:0x8be02a,transparent:true,opacity:.55,depthWrite:false}),slamM=new THREE.MeshBasicMaterial({color:0xff3b3b,transparent:true,opacity:.4,depthWrite:false,side:THREE.DoubleSide});
 function spitAcid(a,b){const m=new THREE.Mesh(zapGeo,acidM);m.scale.setScalar(1.3);m.position.set(a[0],a[1],a[2]);scene.add(m);acids.push({m,a,b,t:0,T:clamp(Math.hypot(b[0]-a[0],b[2]-a[2])/11,.45,1.3)});sfx('spit',{x:a[0],z:a[2],y:a[1]-1.7})}
 function shielded(n){return perksOwned.shield?n*.5:n}
@@ -356,6 +380,9 @@ function bloatPop(e){const x=e.x,z=e.z,y=e.y;puff(new THREE.Vector3(x,y+1.1,z),0
   const d=Math.hypot(P.x-x,P.z-z);if(d<3.4&&Math.abs(P.y-y)<1.8)damage(Math.round(shielded(30*(1-d/5))),x,z);
   if(!NET||NET.host)pendingBooms.push({bl:[x,y,z],t:.12})}
 function updateHazards(dt){
+  for(let i=gases.length-1;i>=0;i--){const q=gases[i];q.t-=dt;q.hit-=dt;
+    if(q.hit<=0&&Math.hypot(P.x-q.x,P.z-q.z)<GAS_R&&P.y-q.y<1.8&&q.y-P.y<1){q.hit=.5;damage(4,q.x,q.z)}
+    if(q.t<=0){if(q.m)scene.remove(q.m);gases.splice(i,1)}}
   for(let i=acids.length-1;i>=0;i--){const q=acids[i];q.t+=dt;const k=Math.min(1,q.t/q.T);
     q.m.position.set(q.a[0]+(q.b[0]-q.a[0])*k,q.a[1]+(q.b[1]-q.a[1])*k+Math.sin(k*Math.PI)*1.6,q.a[2]+(q.b[2]-q.a[2])*k);
     if(k>=1){scene.remove(q.m);acids.splice(i,1);const[x,y,z]=q.b;puff(new THREE.Vector3(x,y+.2,z),0xa6ff3d,12,4);sfx('splat',{x,z,y});sfx('sizzle',{x,z,y,d:.1});
@@ -370,7 +397,7 @@ function updateHazards(dt){
       if(d<6&&Math.abs(P.y-q.y)<1.5&&!P.air){damage(Math.round(shielded(40)),q.x,q.z);P.slowT=1.4}}   // jump to dodge it
     const k=(q.t-.9)/.35;q.m.scale.setScalar(6+k*3);q.m.material.opacity=Math.max(0,.7*(1-k));q.f.visible=false;if(k>=1){scene.remove(q.m,q.f);slams.splice(i,1)}}
 }
-function clearHazards(){for(const q of acids)scene.remove(q.m);for(const q of puddles)scene.remove(q.m);for(const q of slams)scene.remove(q.m,q.f);acids.length=puddles.length=slams.length=0}
+function clearHazards(){for(const q of gases)if(q.m)scene.remove(q.m);gases.length=0;for(const q of acids)scene.remove(q.m);for(const q of puddles)scene.remove(q.m);for(const q of slams)scene.remove(q.m,q.f);acids.length=puddles.length=slams.length=0}
 
 /* boss */
 let bossDue=false;
@@ -411,7 +438,8 @@ function buildExtras(){
     const c=new THREE.Mesh(new THREE.TorusGeometry(.3,.06,8,24),new THREE.MeshBasicMaterial({color:0xff922b,fog:false}));c.position.set(0,1.25,.05);c.rotation.x=Math.PI/2;grp.add(c);
     face3(sign3('OVERCLOCK BENCH','UPGRADES YOUR GUN','#ff922b','#22223b'),1.7,.62,0,1.75,-.27,grp);grp.add(lightBeam(0xff922b,4,.3));scene.add(grp);solidProp(grp,x,z,y,2,1.1,.9,ry);
     interacts.push({x:x+Math.sin(ry)*.9,z:z+Math.cos(ry)*.9,y,r:2.3,label:()=>'Upgrade '+gunName(cw)+' (damage x'+UPDMG[(upg[cw]||0)+1]+(WEAPONS[cw].fix||WEAPONS[cw].proj?', more spare ammo)':', bigger magazine)'),cost:()=>UPCOST[upg[cw]||0],can:()=>(upg[cw]||0)<3&&ZB.gunLock!==1,
-      use:()=>{upg[cw]=(upg[cw]||0)+1;tintGun(cw);reserve[cw]=resMax(cw);ammo=magOf(cw);reloading=false;callout(gunName(cw).toUpperCase()+' UPGRADED!','#ff922b');sfx('wrench',{dry:true});sfx('bolt',{d:1.2});hud()}})}
+      use:()=>{upg[cw]=(upg[cw]||0)+1;tintGun(cw);reserve[cw]=resMax(cw);ammo=magOf(cw);reloading=false;callout(gunName(cw).toUpperCase()+' UPGRADED!','#ff922b');sfx('wrench',{dry:true});sfx('bolt',{d:1.2});hud()}})
+    interacts[interacts.length-1].power=1;}   /* [Z46] the bench needs power */
   { // radio
     const[x,z,ry,y]=SITES.radio,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;grp.add(deco(0,.45,0,1.4,.9,.7,0x6d6875,false));grp.add(deco(0,1.15,0,1,.5,.45,0x2b8a3e,false));
     const an=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.2,6),toon(0xadb5bd));an.position.set(.4,1.9,0);grp.add(an);face3(sign3('RADIO','NEEDS 3 PARTS','#22223b','#b5e48c'),.9,.34,0,1.17,.235,grp);scene.add(grp);solidProp(grp,x,z,y,1.4,1.4,.7,ry);
@@ -432,6 +460,7 @@ function placeBox(force){
 /* escape objective: the host owns it, everyone sees it through the snapshot */
 function objAct(a,i){if(NET&&!NET.host)netSend({t:'ob',a,i});else objDo(a,i);return true}
 function objDo(a,i){
+  if(a==='power'){setPower(true);return}
   if(a==='part'&&obj.step===0&&!(obj.mask>>i&1)){const m=obj.mask|(1<<i);objSet(m,m===7?1:0)}
   else if(a==='radio'&&obj.step===1){obj.t=HOLD;objSet(obj.mask,2)}
   else if(a==='exit'&&obj.step===3){objSet(obj.mask,4)}}
@@ -459,7 +488,7 @@ function updateObj(dt,sim){
     const w=ZB.st?-1.9:0;ZB.lid.rotation.x+=(w-ZB.lid.rotation.x)*Math.min(1,dt*8);ZB.show.position.y=1.5+Math.sin(performance.now()/300)*.06}
 }
 function resetExtras(){
-  upg.length=0;for(let i=0;i<guns.length;i++)tintGun(i);paidBoards=0;bossDue=false;clearHazards();obj.step=0;obj.mask=0;obj.t=0;obj.sent=false;
+  upg.length=0;for(let i=0;i<guns.length;i++)tintGun(i);paidBoards=0;bossDue=false;POWER=false;showPower();clearHazards();obj.step=0;obj.mask=0;obj.t=0;obj.sent=false;
   const a=[0,1,2,3,4,5];obj.picks=[0,1,2].map(()=>a.splice(Math.floor(Math.random()*a.length),1)[0]);if(ZB){ZB.st=0;ZB.show.visible=false;ZB.site=-1;if(mode==='zombie')placeBox(true)}objShow()}
 /* level rewards */
 const REWARDS=[[2,'+$250 starting cash in Zombies'],[3,'Start with an extra grenade'],[5,'+$250 more starting cash'],[7,'Start Zombies with the Magnum'],[9,'Health regenerates 20% faster'],[12,'Start Zombies with a random perk'],[15,'Mystery box costs $750']];

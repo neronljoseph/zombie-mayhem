@@ -129,12 +129,12 @@ function award(pts,label,col,useMult=true){
 }
 function killEnemy(e,how,by){
   const i=enemies.indexOf(e);if(i<0)return;enemies.splice(i,1);
-  const mine=!NET||by===undefined||by===NET.me;
+  const mine=how!=='burst'&&(!NET||by===undefined||by===NET.me);             // [Z48] blowing itself up pays nobody
   for(const m of e.mats)m.emissive.setHex(0);if(e.fl)e.fl.visible=false;if(e.laser){scene.remove(e.laser);e.laser=null}
   if(e.hound){houndDeath(e)}else{e.g.rotation.order='YXZ';corpses.push({g:e.g,t:0});if(e.zombie&&!e.boss&&!(e.bloat))zVoice(e,'die');sfx('fall',{x:e.x,z:e.z,y:e.y,d:.33,gap:.06});if(corpses.length>24)scene.remove(corpses.shift().g)}
-  puff(new THREE.Vector3(e.x,e.y+1.2,e.z),e.mat.color.getHex(),10,5);if(e.bloat)bloatPop(e);if(e.boss)bossDown(e);
+  puff(new THREE.Vector3(e.x,e.y+1.2,e.z),e.mat.color.getHex(),10,5);if(e.bloat){bloatPop(e);if(how==='burst')startGas(e.x,e.y,e.z)}if(e.boss)bossDown(e);
   if(NET&&NET.host)netSend({t:'kill',id:e.id,by:mine?NET.me:by,how});
-  if(!NET||NET.host){if(MOD.volatile&&!e.zombie&&Math.random()<MOD.volatile)pendingBooms.push({v:[e.x,e.z,e.y],t:.15});if(mode==='zombie'&&how!=='nuke'&&!e.bar&&!e.hound&&!e.boss)maybeDrop(e.x,e.z,e.y)}
+  if(!NET||NET.host){if(MOD.volatile&&!e.zombie&&Math.random()<MOD.volatile)pendingBooms.push({v:[e.x,e.z,e.y],t:.15});if(mode==='zombie'&&how!=='nuke'&&how!=='burst'&&!e.bar&&!e.hound&&!e.boss)maybeDrop(e.x,e.z,e.y)}
   if(!mine){hud();return}
   {const h=$('hit');h.classList.add('kill','on');clearTimeout(h._t);h._t=setTimeout(()=>h.classList.remove('kill','on'),220)}
   combo=comboT>0?combo+1:1;comboT=3.5;multiN=multiT>0?multiN+1:1;multiT=1.4;kills++;
@@ -167,11 +167,12 @@ function hitEnemy(e,p,head,dmg=1,by){
   if(mine){award(10,null,null,false);e.flash=.12;puff(p,0xffffff,5,4);puff(p,e.mat.color.getHex(),5,4);
     const h=$('hit');h.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!h.classList.contains('kill'))h.classList.remove('on')}));
     sfx('hit',{ui:true,r:head?1.3:1,j:.06});sfx('flesh',{x:e.x,z:e.z,y:e.y,v:head?1.1:.9,j:.1})}
-  e.stagT=e.zombie?(e.tough?.12:.28):.2;
+  const body=e.zombie&&!e.boss&&!e.tough&&!head;e.stagT=e.zombie?(e.tough?.12:e.stage>=3&&body?0:e.stage===1?.55:.28):.2;
   if(NET&&!NET.host){netSend({t:'eh',id:e.id,d:+(dmg*MOD.dmg).toFixed(2),h:head?1:0,m:meleeT>0&&w<0?1:0,w,s:+(s*MOD.dmg).toFixed(3)});hud();return}
   if(!e.zombie&&e.state==='burst'&&Math.random()<.35)e.bT+=.3;
   const d0=mine?dmg*MOD.dmg:dmg;if(mine)s*=MOD.dmg;
-  if(e.boss)e.hp-=d0*(head?2:1)*(pu.insta>0?3:1);else if(pu.insta>0)e.hp=0;else if(e.zombie)e.hp-=zHit(e,head,d0,w,s);
+  const dz=body&&e.stage>=3&&!(w>=0&&WEAPONS[w].wipe)?d0*.75:d0;
+  if(e.boss)e.hp-=d0*(head?2:1)*(pu.insta>0?3:1);else if(pu.insta>0)e.hp=0;else if(e.zombie)e.hp-=zHit(e,head,dz,w,s);
   else if(head||w>=0&&WEAPONS[w].wipe)e.hp=0;else e.hp-=d0;
   if(e.hp<=0)killEnemy(e,head?'head':(mine&&meleeT>0)?'melee':'shot',by);else{if(!e.zombie&&e.state!=='cover'&&Math.random()<.3)e.forceCover=true;hud()}
 }
@@ -199,10 +200,17 @@ function ZG(){return _zg||(_zg={box:new THREE.BoxGeometry(1,1,1),ball:new THREE.
 // ty = number sent to co-op players, cad = steps per metre for e.t. visuals.js dresses and animates them by e.kind
 const KINDS={crawl:{ty:17,v:.8,cad:5.8,hp:.8},sprint:{ty:18,v:6.6,cad:1.5,hp:1},slow:{ty:19,v:.75,cad:5.2,hp:1.3}},KIND_TY={17:'crawl',18:'sprint',19:'slow'};
 function pickKind(brute){const r=Math.random();if(brute)return;if(wave>=3&&r<.1)return'crawl';if(wave>=5&&r>.92)return'sprint'}
+/* ---------- [Z47] four stages by round ----------
+   e.stage 1-4 (rounds 1-4, 5-9, 10-14, 15+). visuals.js dresses by it. Behaviour adds up: 1 slow, no lunges, stumbles when shot ·
+   2 short lunges · 3 shrugs off body shots, tears boards faster · 4 comes in packs of three and weaves */
+const stageOf=w=>w>=15?4:w>=10?3:w>=5?2:1,STAGE_NAME=['','FRESHLY TURNED','TORN AND BLOODIED','THE ROT SETS IN','SOMETHING IS WRONG WITH THEM'];
+const PACK={bar:null,n:0};
+function packBarrier(){if(PACK.n>0&&PACK.bar&&zoneOpen(PACK.bar.zone)){PACK.n--;return PACK.bar}PACK.bar=pickBarrier();PACK.n=PACK.bar?2:0;return PACK.bar}
 function spawnZombie(o,mkBoss){
+  let stage=1;if(o){stage=1+Math.floor(o.ty/100);if(o.ty>=100)o={...o,ty:o.ty%100}}else{stage=stageOf(wave);if(stage<4&&wave%5===4&&Math.random()<.12)stage++}   // a few from the next stage arrive a round early
   if(o?o.ty===13:houndRound&&!mkBoss)return spawnHound(o);
   const boss=o?o.ty===16:!!mkBoss;
-  let bar=null;const sp0=o?[o.x,o.z,o.y]:boss?houndSpawnPoint():(bar=pickBarrier())?barrierSpawn(bar):null;if(!sp0)return false;const x=sp0[0],z=sp0[1];
+  let bar=null;const sp0=o?[o.x,o.z,o.y]:boss?houndSpawnPoint():(bar=stage>=4?packBarrier():pickBarrier())?barrierSpawn(bar):null;if(!sp0)return false;const x=sp0[0],z=sp0[1];
   const brute=boss?true:o?o.ty===12:wave>=3&&Math.random()<Math.min(.08+wave*.025,.25);
   let kind=o?KIND_TY[o.ty]:pickKind(brute);
   const runner=o?o.ty===11||kind==='sprint':kind?kind==='sprint':!brute&&wave>=2&&Math.random()<Math.min(.12+wave*.04,wave>LATE?.45+(wave-LATE)*.02:.45,.75);
@@ -296,6 +304,7 @@ function spawnZombie(o,mkBoss){
   const e={kind,boss,spit,bloat,spitCd:rr(1,3),slamCd:4,rad:boss?.8:brute?.8:0,g,body,lane:rr(-.75,.75),flank:rr(-1,1),swayP:rr(0,6.3),spdMul:rr(.86,1.14),lurchT:rr(2,6),lurch:0,muz,fl,flT:0,zombie:true,runner,state:'hunt',atkT:0,atkCd:0,groanT:rr(1,6),maxHp:hp,hp,los:false,losT:0,mat:shirt,mats:e_mats,
     legs,arms,knees,elbows,knee0:knees.map(k=>k.rotation.x),elbow0:elbows.map(k=>k.rotation.x),hits:hitParts,x,z,s,tough:brute,speed,t:rr(0,6),flash:0,sp:0,strafe:1,sw:1};
   if(KD){e.spdMul=1;e.rushCd=e.lurchT=Infinity}                                        // steady pace: no lunges, no lurches
+  e.stage=stage;if(!boss&&!brute){if(stage===1){e.speed*=.85;e.rushCd=Infinity}}else if(!boss&&stage===1)e.speed*=.9;
   e.shd=g.children.find(c=>c.geometry&&c.geometry.type==='CircleGeometry');
   if(boss&&!o)lightningStrike(x,sp0[2]||0,z);
   if(bar){e.bar=bar;e.wph='approach';g.rotation.y=Math.atan2(bar.ox-x,bar.oz-z)}
@@ -485,6 +494,7 @@ function zombieThink(e,dt,d,dx,dz){
     if(e.slamCd<=0&&d<7&&Math.abs(TP.y-e.y)<1.5&&!(e.rushT>0&&d>3)){e.slamCd=rr(6,9);e.slamT=1.1;e.atkT=e.rushT=0;startSlam(e.x,e.y,e.z);if(NET)netSend({t:'sl',x:R1(e.x),y:R1(e.y),z:R1(e.z)});return[0,0,Math.atan2(dx,dz),0]}}
   const reach=.8*e.s+.5+.5,same=TP.y-e.y<(e.kind==='crawl'?.9:2)&&e.y-TP.y<1.3;let mx=0,mz=0,spd=1;const face=Math.atan2(dx,dz);
   // [Z31] voices live in soundTick()
+  if(e.bloat&&(e.fuse>0||d<2.4&&same&&!e.bar)){if(!(e.fuse>0))lightFuse(e);e.fuse=Math.min(1,(e.fuse||0)+dt/FUSE_T);e.atkT=0;e.rushT=e.windT=0;return[0,0,face,0]}   // [Z48]
   if(e.atkT>0){ // mid-swipe
     e.atkT-=dt;spd=.25;mx=dx/d;mz=dz/d;
     if(e.atkT<=0){if(d<reach+.6&&same){hurtTarget(zHurt(e.boss?40:e.tough?28:e.runner?10:14),e.x,e.z);if(TP===P)shake=Math.max(shake,.45);sfx('smack',{v:.7})}e.atkCd=e.tough?1.3:rr(.8,1.1)}
@@ -494,7 +504,7 @@ function zombieThink(e,dt,d,dx,dz){
     e.atkCd=Math.min(e.atkCd,.15);
     const open=same&&!(e.slim>0)&&!walkBlocked(e.x,e.z,TP.x,TP.z,e.y,TP.y);if(e.slim>0)e.rushT=e.windT=0;   // jammed: follow the path grid, not the straight line
     if(e.spit){ // [Z22] spitters keep their distance and lob acid
-      if(e.spW>0){e.spW-=dt;if(e.spW<=0){e.spitCd=rr(2.6,4.2);const a=[R1(e.x+dx/d*.4),R1(e.y+1.7),R1(e.z+dz/d*.4)],b=[R1(TP.x+(TP.vx||0)*.35),R1(TP.y),R1(TP.z+(TP.vz||0)*.35)];spitAcid(a,b);if(NET)netSend({t:'ac',a,b})}return[0,0,face,0]}
+      if(e.spW>0){e.spW-=dt;if(e.spW<=0){e.spitCd=rr(2.6,4.2);const a=[R1(e.x+dx/d*.4),R1(e.y+1.5),R1(e.z+dz/d*.4)],b=[R1(TP.x+(TP.vx||0)*.35),R1(TP.y),R1(TP.z+(TP.vz||0)*.35)];spitAcid(a,b);if(NET)netSend({t:'ac',a,b})}return[0,0,face,0]}
       e.spitCd-=dt;if(open&&d<13&&e.spitCd<=0){e.spW=.45;sfx('bloat',{x:e.x,z:e.z,y:e.y,r:1.5,v:.7});return[0,0,face,0]}
       if(open&&d>4&&d<8.5)return[-dz/d*Math.sign(e.flank||1)*.5,dx/d*Math.sign(e.flank||1)*.5,face,.6]}
     // proximity rush: regular zombies lunge; mega zombies wind up, then charge and bowl over smaller zombies
@@ -505,17 +515,17 @@ function zombieThink(e,dt,d,dx,dz){
       if(e.tough)for(const o of enemies){if(o===e||!o.zombie||o.tough||o.hound||o.kind==='crawl'||o.bar||o.downT>0||Math.abs(o.y-e.y)>1)continue;const ox=o.x-e.x,oz=o.z-e.z,od=Math.hypot(ox,oz)||.01;
         if(od<1.5*e.s){o.downT=1.5;o.kb=[(ox/od+e.rdx)*1.4,(oz/od+e.rdz)*1.4];o.atkT=0;sfx('smack',{x:o.x,z:o.z,y:o.y});puff(new THREE.Vector3(o.x,o.y+.6,o.z),0xbfb3a1,6,3)}}
       if(d<reach){e.rushT=0;e.atkT=e.tough?.3:.2}
-      return[e.rdx,e.rdz,Math.atan2(e.rdx,e.rdz),(e.tough?2.7:1.75)*e.spdMul]}
-    if(e.rushCd<=0&&open&&d>reach+1&&d<(e.tough?10:6.5)){
+      return[e.rdx,e.rdz,Math.atan2(e.rdx,e.rdz),(e.tough?2.7:e.stage>=2?2.3:1.75)*e.spdMul]}
+    if(e.rushCd<=0&&open&&d>reach+.6&&d<(e.tough?10:e.stage>=2?4.5:6.5)){
       if(e.tough){e.rushCd=rr(5,8);e.windT=.55;e.rdx=dx/d;e.rdz=dz/d;sfx('brute',{x:e.x,z:e.z,y:e.y,v:1.5,r:1.1});return[0,0,face,0]}
-      e.rushCd=rr(3,5.5);e.rushT=.75;e.rdx=dx/d;e.rdz=dz/d}
+      e.rushCd=e.stage>=2?rr(2,3.5):rr(3,5.5);e.rushT=e.stage>=2?.45:.75;e.rdx=dx/d;e.rdz=dz/d}
     if(d<3.5&&open){mx=dx/d;mz=dz/d}
     else if(d<13&&open){ // in the open: swing wide to its own side and close in at an angle
       const off=e.flank*Math.min(3.2,(d-2.5)*.45),tx=TP.x-dz/d*off-e.x,tz=TP.z+dx/d*off-e.z,tl=Math.hypot(tx,tz)||1;
       if(!walkBlocked(e.x,e.z,e.x+tx/tl*2,e.z+tz/tl*2,e.y,e.y)){mx=tx/tl;mz=tz/tl}else{mx=dx/d;mz=dz/d}}
     else{const f=e.slim>0?flowDir(e.x,e.z,e.y):zFlow(e);if(f){mx=f[0];mz=f[1]}else{mx=dx/d;mz=dz/d}}
     // shambling weave + random lurches so nobody moves on a rail
-    const wv=Math.sin(e.t*.55+e.swayP)*(d<3.5||e.slim>0?0:.32);const px=-mz,pz=mx;mx+=px*wv;mz+=pz*wv;
+    const wv=Math.sin(e.t*(e.stage>=4?.9:.55)+e.swayP)*(d<3.5||e.slim>0?0:e.stage>=4&&!e.tough?.8:.32);const px=-mz,pz=mx;mx+=px*wv;mz+=pz*wv;
     e.lurchT-=dt;if(e.lurchT<=0){e.lurch=rr(.5,.9);e.lurchT=rr(2.5,7)}if(e.lurch>0){e.lurch-=dt;spd*=1.35}
   }
   spd*=e.spdMul;

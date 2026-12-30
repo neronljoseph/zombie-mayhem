@@ -143,7 +143,11 @@ function realGun(S,muz,fr,base,ads){
   for(let i=0;i<4;i++)for(const sx of[-1,1])gbox(.0008,.011,.016,GM.dark,sx*.0163,-.075-i*.018,.068+i*.006,m,-.3);
   prof([[.035,-.044],[.0,-.044],[-.006,-.058],[.004,-.076],[.03,-.07]],.012,GM.poly,m,0,[[[.028,-.05],[.004,-.05],[.006,-.067],[.025,-.064]]]);
   gbox(.005,.016,.005,GM.dark,0,-.057,.014,m,.25);
-  for(const y of[.004,-.018])gcyl(.0042,.0042,.12,.2,GM.steel,0,y,m,8);   // stock rods (butt is behind the eye)
+  gbox(.034,.044,.012,GM.poly,0,-.004,.124,m);                                                               // [W7] retracting stock: end cap, two rods, butt
+  for(const sx of[-1,1])gcyl(.0036,.0036,.12,.192,GM.steel,sx*.0125,.002,m,8);
+  prof([[.19,.013],[.204,.016],[.212,.012],[.216,-.03],[.212,-.088],[.204,-.094],[.196,-.088],[.188,-.03],[.184,-.012],[.184,.008]],.034,GM.poly,m);
+  prof([[.211,.011],[.217,.009],[.2205,-.03],[.217,-.086],[.211,-.09]],.03,GM.dark,m);                         // rubber pad
+  for(let i=0;i<6;i++)gbox(.024,.0022,.003,GM.poly,0,-.006-i*.014,.2195,m);
   guns.push(g);
 }
 { // assault rifle: flat-top carbine, quad rail, flip-up rear sight, A-frame front sight, tan magazine

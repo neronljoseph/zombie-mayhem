@@ -254,7 +254,7 @@ const gunAt=(i,f,r,s,p)=>({i,at:at(f,r,s,p,.34)}),perk=(f,r,s,p)=>at(f,r,s,p,.72
 const GUNS=[gunAt(0,'g','lobby','w',80),gunAt(10,'g','shall','n',51.5),gunAt(4,'g','nhall','s',47),gunAt(2,'g','halla','s',28),gunAt(8,'g','girls','n',104),gunAt(9,'g','lib','s',71),gunAt(3,'u','lounge','n',46.3),gunAt(1,'u','bio','n',32.5),gunAt(2,'u','gal','w',35),gunAt(4,'u','roof','s',78.5),gunAt(3,'b','boil','s',56),gunAt(8,'b','rec','n',57)];
 const PERKAT={quick:perk('g','cafe','n',78),shield:perk('g','pool','w',20),scav:perk('g','shop','s',2.2),wind:perk('g','aud','s',31.5),rapid:perk('u','det','s',37),feet:perk('u','balc','s',27.5),pockets:perk('b','pump','s',66.5),tough:perk('b','shel','n',12)};
 const BOXES=[boxAt('g','lobby','e',66,'the lobby'),boxAt('g','gym','s',116.5,'the gymnasium'),boxAt('g','artr','s',18.3,'the art room'),boxAt('u','c203','s',12.5,'Room 203'),boxAt('u','lib','w',65.2,'the library'),boxAt('u','roof','w',3,'the roof'),boxAt('b','pump','s',85,'the pump room')];
-const BENCH=at('b','shel','e',52,.8),RADIO=at('g','princ','w',80.5,.7),AMMO=at('g','gym','n',99,1);
+const POWER_AT=[X(45.5),Z(22.55),Math.PI,FY.b],BENCH=at('b','shel','e',52,.8),RADIO=at('g','princ','w',80.5,.7),AMMO=at('g','gym','n',99,1);
 for(const t of TOK)KEEP.push([t[0],t[1]-1.5,t[2]-1.5,t[1]+1.5,t[2]+1.5]);
 /* ---------- doors: frames, room names, smashed walls ---------- */
 const SHORT={shall:'SOUTH HALL',nhall:'NORTH HALL',whall:'WEST HALL',ehall:'EAST HALL',halla:'WEST WING',hallb:'WEST WING',swst:'BASEMENT',estair:'STAIRS',nwst:'STAIRS',lobby:'MAIN LOBBY',boys:'LOCKER ROOM A',girls:'LOCKER ROOM B',rest:'RESTROOMS',gal2:'BLEACHERS',gal:'GYM BALCONY',lib:'LIBRARY',tun:'TUNNEL',steam:'STEAM TUNNEL',swstu:'STAIRS UP',roof:'ROOF'};
@@ -414,6 +414,6 @@ function cull(){
   const k=near.join();if(k===key)return;key=k;const all=!near.length,see=new Uint8Array(ROOMS.length);for(const i of near){see[i]=1;for(const j of PV[i])see[j]=1}
   for(const[o,l]of parts)o.visible=all||l.some(i=>see[i])}
 const cullV=new THREE.Vector3();
-return{X,Z,ROOMS,RL,POOL,cull,tag:(top,c)=>top.userData.tag!==undefined?top.userData.tag:tagAt(c.x+60,c.z+42,c.y),get parts(){return parts},start:[X(58),Z(77)],WALLBUYS:WALLBUYS_,DEBRIS:DEBRIS_,PERKAT,SITES:SITES_,AMMO,HOUNDS,DM:DM_,ZN,SKIP,F,
+return{X,Z,ROOMS,RL,POOL,cull,tag:(top,c)=>top.userData.tag!==undefined?top.userData.tag:tagAt(c.x+60,c.z+42,c.y),get parts(){return parts},start:[X(58),Z(77)],WALLBUYS:WALLBUYS_,DEBRIS:DEBRIS_,PERKAT,POWER:POWER_AT,SITES:SITES_,AMMO,HOUNDS,DM:DM_,ZN,SKIP,F,
   area(){const r=room(P.x,P.z,P.y);if(r)last=r;return last.name},env(){const r=room(P.x,P.z,P.y);if(r)last=r;return OUTD[last.id]?'out':P.y<-1.6&&last.id!=='pool'?'dark':'in'},
   soft:/Library|Auditorium|Balcony|lounge|office/i}})():null;

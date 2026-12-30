@@ -153,6 +153,9 @@ function rescueZombie(e){
   e.x=p[0];e.z=p[1];e.y=p[2]||0;e.vy=0;e.kb=null;e.jmp=e.clb=e.clp=null;e.crawl=0;e.up=false;e.g.rotation.x=e.g.rotation.z=0;
   if(bar){e.bar=bar;e.wph='approach'}
 }
+// [Z46] Monkey Bomb: a bomb lying still (DECOYS, js/weapons.js) pulls zombies and hounds within 25 m off the players; megas' boss ignores it
+const DECOY_R=25,decoys=()=>typeof DECOYS==='undefined'?[]:DECOYS.filter(d=>d.on!==false);
+function decoyFor(e){if(!e.zombie||e.boss)return null;let best=null,bd=DECOY_R;for(const d of decoys()){const r=Math.hypot(d.x-e.x,d.z-e.z)+Math.abs((d.y||0)-e.y)*2;if(r<bd&&d.ND){bd=r;best=d}}return best}
 function updateWorld(dt){
   const sim=!NET||NET.host;
   // waves
@@ -163,7 +166,7 @@ function updateWorld(dt){
     if(waveDelay<=0&&!netWaitDraft(dt)){wave++;waveDone=false;waveHurt=false;if(NET)netWaveStarted();P.gren=Math.min(4,(P.gren||0)+1);houndRound=mode==='zombie'&&sim&&wave>=nextHound&&wave%10!==0;bossDue=mode==='zombie'&&wave%10===0;newRound();if(wave%5===0)restockBarrels();if(houndRound){nextHound=wave+4+Math.floor(Math.random()*3);lastHound=null;setTimeout(()=>{callout('THUNDER HOUNDS!','#74c0fc');sfx('thunder',{v:1.1,j:0});sfx('howl',{v:1.6,d:.9,gap:.5});sfx('howl',{v:1,d:1.7,r:1.18,pan:.6,gap:.5})},500)}
     toSpawn=waveTotal=houndRound?Math.min(4+Math.floor(wave/3),14):mode==='zombie'?zCount(wave):Math.min(3+wave*2,20);if(bossDue)waveTotal++;if(mode!=='zombie'){ammoW=WEAPONS.map((w,i)=>magOf(i));ammo=ammoW[cw];reloading=false}banner((mode==='zombie'?'Round ':'Wave ')+wave);hud();sfx('sting_round',{ui:true,j:0,gap:2})}
   }else if(!waveDone)waveDelay=mode==='zombie'?8:2.5;
-  if(toSpawn>0){spawnT-=dt;if(bossDue&&toSpawn<waveTotal-5){if(spawnZombie(null,true)!==false){bossDue=false;callout('THE FOREMAN HAS ARRIVED!','#ff5d73');sfx('sting_boss',{ui:true,j:0});sfx('boss',{v:.8,d:.7});if(NET)netSend({t:'boss'})}}const cap=houndRound?Math.min(3+Math.floor(wave/5),6):mode==='zombie'?Math.min(8+wave*2,24):Math.min(4+wave,10);if(spawnT<=0&&enemies.length<cap){if(spawnEnemy()!==false)toSpawn--;spawnT=houndRound?rr(.6,1.3):mode==='zombie'?rr(.3,.7):.7}}
+  if(toSpawn>0){spawnT-=dt;if(bossDue&&toSpawn<waveTotal-5){if(spawnZombie(null,true)!==false){bossDue=false;callout('THE FOREMAN HAS ARRIVED!','#ff5d73');sfx('sting_boss',{ui:true,j:0});sfx('boss',{v:.8,d:.7});if(NET)netSend({t:'boss'})}}const cap=houndRound?Math.min(3+Math.floor(wave/5),6):mode==='zombie'?Math.min(8+wave*2,24):Math.min(4+wave,10);if(spawnT<=0&&enemies.length<cap){if(spawnEnemy()!==false)toSpawn--;spawnT=houndRound?rr(.6,1.3):mode==='zombie'?(PACK.n>0?.15:rr(.3,.7)*(wave>=15?2:1)):.7}}
   }
   updateBooms(dt);updateStrikes(dt);updateShells(dt);updateEnv(dt);
   invulnT=Math.max(0,invulnT-dt);comboT-=dt;if(comboT<=0)combo=0;multiT-=dt;for(const k in pu)if(pu[k]>0)pu[k]-=dt;
@@ -171,12 +174,12 @@ function updateWorld(dt){
   P.regenT=(P.regenT||0)-dt;if(P.regenT<=0&&P.hp<MOD.maxHp&&P.hp>0&&!P.down&&!P.dead)P.hp=Math.min(MOD.maxHp,P.hp+MOD.regenRate*dt);
   dmgFx(dt);
   if(!sim)netClientEnemies(dt);else{
-  fieldT-=dt;if(fieldT<=0){computeField();netFields();fieldT=.25}
+  fieldT-=dt;if(fieldT<=0){computeField();netFields();for(const d of decoys()){if(!d.ND)d.ND=new Int16Array(GN*NL);computeField(d)}fieldT=.25}
   // enemies: hunt -> aim -> burst -> cover -> hold -> peek again
   const maxShoot=Math.min(2+Math.ceil(wave/2),6);
   let shooting=enemies.filter(o=>o.state==='aim'||o.state==='burst').length;
   for(const e of enemies.slice()){
-    if(enemies.indexOf(e)<0)continue;TP=pickTarget(e);
+    if(enemies.indexOf(e)<0)continue;TP=decoyFor(e)||pickTarget(e);
     e.sp=Math.min(1,e.sp+dt*2);
     const dx=TP.x-e.x,dz=TP.z-e.z,d=Math.hypot(dx,dz)||1,want=e.want||(e.tough?8:10),hurt=e.hp<=e.maxHp*.5;
     if(!e.zombie){e.losT-=dt;if(e.losT<=0){e.los=d<28&&!blockedLine(e.x,e.z,TP.x,TP.z,e.y,TP.y)&&clearShot(e,d);e.losT=.12}}
@@ -186,6 +189,7 @@ function updateWorld(dt){
     const close=e.los&&d<11&&e.sp>=1;
     if(e.forceCover){e.forceCover=false;if((d>9||hurt)&&(e.state==='aim'||e.state==='burst')){shooting--;goCover()}}
     if(e.zombie)[mx,mz,face,spd]=zombieThink(e,dt,d,dx,dz);
+    if(e.fuse>=1){killEnemy(e,'burst','~');continue}                              // [Z48]
     else switch(e.state){
       case 'hunt':{
         if(e.los&&e.sp>=1&&(e.kind!=='rusher'||d<10)){if(close||e.kind==='rusher'||shooting<maxShoot)engage(rr(.45,.75));else goCover();break}

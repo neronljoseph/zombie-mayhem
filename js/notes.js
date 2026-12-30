@@ -1,6 +1,19 @@
 /* notes.js: what the Patch notes window on the main menu shows, newest update first.
    To add one, put a new block at the top: id (any new text; it lights the New tag), title, date, and short lines a player understands. */
 const NOTES=[
+{id:'2026-12-30-power',title:'Turn on the power',date:'December 30, 2026',items:[
+  'Perk machines and the upgrade bench stay off until you find the power switch.',
+  'The switch is in the Basement (Warehouse), the Parking Garage (Mall) and the Boiler Room (School).',
+  'In co-op, going down costs you your perks.']},
+{id:'2026-12-30-boomer',title:'Boomers',date:'December 30, 2026',items:[
+  'Bloaters now swell and blow up when they get close, and leave poison gas behind. Shoot them early to avoid the gas.']},
+{id:'2026-12-30-newzombies',title:'New zombies and dogs',date:'December 30, 2026',items:[
+  'Fifteen new zombie looks in a sharper anime style, from punks and guards to a huge mega and a bony crawler.',
+  'The dogs are redrawn too: spiky manes, torn sides, and legs that bend as they run.']},
+{id:'2026-12-30-stages',title:'Zombies change as you go',date:'December 30, 2026',items:[
+  'Four stages: rounds 1-4, 5-9, 10-14 and 15 on. A banner tells you when a new one starts.',
+  'Early zombies are slow and stumble when shot. Later they lunge, shrug off body shots, and come in weaving packs.',
+  'Watch for a few stronger ones the round before each change.']},
 {id:'2026-12-30-character',title:'Make your own character',date:'December 30, 2026',items:[
   'Customize character on the main menu: gender, build, height, skin, 20 hairstyles, faces, clothes, hats and gear.',
   'Teammates see your character online, and your own hands and sleeves match it.']},

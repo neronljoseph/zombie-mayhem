@@ -138,7 +138,7 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
   let W=0,H=0;const sz=new THREE.Vector2();
   const pass=(m,to)=>{q.material=m;renderer.setRenderTarget(to);renderer.render(qs,qc)};
   function frame(dt,now){
-    setTier();watch(dt);lampTick(dt);FX.tick(dt);ZA.pre(dt);WA.tick(dt);ZM.tick(enemies,dt,camera.position);ZM.tick(menuZ,dt,camera.position);sky.position.copy(camera.getWorldPosition(cp));sky.material.uniforms.t.value=now/1000;
+    setTier();watch(dt);lampTick(dt);FX.tick(dt);ZA.pre(dt);WA.tick(dt);ZM.tick(enemies,dt,camera.position);ZM.tick(menuZ,dt,camera.position);ZR.tick(enemies,camera.position);if(state==="menu")ZR.tick(menuZ,camera.position);sky.position.copy(camera.getWorldPosition(cp));sky.material.uniforms.t.value=now/1000;
     renderer.getDrawingBufferSize(sz);if(sz.x!==W||sz.y!==H){W=sz.x;H=sz.y;rt.setSize(W,H);bA.setSize(W>>2,H>>2);bB.setSize(W>>2,H>>2)}
     renderer.setRenderTarget(rt);renderer.render(scene,camera);
     if(!INK){blur.uniforms.c.value=rt.texture;blur.uniforms.th.value=.80;blur.uniforms.d.value.set(5/W,0);pass(blur,bA);blur.uniforms.c.value=bA.texture;blur.uniforms.th.value=0;blur.uniforms.d.value.set(0,5/H);pass(blur,bB);blur.uniforms.c.value=bB.texture;blur.uniforms.d.value.set(9/W,0);pass(blur,bA)}
@@ -179,6 +179,7 @@ const LOOK=(()=>{
 })();
 /* ---------- [V2] zombie models: jointed, low-poly rebuild of Neron's "Anime zombie pair" (rounded shapes merged into one skin,
    clothes and faces painted in the shader). One material and about 11 meshes per zombie. ---------- */
+let ZR_ON=false; // true once the new zombie models [V15] are loaded: the older shapes are then no longer built
 const ZM=(()=>{
   const S=.285,HIP=3.55,KN=1.98,SHY=5.42,HD=6.12,LS=.93,TS=.99,MY=y=>HIP*LS+(y-HIP)*TS,cache={};
   // rounded cones [a,ra,b,rb,blend,flatten] -> smooth mesh (surface nets)
@@ -384,7 +385,7 @@ const ZM=(()=>{
     if(k==='crawl')Object.assign(o,{b:'f',fem:true,top:2,hair:R(['long','long','bob']),topC:R([0xd9d2bd,0xb9b4c4,0xc9b7a0]),top2:0x8d8674,skin:0xa7bfae,hairC:R([0x23253a,0x3a2a2a,0x5a5f70]),pants:R([0x4a4f5c,0x4e4238]),iris:0xff2b3a});
     else if(k==='sprint')Object.assign(o,{b:'m',fem:false,top:1,hair:'mohawk',topC:R([0xc72a3d,0x3b3f52,0xe9e2cf]),skin:0x9dbb6e,hairC:R([0xff7a1a,0xff4f6a,0xffd23a]),pants:0x2b2f45,iris:0xff9a1a});
     else Object.assign(o,{b:'m',fem:false,top:3,hair:'crop',topC:R([0xe9e4d6,0xaebfd1,0xd8c9c0]),top2:R([0x2f4f8a,0xa3262f,0x3f7a4c]),skin:0x8ea6b5,hairC:R([0x6b7078,0x2b2f45,0x8a8f98]),pants:0x3d4250,iris:0xbfe6ff});return o}
-  let stumpG,boneG;const stumpM=toon(0x9c2434),boneM=toon(0xf1ead2);
+  const NOGEO=new THREE.BufferGeometry();let stumpG,boneG;const stumpM=toon(0x9c2434),boneM=toon(0xf1ead2);
   function dress(e){
     let h=(e.id|0)*2654435761>>>0||Math.floor(Math.random()*4e9);const rnd=()=>{h=Math.imul(h^h>>>15,2246822519)+0x9e3779b9>>>0;return(h^h>>>13)/4294967296>=1?.5:((h^h>>>13)>>>0)/4294967296};for(let i=0;i<4;i++)rnd();
     const o=outfit(e,rnd);if(e.kind)kindFit(e.kind,o,rnd);const b=o.b,kill=[];o.hair0=o.hair;
@@ -393,7 +394,7 @@ const ZM=(()=>{
     if(e.bloat)e.g.traverse(m=>{if(m.isMesh&&m.material===acidM){const p=m.position;if(p.y<1.2){p.set(.02,1.28,.2);m.scale.setScalar(.12)}else{p.set(p.x>0?.17:-.19,p.x>0?1.42:1.22,p.x>0?.17:.16);m.scale.setScalar(.075)}}});
     if(e.spit)e.g.traverse(m=>{if(m.isMesh&&m.material===acidM){m.position.set(0,1.62,.07);m.scale.set(.075,.07,.06)}});
     const mat=material({...o,hair:o.hairC});e.mat=mat;e.mats=[mat];e.zm={o,parts:[],lod:LOD[2],mat};e.fem=o.fem;if(e.shd){e.shd.scale.setScalar(.62);e.shd.material=blobM}
-    const put=(kind,opt,par,x,y,z,flip)=>{const q=new THREE.Mesh(build(kind,b,opt,LOD[2]),mat);q.position.set(x,y,z);if(flip)q.scale.x=-1;q.castShadow=q.receiveShadow=true;par.add(q);e.zm.parts.push({q,kind,opt});return q};
+    const put=(kind,opt,par,x,y,z,flip)=>{const q=new THREE.Mesh(ZR_ON?NOGEO:build(kind,b,opt,LOD[2]),mat);q.position.set(x,y,z);if(flip)q.scale.x=-1;q.castShadow=q.receiveShadow=true;par.add(q);e.zm.parts.push({q,kind,opt});return q};
     const W=BODY[b].w,sxr=BODY[b].sx*S*W;
     put('torso','',e.body,0,HIP*LS*S,0).customDepthMaterial=depthMat(mat.userData.U);const hd=new THREE.Group();hd.position.set(0,MY(HD)*S,0);hd.rotation.set((rnd()-.5)*.25,(rnd()-.5)*.35,(rnd()-.5)*.5);e.body.add(hd);hd.scale.setScalar(BODY[b].hs);put('head',o.hair,hd,0,0,0);e.zm.head=hd;e.zm.hr=hd.rotation.clone();
     for(let i=0;i<2;i++){const s=i?1:-1;e.legs[i].position.set(s*LX*S*W,HIP*LS*S,0);e.knees[i].position.set(s*(.34-LX)*S*W,(KN-HIP)*LS*S,.04*S*W);put('thigh','',e.legs[i],0,0,0,s<0);if(e.kind==='crawl'&&i){stumpG=stumpG||new THREE.SphereGeometry(.062,12,8);boneG=boneG||new THREE.CylinderGeometry(.02,.024,.09,7);const q=new THREE.Mesh(stumpG,stumpM),w=new THREE.Mesh(boneG,boneM);q.scale.y=.7;w.position.y=-.05;e.knees[i].add(q,w)}else put('shin','',e.knees[i],0,0,0,s<0);
@@ -406,7 +407,7 @@ const ZM=(()=>{
   // detail steps by distance; every body part is prepared a little at a time so new zombies don't cause a hitch
   const LOD=[1,1.35,1.9,2.8],HR={m:['spikes','mohawk','crop','cap','hardhat'],f:['pony','long','bob','beanie','hardhat','cap'],t:['mop','spikes','beanie','hardhat','cap'],big:['mohawk','crop','bald','hardhat'],fat:['bald','crop','cap']},warm=[];
   for(const l of[1.9,1.35,1,2.8])for(const b of['m','f','t','big','fat']){for(const k of['torso','thigh','shin','fore'])warm.push([k,b,'',l]);warm.push(['arm',b,0,l],['arm',b,1,l]);for(const h of HR[b])warm.push(['head',b,h,l])}
-  let wt=0;function prep(ms){if(!warm.length)return;const t=performance.now();do build(...warm.shift());while(warm.length&&performance.now()-t<ms)}
+  let wt=0;function prep(ms){if(ZR_ON||!warm.length)return;const t=performance.now();do build(...warm.shift());while(warm.length&&performance.now()-t<ms)}
   function tick(list,dt,cp){if(list===enemies&&(state!=='play'||++wt%6===0))prep(state==='play'?0:5);for(const e of list){const z=e.zm;if(!z)continue;
     const bt=e.atkT>0||e.crawl>0?1:Math.max(0,Math.sin(e.t*.6+(e.swayP||0)*3)-.6)*1.5;z.mat.userData.U.uBite.value+=(bt-z.mat.userData.U.uBite.value)*Math.min(1,dt*12);
     const d=Math.hypot(e.g.position.x-cp.x,e.g.position.z-cp.z),l=LOD[d<6-(z.lod>1?.6:0)?0:d<12-(z.lod>1.35?1:0)?1:d<21-(z.lod>1.9?1.5:0)?2:3],cs=d<(z.cs?17:15);if(cs!==z.cs){z.cs=cs;for(const p of z.parts)p.q.castShadow=cs}if(l!==z.lod){z.lod=l;for(const p of z.parts)p.q.geometry=build(p.kind,z.o.b,p.opt,l)}}}
@@ -585,9 +586,21 @@ const FXN={walls:0,pipes:0};const FX=(()=>{
     }
     const go=()=>{mk();place()};if(document.fonts&&document.fonts.load)Promise.race([document.fonts.load("40px WMHand"),new Promise(r=>setTimeout(r,1500))]).then(go,go);else go();
   })();
-  let was='';function tick(dt){tickS(dt);tickB(dt);gunsTick();if(state!==was){if(state==='menu'||(state==='play'&&was!=='paused'&&was!=='draft'))for(const m of marks)m.visible=false;was=state}}
-  return{tick,spr,T,get impact(){return imp}}
+  // [V16] poison gas: low drawn puffs over a ragged stain that shows how far it reaches. gas(x,y,z,radius,seconds)
+  const gasT=[0,1].map(v=>cv(256,256,(g,W)=>{const L=v?[[92,140,54],[158,128,60],[128,92,50],[126,168,52]]:[[84,120,50],[140,96,58],[178,140,50],[118,164,56]],all=(d,x,y,c)=>{g.fillStyle=c;for(const[a,b,r]of L){puffP(g,a+x,b+y,r+d,9);g.fill()}};all(7,0,0,'#2c3d1c');all(0,0,0,'#6f9a2c');g.save();g.beginPath();for(const[a,b,r]of L){g.moveTo(a+r,b);g.arc(a,b,r,0,7)}g.clip();all(-5,-7,-11,'#a3cf3a');all(-22,-14,-22,'#d3f06a');g.restore()}));
+  const skullT=cv(96,96,g=>{g.lineJoin='round';g.lineWidth=7;g.strokeStyle='#24331a';g.fillStyle='#e4f7a0';g.beginPath();g.arc(48,40,27,Math.PI*.86,Math.PI*2.14);g.lineTo(63,60);g.lineTo(61,78);g.lineTo(35,78);g.lineTo(33,60);g.closePath();g.stroke();g.fill();g.fillStyle='#24331a';g.beginPath();g.ellipse(37,43,8,10,.25,0,7);g.ellipse(59,43,8,10,-.25,0,7);g.fill();for(const x of[42,48,54])g.fillRect(x-1.5,66,3,13)});
+  const gases=[],gsM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{},vertexShader:'varying vec2 p;varying float k;void main(){p=position.xy;k=length(modelMatrix[1].xyz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;varying float k;void main(){float r=length(p),a=atan(p.y,p.x),e=.95+.03*sin(a*7.)+.02*sin(a*17.+2.);if(r>e)discard;gl_FragColor=r>e-.035?vec4(.17,.24,.10,.85):vec4(.47,.66,.16,r>e-.16?.42:.26);}'}),gsG=new THREE.CircleGeometry(1,48);
+  function gasEnd(q){scene.remove(q.d);for(const p of q.p){scene.remove(p.s);p.s.material.dispose()}}
+  function gas(x,y,z,r=3,T_=8){if(gases.length>5)gasEnd(gases.shift());const f=heightAt(x,z,y+.4),d=new THREE.Mesh(gsG,gsM),p=[];d.rotation.x=-Math.PI/2;d.position.set(x,f+.035,z);d.scale.setScalar(.01);scene.add(d);
+    for(let i=0;i<15;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:gasT[i&1],transparent:true,depthWrite:false,opacity:0}));const a=i*2.4,q=i<14?Math.sqrt((i+.5)/14)*.80:0;s.material.rotation=rr(-.4,.4);scene.add(s);p.push({s,a,q,h:rr(.62,.74)+(1-q)*rr(0,.6),z:rr(1.1,1.4)*r/3,w:rr(0,6),o:i*.018})}
+    gases.push({x,y:f,z,r,T:T_,t:0,d,p,n:.7})}
+  function gasTick(dt){for(let i=gases.length-1;i>=0;i--){const q=gases[i];q.t+=dt;if(q.t>=q.T){gasEnd(q);gases.splice(i,1);continue}const end=Math.min(1,(q.T-q.t)/1.1),g=1-Math.pow(1-Math.min(1,q.t/.55),3);q.d.scale.setScalar(Math.max(.01,q.r*g*(.4+.6*end)));
+      for(const p of q.p){const k=1-Math.pow(1-clamp((q.t-p.o)/.6,0,1),3),a=p.a+q.t*.10,R=p.q*q.r*k,s=p.s;s.position.set(q.x+Math.cos(a)*R,q.y+p.h*(.5+.5*k)+Math.sin(q.t*.9+p.w)*.07,q.z+Math.sin(a)*R);s.scale.setScalar(p.z*(.25+.75*k)*(.35+.65*end));const c=s.position.distanceTo(camera.position);s.material.opacity=.62*Math.min(1,k*3)*end*clamp((c-.7)/1.5,.10,1)}
+      q.n-=dt;if(q.n<0&&end>=1){q.n=rr(.8,1.3);const a=rr(0,6.28),R=q.r*.7*Math.sqrt(Math.random());spr(skullT,q.x+Math.cos(a)*R,q.y+1.45,q.z+Math.sin(a)*R,.40,1.3,{r:rr(-.2,.2),vy:.55,grow:.05})}}}
+  let was='';function tick(dt){tickS(dt);tickB(dt);gasTick(dt);gunsTick();if(state!==was){if(state==='menu'||(state==='play'&&was!=='paused'&&was!=='draft')){for(const q of gases)gasEnd(q);gases.length=0}if(state==='menu'||(state==='play'&&was!=='paused'&&was!=='draft'))for(const m of marks)m.visible=false;was=state}}
+  return{tick,spr,T,gas,get impact(){return imp}}
 })();
+const VFX={gas:FX.gas}; // called by the game's own rules
 /* ---------- [V6] zombie motion: loose, weighty movement on top of the game's own poses. Only the drawing changes: before each frame
    the pose is bent into shape, and after it the game's own numbers are put back, so speeds, attack timing and climbing are untouched.
    Arms, heads and waists hang on springs, so they lag, swing through and settle. ---------- */
@@ -706,11 +719,72 @@ const ZA=(()=>{
     a.h=[e.body.rotation.x,e.body.rotation.z,e.body.position.y,e.head.rotation.x,e.head.rotation.y,e.head.rotation.z,e.tail.rotation.x,...L.map(l=>l.rotation.x)];
     if(e.atkT>0){e.body.rotation.x-=.12}else{const f=Math.sin(t),r=Math.sin(t+2.3);L[0].rotation.x=mix(L[0].rotation.x,f*1.05,mv);L[1].rotation.x=mix(L[1].rotation.x,Math.sin(t-.45)*1.05,mv);L[2].rotation.x=mix(L[2].rotation.x,r*1.1,mv);L[3].rotation.x=mix(L[3].rotation.x,Math.sin(t+1.85)*1.1,mv);   // a bounding gallop
       e.body.rotation.x=mix(e.body.rotation.x,Math.sin(t+.8)*.15,mv);e.body.position.y=Math.max(0,Math.sin(t-.6))*.16*mv}
-    e.body.rotation.z=spring(sp,'z',Math.max(-.35,Math.min(.35,-dy/dt*.09)),9,.4,dt);e.head.rotation.x+=spring(sp,'x',-e.body.rotation.x*1.1,10,.3,dt);e.head.rotation.y=spring(sp,'y',Math.max(-.6,Math.min(.6,dy/dt*.12)),9,.35,dt);e.tail.rotation.x=spring(sp,'t',.25*mv+Math.sin(t*1.3)*.3,8,.25,dt)}
+    e.body.rotation.z=spring(sp,'z',Math.max(-.35,Math.min(.35,-dy/dt*.09)),9,.4,dt);e.head.rotation.x+=spring(sp,'x',-e.body.rotation.x*1.1,10,.3,dt);e.head.rotation.y=spring(sp,'y',Math.max(-.6,Math.min(.6,dy/dt*.12)),9,.35,dt);e.tail.rotation.x=spring(sp,'t',.25*mv+Math.sin(t*1.3)*.3,8,.25,dt);
+    if(e.hknee){const o=[0,-.45,2.3,1.85];for(let i=0;i<4;i++)e.hknee[i].rotation.x=e.atkT>0?(i<2?.5:0):Math.max(0,-Math.cos(t+o[i])+.15)*(i<2?1.15:.8)*mv}}
   const undoH=e=>{const a=e.za,h=a&&a.h;if(!h)return;a.h=null;e.body.rotation.x=h[0];e.body.rotation.z=h[1];e.body.position.y=h[2];e.head.rotation.set(h[3],h[4],h[5]);e.tail.rotation.x=h[6];e.hlegs.forEach((l,i)=>l.rotation.x=h[7+i])};
   const all=f=>{for(const e of enemies)f(e);if(state==='menu')for(const e of menuZ)f(e)};
   return{pre(dt){all(e=>{if(e.zm)pose(e,dt);else if(e.zmh)hound(e,dt)});for(const c of corpses){const e=c.g.userData.ze;if(e)corpse(e,c.t,dt)}},
     post(){all(e=>{if(e.zm)undo(e);else if(e.zmh)undoH(e)});for(const c of corpses){const e=c.g.userData.ze;if(e)undo(e)}}}
+})();
+/* ---------- [V15] the new zombies: one skinned mesh each (three detail steps), one painted picture, driven by the same joints the old bodies used.
+   Shapes and pictures are made ahead of time and loaded from models/. Until they arrive, or if they can't, the older bodies are used. ---------- */
+const ZR=(()=>{
+  const WY=1.04,SC=1/14000,DIR='models/',M={},sst=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};let ready=false;
+  const INKU={R:{value:new THREE.Vector2(1,1)},W:{value:1.35}};
+  const ink=new THREE.ShaderMaterial({side:THREE.BackSide,skinning:true,uniforms:INKU,vertexShader:'attribute float iw;uniform float W;uniform vec2 R;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <skinbase_vertex>\n#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 p=projectionMatrix*modelViewMatrix*vec4(transformed,1.);vec3 n=normalize(normalMatrix*objectNormal);vec2 d=normalize((projectionMatrix*vec4(n,0.)).xy+1e-6);p.xy+=d*iw*W*min(1.,3.2/p.w)*2./R*p.w;p.z+=.00002*p.w;if(iw<.01)p=vec4(2.,2.,2.,1.);gl_Position=p;}',fragmentShader:'void main(){gl_FragColor=vec4(.07,.06,.10,1.);}'});
+  // two joints at most per point, blended across shoulders, elbows, hips, knees, waist and neck. order: body, waist, head, legs, knees, arms, elbows
+  // dogs, in their own order: body, head, tail, four legs, four lower legs
+  const DL=[[-.14,.5,.34],[.14,.5,.34],[-.14,.5,-.36],[.14,.5,-.36]],DK=[[-.146,.31,.292],[.146,.31,.292],[-.148,.245,-.42],[.148,.245,-.42]],DS=1.25;
+  function weighDog(tag,x,y,z){y/=DS;z/=DS;if(tag===12)return[1,1,1];if(tag===11){const k=sst(.36,.53,z+(y-.80)*.35);return[1,0,k]}if(tag===13)return[2,0,sst(-.47,-.56,z)];if(tag>13){const i=tag-14,k=i>1?sst(.29,.20,y):sst(.36,.26,y);return k>0?[7+i,3+i,k]:[3+i,0,sst(.64,.46,y)]}return[0,0,1]}
+  function weigh(tag,x,y,z,J){if(tag>9)return weighDog(tag,x,y,z);const s=tag===3||tag===6||tag===8?-1:1,i=s>0?1:0;
+    if(tag===2)return[2,2,1];if(tag===0)return[0,1,1-sst(.95,1.28,y)];if(tag===1)return[1,2,1-sst(J.na[1]+.01,J.head[1]+.01,y)];
+    if(tag===3||tag===4){const k=sst(-.065,.065,J.knee[i][1]-y);if(k>0)return[3+i,5+i,1-k];return[0,3+i,1-sst(-.02,.13,.941-y)]}if(tag===5)return[4,4,1];
+    if(tag===6||tag===7){const A=J.arm[i],E=J.elbow[i],e=sst(-.06,.06,E[1]-y);if(e>0)return[7+i,9+i,1-e];const w=Math.max(sst(-.075,.03,(x-A[0])*s),sst(.0,.09,A[1]-y));return[1,7+i,1-w]}
+    return[9+i,9+i,1]}
+  function parse(buf){const hl=new DataView(buf).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,4,hl)));let o0=4+hl;const out=[];
+    for(const h of H){let p=o0+h.at;const J=h.jt,geo=h.lod.map(([n,m])=>{const take=(T,c)=>{const l=c*T.BYTES_PER_ELEMENT,a=new T(buf.slice(p,p+l));p+=l+(l&1);return a},P=take(Int16Array,n*3),U=take(Uint16Array,n*2),I=take(Uint16Array,m),N=take(Int8Array,n*3),X=take(Uint8Array,n*5);
+        const g=new THREE.BufferGeometry(),pos=new Float32Array(n*3),nor=new Int8Array(n*4),tint=new Uint8Array(n*4),iw=new Uint8Array(n),si=new Uint8Array(n*4),sw=new Uint8Array(n*4);
+        for(let i=0;i<n;i++){for(let j=0;j<3;j++){pos[i*3+j]=P[i*3+j]*SC;nor[i*4+j]=N[i*3+j];tint[i*4+j]=X[i*5+j]}iw[i]=X[i*5+3];const[a,b,w]=weigh(X[i*5+4],pos[i*3],pos[i*3+1],pos[i*3+2],J),k=Math.round(w*255);si[i*4]=a;si[i*4+1]=b;sw[i*4]=k;sw[i*4+1]=255-k}
+        const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
+      M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
+  // plain JSON holding base64: .bin files are not served to every visitor
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp'});
+  function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
+    t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
+      s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
+    t.customProgramCacheKey=()=>'zr1';return t}
+  const MIX=['worker','punk','flannel','girl','bobgirl','teen','beanie'];
+  const pick=e=>{const o=e.zm.o,k={crawl:'crawler',sprint:'sprinter',slow:'slow'}[e.kind];if(k)return k;if(e.boss)return'boss';if(e.tough)return'mega';if(e.bloat)return'bloater';if(e.spit)return'spitter';if(o.top===5)return'guard';return MIX[Math.floor(o.seed[0]*MIX.length*.999)]};
+  // put the new body on a zombie the game has already set up
+  function dress(e){if(e.zr||!e.zm||!ready)return;const m=M[pick(e)];if(!m)return;const J=m.J,z=e.zm,kill=[];
+    e.g.traverse(q=>{if(q.isMesh&&!(q.material&&(q===e.shd||q.userData.pipe||(q.parent&&q.parent.userData.pipe)))&&!e.hits.includes(q))kill.push(q)});for(const q of kill)if(q.parent)q.parent.remove(q);
+    const waist=new THREE.Object3D();waist.position.y=WY;e.body.add(waist);z.head.position.set(...J.head);z.head.scale.setScalar(1);
+    for(let i=0;i<2;i++){e.legs[i].position.set(...J.hip[i]);e.knees[i].position.set(J.knee[i][0]-J.hip[i][0],J.knee[i][1]-J.hip[i][1],J.knee[i][2]-J.hip[i][2]);e.arms[i].position.set(...J.arm[i]);const E=J.elbow[i],A=J.arm[i];e.elbows[i].position.set(E[0]-A[0],E[1]-A[1],E[2]-A[2])}
+    const at=[[0,0,0],[0,WY,0],J.head,...J.hip,...J.knee,...J.arm,...J.elbow],bones=[e.body,waist,z.head,...e.legs,...e.knees,...e.arms,...e.elbows],sk=new THREE.Skeleton(bones,at.map(p=>new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]))),mat=material(m),id=new THREE.Matrix4();
+    const mk=(g,t)=>{const q=new THREE.SkinnedMesh(g,t);q.bind(sk,id);q.raycast=()=>{};e.g.add(q);return q},a=mk(m.geo[1],mat),b=mk(m.geo[0],ink);a.castShadow=a.receiveShadow=true;b.castShadow=b.receiveShadow=false;b.visible=false;
+    // the head's hit shape sits where the new head is
+    for(const q of e.hits)if(q.userData.head)q.position.y=J.head[1]+.14;
+    e.zr={m,a,b,lod:1};z.parts=[];z.mat={userData:{U:{uBend:{value:{set:(x,y,c)=>waist.rotation.set(x,y,c)}},uBite:{value:0}}}};e.mat={color:new THREE.Color(z.o.skin)};e.mats=[mat];e.zr.waist=waist;worn.push(e)}
+  // a bloater about to blow (e.fuse 0 to 1): its body swells, throbs faster and faster, and lights up
+  function fuse(e){const z=e.zr,f=e.fuse||0;if(!(f>0)){if(z.fz){z.fz=0;z.waist.scale.setScalar(1)}return}z.fz=1;const b=Math.sin(f*f*34),s=1+.30*f*f+.05*f*b;z.waist.scale.set(s*1.02,1+(s-1)*.55,s*1.06);if(!(e.flash>0)){const g=Math.max(0,b)*f*.75+f*.15;e.mats[0].emissive.setRGB(.42*g,.70*g,.10*g)}}
+  // free what a zombie used once its body has left the scene
+  const worn=[];let n=0;function tidy(){if(++n%90)return;for(let i=worn.length-1;i>=0;i--){const e=worn[i];if(e.g.parent)continue;worn.splice(i,1);e.zr.a.skeleton.dispose();for(const m of e.mats)m.dispose()}}
+  // the dogs: same game joints, plus a bend in the lower legs
+  let dogs=null;function dressDog(e){if(e.zr||!dogs)return;const m=dogs[Math.abs(e.id|0)%3],kill=[];
+    e.g.traverse(q=>{if(!q.isMesh||q===e.shd)return;if(e.hits.includes(q)){for(const c of q.children)kill.push(c)}else kill.push(q)});for(const q of kill)if(q.parent)q.parent.remove(q);
+    const tail=new THREE.Object3D();tail.position.set(0,.74*DS,-.5*DS);e.body.add(tail);e.tail=tail;
+    e.hknee=e.hlegs.map((l,i)=>{const k=new THREE.Object3D();k.position.set(...DK[i].map((v,j)=>(v-DL[i][j])*DS));l.add(k);return k});
+    const at=[[0,0,0],[0,.86,.55],[0,.74,-.5],...DL,...DK],bones=[e.body,e.head,tail,...e.hlegs,...e.hknee],sk=new THREE.Skeleton(bones,at.map(p=>new THREE.Matrix4().makeTranslation(-p[0]*DS,-p[1]*DS,-p[2]*DS))),mat=material(m),id=new THREE.Matrix4();
+    const mk=(g,t)=>{const q=new THREE.SkinnedMesh(g,t);q.bind(sk,id);q.raycast=()=>{};e.g.add(q);return q},a=mk(m.geo[1],mat),b=mk(m.geo[0],ink);a.castShadow=a.receiveShadow=true;b.visible=false;
+    e.mat=mat;e.mats=[mat];e.zr={m,a,b,lod:1};e.zmh=1;worn.push(e)}
+  const vv=new THREE.Vector2();
+  function tick(list,cp){if(!ready)return;if(list===enemies)tidy();renderer.getDrawingBufferSize(vv);INKU.R.value.copy(vv);INKU.W.value=Math.max(1,vv.y/800);for(const e of list){if(!e.zr){if(e.hound&&!e.za)dressDog(e);else if(e.zm&&!e.za)dress(e);if(!e.zr)continue}if(e.bloat)fuse(e);const z=e.zr,d=Math.hypot(e.g.position.x-cp.x,e.g.position.z-cp.z),l=d<(z.lod<1?7.6:7)?0:d<(z.lod<2?17.5:16)?1:2,cs=d<16;if(z.a.castShadow!==cs)z.a.castShadow=cs;if(l!==z.lod||z.b.visible!==(l===0)){z.lod=l;z.a.geometry=z.m.geo[l];z.b.visible=l===0}}}
+  const done=(async()=>{try{parse(await shapes('zombies'));await Promise.all(Object.values(M).map(picture));ready=ZR_ON=true;for(const e of menuZ)dress(e)}catch(e){console.warn('zombie models not loaded, using the older ones')}})();
+  (async()=>{try{const d=parse(await shapes('dogs'))[0];delete M.dog;const L=[0,1,2].map(i=>({...d,pic:'dog'+i}));await Promise.all(L.map(picture));dogs=L}catch(e){console.warn('dog models not loaded, using the older ones')}})();
+  const sh=spawnHound;spawnHound=function(o){const n=enemies.length,r=sh(o);if(enemies.length>n){const e=enemies[enemies.length-1];if(e.hound)dressDog(e)}return r};
+  const sz=spawnZombie;spawnZombie=function(o,mk){const n=enemies.length,r=sz(o,mk);if(enemies.length>n)dress(enemies[enemies.length-1]);return r};
+  return{tick,dress,M,done,get ready(){return ready}}
 })();
 /* ---------- [V7] weapon animation: hands, reloads you can follow, and a flash, kick, casing and tracer of its own for every gun.
    Only drawing changes: reload times, damage, spread and where the sights sit stay with the game code. ---------- */

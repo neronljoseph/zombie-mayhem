@@ -35,7 +35,7 @@ function netSend(ev){if(!NET)return;ev.q=++NET.seq;NET.evq.push(ev);if(NET.evq.l
 function newNet(code,m,grace=0){return{grace,code,md:m,mode:m==='tdm'?'dm':m,teams:m==='tdm',tm:-1,coop:m==='zombie',host:false,hostPeer:null,me:null,jt:Date.now(),seq:0,evq:[],lastSeq:{},sendT:0,uiT:0,synced:false,dw:0,lastW:null}}
 function randCode(){return Math.random().toString(36).slice(2,7)}
 function enemyById(id){for(const e of enemies)if(e.id===id)return e;return null}
-function typeOf(e){return e.zombie?(KINDS[e.kind]?KINDS[e.kind].ty:e.hound?13:e.boss?16:e.spit?14:e.bloat?15:10+(e.runner?1:e.tough?2:0)):(e.tough?3:e.kind==='sniper'?1:e.kind==='rusher'?2:0)}
+function typeOf(e){return e.zombie?100*((e.hound?1:e.stage||1)-1)+(KINDS[e.kind]?KINDS[e.kind].ty:e.hound?13:e.boss?16:e.spit?14:e.bloat?15:10+(e.runner?1:e.tough?2:0)):(e.tough?3:e.kind==='sniper'?1:e.kind==='rusher'?2:0)}
 
 /* --- targets for host-side AI --- */
 function alivePlayers(){const a=[];if(!P.down&&!P.dead)a.push(P);if(NET&&NET.coop)for(const r of rps.values())if(!r.down&&!r.dead&&r.lt)a.push(r);return a}
@@ -46,7 +46,7 @@ function pickTarget(e){
 }
 function spawnTarget(){const a=alivePlayers();return a.length?pick(a):P}
 function netFields(){if(!NET||!NET.coop)return;for(const r of rps.values())if(!r.down&&!r.dead&&r.lt)computeField(r)}
-function hurtTarget(n,sx,sz){if(TP===P||!TP||!TP.peer){damage(n,sx,sz);P.slowT=1.4}else netSend({t:'dmg',to:TP.peer,n:Math.round(n),sx:R1(sx),sz:R1(sz)})}
+function hurtTarget(n,sx,sz){if(TP&&typeof DECOYS!=='undefined'&&DECOYS.includes(TP))return;if(TP===P||!TP||!TP.peer){damage(n,sx,sz);P.slowT=1.4}else netSend({t:'dmg',to:TP.peer,n:Math.round(n),sx:R1(sx),sz:R1(sz)})}
 
 /* --- remote players (avatars) --- */
 function nameTag(name,col){const t=signTex(256,64,(g,W,H)=>{g.font='bold 34px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#22223b';g.strokeText(name,W/2,H/2);g.fillStyle=col;g.fillText(name,W/2,H/2)});
@@ -100,15 +100,15 @@ const DOBJ=[];
 function doorMask(){let m=0;DOBJ.forEach((o,i)=>{if(o.open)m|=1<<i});return m}
 function barrelMask(){let m=0;barrels.forEach((b,i)=>{if(b.alive)m|=1<<i});return m}
 function netSnapshot(){
-  return{hr:houndRound?1:0,nh:nextHound,ob:[obj.step,obj.mask,Math.ceil(obj.t),...obj.picks],wv:wave,ts:toSpawn,wt:waveTotal,dn:doorMask(),bm:barrelMask(),
-    e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e),e.bar?e.bar.idx*4+(e.wph==='tear'?2:e.wph==='climb'?3:1):0]),
+  return{hr:houndRound?1:0,nh:nextHound,ob:[obj.step,obj.mask,Math.ceil(obj.t),...obj.picks,POWER?1:0],wv:wave,ts:toSpawn,wt:waveTotal,dn:doorMask(),bm:barrelMask(),
+    e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0)|(e.fuse>0?4:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e),e.bar?e.bar.idx*4+(e.wph==='tear'?2:e.wph==='climb'?3:1):0]),
     dr:drops.map(d=>[d.id,PU.indexOf(d.p),R1(d.x),R1(d.y),R1(d.z)]),bb:mode==='zombie'?BARS.map(b=>b.boards):null};
 }
 function removeBarrelQuiet(b){if(!b.alive)return;b.alive=false;b.deadAt=performance.now();scene.remove(b.m);shootables.splice(shootables.indexOf(b.m),1);boxes.splice(boxes.indexOf(b.box),1);buildNav(b.box)}
 function applyWorld(W){
   const wv=W.wv|0,list=Array.isArray(W.e)?W.e:[];
   const hr=!!W.hr;nextHound=W.nh|0||nextHound;if(hr&&!houndRound){lastHound=null;setTimeout(()=>{callout('THUNDER HOUNDS!','#74c0fc');sfx('thunder',{v:1.1,j:0});sfx('howl',{v:1.6,d:.9,gap:.5});sfx('howl',{v:1,d:1.7,r:1.18,pan:.6,gap:.5})},500)}houndRound=hr;
-  if(Array.isArray(W.ob)){const o=W.ob,first=!NET.synced,pk=o.slice(3,6).map(v=>clamp(v|0,0,5));if(pk.join()!==obj.picks.join()){obj.picks=pk;objShow()}
+  if(Array.isArray(W.ob)){if(W.ob[6])setPower(true);const o=W.ob,first=!NET.synced,pk=o.slice(3,6).map(v=>clamp(v|0,0,5));if(pk.join()!==obj.picks.join()){obj.picks=pk;objShow()}
     if(first){obj.step=Math.min(o[0]|0,3);obj.mask=o[1]|0;objShow()}else objSet(o[1]|0,o[0]|0);if(Math.abs(obj.t-(+o[2]||0))>1.5)obj.t=+o[2]||0}
   if(state==='over')return;
   if(!NET.synced){NET.synced=true;if(mode==='zombie'&&wv>1){cash+=Math.min(wv*250,5000);popup('Late join bonus +$'+Math.min(wv*250,5000),'#b5e48c')}setTimeout(()=>placeBox(true),0);wave=wv;waveDone=(W.ts|0)+list.length===0&&wv>0}
@@ -147,6 +147,7 @@ function netClientEnemies(dt){
     const amt=Math.min(1,Math.hypot(e.x-px,e.z-pz)/Math.max(dt,1e-3)/2.5);e.t+=KINDS[e.kind]?KINDS[e.kind].cad*(e.clp?0:Math.min(1,Math.hypot(e.x-px,e.z-pz))):dt*(e.hound?13:e.runner?11:6)*amt;const w=Math.sin(e.t)*amt;
     e.legs[0].rotation.x=w*.7;e.legs[1].rotation.x=-w*.7;
     if(e.hound){if(e.arriveT>0){e.arriveT-=dt;if(e.arriveT<=0)e.g.visible=true}houndAnim(e,amt)}else if(e.zombie){const lift=e.nfl&2?.9:0;e.arms[0].rotation.x=-1.4-lift+Math.sin(e.t*.7)*.12;e.arms[1].rotation.x=-1.4-lift-Math.sin(e.t*.7)*.12}else e.arms[0].rotation.x=-w*.6;
+    if(e.nfl&4){if(!(e.fuse>0))lightFuse(e);e.fuse=Math.min(1,(e.fuse||0)+dt/FUSE_T)}else e.fuse=0;
     if(e.zombie&&climbClient(e,dt)){}else if(e.zombie&&e.knees&&e.njp>=0){                                   // [Z18] same drop-down jump as the host
       e.clp=jumpChannels(e.njp);e.crawl=.001;e.g.rotation.x=e.clp.th;crawlLimbs(e,e.crawl);
       if(e.njp>=1&&!e.jland){e.jland=true;sfx('fall',{x:e.x,z:e.z,y:e.y});puff(new THREE.Vector3(e.x,e.y+.1,e.z),0xbfb3a1,8,3)}}
@@ -220,7 +221,7 @@ function hostPickup(id){const i=drops.findIndex(d=>d.id===id);if(i<0)return;cons
 function applyPU(id,pi){const i=drops.findIndex(d=>d.id===id);if(i>=0){scene.remove(drops[i].g);drops.splice(i,1)}if(PU[pi])collectPU(PU[pi])}
 
 /* --- co-op: downed + revive --- */
-function goDown(){P.down=true;P.hp=0;P.bleed=30;P.revT=0;callout('DOWN!','#ff5d73');sfx('down',{ui:true,j:0})}
+function goDown(){P.down=true;P.hp=0;P.bleed=30;P.revT=0;callout('DOWN!','#ff5d73');sfx('down',{ui:true,j:0});losePerks()}
 function getRevived(rp){if(!P.down)return;P.down=false;P.hp=MOD.maxHp*.5;invulnT=1.5;callout('REVIVED'+(rp?' BY '+rp.name.toUpperCase():''),'#06d6a0');sfx('m_bell',{ui:true,r:1.5,j:0})}
 let nearDown=null;
 function netRevive(dt){

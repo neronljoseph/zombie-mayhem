@@ -11,7 +11,7 @@ function pollPad(dt){
     if(now[6]!==pad.b[6])adsHeld=!!now[6];if(hit(15))switchTo(cw,1);if(hit(14))switchTo(cw,-1);if(hit(9))press('KeyP',false)}
   else{pad.x=pad.y=0;if($('ov').classList.contains('notes'))$('noteslist').scrollTop+=dz(ax[3]||0)*900*dt;const bs=[...document.querySelectorAll('#ov button')].filter(b=>b.offsetParent&&!b.disabled);
     if(bs.length){let mv=(hit(13)||hit(15)?1:0)-(hit(12)||hit(14)?1:0);const at=bs.indexOf(document.activeElement);if(mv){pad.foc=at<0?(mv>0?0:bs.length-1):((at+mv)%bs.length+bs.length)%bs.length;bs[pad.foc].focus()}if(hit(0))bs[at<0?0:at].click()}
-    if(hit(1)){const back=bs.find(b=>b.hasAttribute('data-back'));if(back)back.click()}   // [Z45] B goes back
+    if(hit(1)){const back=bs.find(b=>b.hasAttribute('data-back'))||bs.find(b=>b.id==='map-change');if(back)back.click()}   // [Z45] B goes back
     if(hit(9)&&state==='paused')beginPlay()}
   pad.b=now}
 function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display='block';document.body.classList.add('touching');tip()}
