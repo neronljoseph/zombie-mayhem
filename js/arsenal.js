@@ -95,7 +95,7 @@ const ARS=(()=>{
       if(q.beat<=0){q.B=q.beat=fast?.11:.19;const o={x:q.x,z:q.z,y:q.y};sfx('mk_note',{...o,r:Math.pow(2,(TUNE[q.n%16]+(fast?5:0))/12),j:0,gap:0});if(q.n%2===0)sfx('mk_clap',{...o,gap:0});q.n++}
       if(q.t<.5&&!q.yell){q.yell=1;sfx('mk_yell',{x:q.x,z:q.z,y:q.y,r:1.1})}
       if(q.t<=(q.vis?-.6:0)){scene.remove(g);DECOYS.splice(i,1);if(!q.vis)netBoom('monk',q.x,q.y+.4,q.z,1.2,3)}}}
-  function give(){P.mkOwn=true;P.monk=MONKS;callout('MONKEY BOMBS!','#ffd166');popup('Throw one with '+(pad.on?'D-pad down':touch.on?'the Monkey button':keyName(SET.binds.KeyT||'KeyT'))+' to draw zombies away','#ffd166');hud()}
+  function give(){P.mkOwn=true;P.monk=MONKS;callout('MONKEY BOMBS!','#ffd166');popup('Throw one with '+(pad.on?'D-pad down':touch.on?'a swipe up on the grenade button':keyName(SET.binds.KeyT||'KeyT'))+' to draw zombies away','#ffd166');hud()}
   function clear(){for(const q of DECOYS)scene.remove(q.m.g);DECOYS.length=0;hops.length=0;for(const q of rings)scene.remove(q.m);rings.length=0}
   const s0=setupLoadout;setupLoadout=function(){P.monk=0;P.mkOwn=false;clear();return s0.apply(this,arguments)};
   let pulse=0;const tb=$('tmonk');

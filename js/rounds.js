@@ -30,11 +30,11 @@ function areaName(){if(SCHOOL)return SCHOOL.area();if(MAP==='mall')return mallAr
   if(P.z<-14)return'Offices';if(P.x<-12)return P.z>8?'Back Room':'Storage Room';if(P.x>10&&P.z<4)return'Shelving Aisles';return'Warehouse Floor'}
 const HOUND_ENV={in:{bg:0x10122a,n:3,f:26,h:.22,s:.05,t:1.5},dark:{bg:0x10122a,n:3,f:26,h:.22,s:.05,t:1.5},out:{bg:0x10122a,n:4,f:34,h:.26,s:.12,t:1.5}};
 function updateEnv(dt){
-  const storm=houndRound&&mode==='zombie'&&state==='play'&&(toSpawn>0||enemies.length>0),t=(storm?HOUND_ENV:ENV)[zoneOf()],k=Math.min(1,dt*2.5);
+  const storm=houndRound&&mode==='zombie'&&state==='play'&&(toSpawn>0||enemies.length>0),t=(storm?HOUND_ENV:ENV)[zoneOf()],k=Math.min(1,dt*2.5),lamp=flashOn?t.t:0;
   if(storm){houndFlashT-=dt;if(houndFlashT<=0){houndFlashT=rr(3,7);hemi.intensity=1.6;sfx('thunder',{v:rr(.45,.8),d:rr(.2,.9),pan:rr(-.6,.6),j:.15})}}
   envBg.lerp(envTmp.setHex(t.bg),k);scene.background.copy(envBg);scene.fog.color.copy(envBg);
   scene.fog.near+=(t.n-scene.fog.near)*k;scene.fog.far+=(t.f-scene.fog.far)*k;
-  hemi.intensity+=(t.h-hemi.intensity)*k;sun.intensity+=(t.s-sun.intensity)*k;torch.intensity+=(t.t-torch.intensity)*k;
+  hemi.intensity+=(t.h-hemi.intensity)*k;sun.intensity+=(t.s-sun.intensity)*k;torch.intensity+=(lamp-torch.intensity)*k;
   const a=areaName();if(a!==curArea){curArea=a;const el=$('area');el.textContent=a;el.classList.remove('show');void el.offsetWidth;el.classList.add('show')}
 }
 
@@ -128,16 +128,17 @@ const PERKS=[
 /* ---------- [Z46] power and perk loss ---------- */
 // POWER: perk machines and the upgrade bench stay dead until someone throws the switch (PSW.at: x, z, facing, floor)
 let POWER=false;const psw={dim:[]},PERK_LOSS=true;   // PERK_LOSS false = keep your perks when you go down
+const POWER_COST=2500;
 const PSW=SCHOOL?{at:SCHOOL.POWER,where:'Boiler Room'}:MAP==='mall'?{at:[45,30,Math.PI,BASE],where:'Parking Garage'}:{at:[19,4.2,0,BASE],where:'Basement'};
 function showPower(){for(const[m,c]of psw.dim)m.color.setHex(POWER?c:new THREE.Color(c).multiplyScalar(.28).getHex());if(psw.lever){psw.lever.rotation.x=POWER?.6:2.5;psw.lamp.color.setHex(POWER?0x3ddc84:0xff3b3b)}}
-function setPower(on){if(POWER===on)return;POWER=on;showPower();if(on){callout('POWER IS ON!','#ffd166');sfx('wrench',{ui:true});sfx('m_bell',{ui:true,d:.25,r:1.5,j:0})}}
+function setPower(on){if(POWER===on)return;POWER=on;showPower();if(on){placeBox();callout('POWER IS ON!','#ffd166');sfx('wrench',{ui:true});sfx('m_bell',{ui:true,d:.25,r:1.5,j:0})}}
 function buildPowerSwitch(){
   const[x,z,ry,y]=PSW.at,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;
   grp.add(deco(0,1.25,0,.9,1.3,.22,0x6c757d,false));
   const lever=new THREE.Group();lever.position.set(0,1.15,.14);const arm=deco(0,0,0,.09,.6,.09,0x343a40,false);arm.position.set(0,.28,.08);const knob=deco(0,0,0,.3,.14,.16,0xe63946,false);knob.position.set(0,.6,.08);lever.add(arm,knob);grp.add(lever);
   const lamp=new THREE.MeshBasicMaterial({color:0xff3b3b,fog:false}),l=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),lamp);l.position.set(0,2.05,.05);grp.add(l);
   face3(sign3('POWER','PERKS AND UPGRADES','#ffd166','#22223b'),1.1,.41,0,2.45,.02,grp);scene.add(grp);solidProp(grp,x,z,y,.9,1.9,.3,ry);psw.lever=lever;psw.lamp=lamp;
-  interacts.push({x:x+Math.sin(ry)*.7,z:z+Math.cos(ry)*.7,y,r:2.2,label:()=>'Turn on the power',cost:()=>0,can:()=>!POWER,use:()=>objAct('power')})}
+  interacts.push({x:x+Math.sin(ry)*.7,z:z+Math.cos(ry)*.7,y,r:2.2,label:()=>'Turn on the power',cost:()=>POWER_COST,can:()=>!POWER,use:()=>objAct('power')})}
 function losePerks(){
   if(!PERK_LOSS||mode!=='zombie')return;const had=PERKS.filter(p=>perksOwned[p.id]);if(!had.length)return;
   for(const p of had){delete perksOwned[p.id];if(p.off)p.off()}renderPerks();popup('Perks lost','#ff8fab');hud()}
@@ -310,18 +311,18 @@ function updateInteract(){
   let best=null,bd=1e9;
   if(mode==='zombie'&&state==='play')for(const it of interacts){if(!it.can())continue;const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<it.r&&d<bd&&Math.abs(P.y-(it.y||0))<1.8){bd=d;best=it}}
   curInteract=best;const el=$('prompt');if(sure&&sure.it!==best)sure=null;
-  if(best){const off=best.power&&!POWER,c=off?0:best.cost(),t=off?'No power. Find the switch in the '+PSW.where:'['+(pad.on?padName('KeyE'):touch.on?'Use':keyName(SET.binds.KeyE||'KeyE'))+']  '+(isSure(best)?'Press again to confirm: ':'')+best.label()+(c>0?'   $'+c:'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('poor',cash<c);el.style.display='block'}
+  if(best){const off=best.power&&!POWER,c=off?0:best.cost(),t=off?'The power needs to be turned on':'['+(pad.on?padName('KeyE'):touch.on?'Use':keyName(SET.binds.KeyE||'KeyE'))+']  '+(isSure(best)?'Press again to confirm: ':'')+best.label()+(c>0?'   $'+c:'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('poor',cash<c);el.style.display='block'}
   else if(el.style.display!=='none')el.style.display='none';
 }
 function useInteract(rep){
-  if(state!=='play'||!curInteract||nearDown||P.dead||P.down)return;if(curInteract.power&&!POWER){sfx('deny',{ui:true,j:0});return}const c=curInteract.cost();
+  if(state!=='play'||nearDown||P.dead||P.down)return;if(!curInteract){if(touch.on&&!pad.on&&!rep)toggleFlashlight();return}if(curInteract.power&&!POWER){sfx('deny',{ui:true,j:0});return}const c=curInteract.cost();
   if(cash>=c){if(curInteract.ask&&curInteract.ask()){if(rep)return;if(!isSure(curInteract)){sure={it:curInteract,k:sureKey(curInteract),t:performance.now()};sfx('ui_tick',{ui:true,j:0});return}}
     sure=null;if(curInteract.use()===false)return;cash-=c;if(c>0)sfx('cash',{ui:true});hud()}else{sfx('deny',{ui:true,j:0});popup('Not enough cash','#ff8fab')}
 }
 const PU=[{id:'ammo',name:'MAX AMMO',col:0x4dabf7,css:'#74c0fc',t:'A'},{id:'insta',name:'INSTA-KILL',col:0xff3b3b,css:'#ff5d73',t:'K'},{id:'dbl',name:'DOUBLE POINTS',col:0xffd166,css:'#ffd166',t:'2x'},{id:'nuke',name:'NUKE',col:0x06d6a0,css:'#06d6a0',t:'N'},{id:'carp',name:'CARPENTER',col:0xb07d4f,css:'#e0a96d',t:'C'},{id:'sale',name:'BOX SALE',col:0xb197fc,css:'#b197fc',t:'$'}];
 const puTex={};
 function maybeDrop(x,z,y=0){
-  if(drops.length>=2||Math.random()>.045)return;spawnDrop(pick(PU),x,z,y,++NID);
+  if(drops.length>=2||Math.random()>.045)return;spawnDrop(pick(PU.filter(p=>p.id!=='sale'||POWER)),x,z,y,++NID);
 }
 function spawnDrop(p,x,z,y,id){
   if(!puTex[p.id])puTex[p.id]=signTex(64,64,(c)=>{c.fillStyle=p.css;c.fillRect(0,0,64,64);c.fillStyle='#22223b';c.font='bold 34px Fredoka, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(p.t,32,35)});
@@ -414,10 +415,10 @@ function bossDown(e){cash+=1500;popup('BOSS BOUNTY +$1500','#ffd166');setTimeout
 
 /* mystery box, upgrade bench, radio, parts, extraction point */
 const SITES=SCHOOL?SCHOOL.SITES:MAP==='mall'?{
-  box:[['start',.95,-4,Math.PI/2,0],['Department Store',-8,29.35,Math.PI,0],['Parking Garage',51,-23.3,0,BASE],['North Shops',-11,-23.3,0,LOFT],['Cinema',-12,15.05,Math.PI,LOFT]],
+  box:[['Food Court',-3.5,-5.75,0,0],['Loading Dock',42.5,-19.75,0,0],['Department Store',-8,29.35,Math.PI,0],['Parking Garage',51,-23.3,0,BASE],['North Shops',-11,-23.3,0,LOFT],['Cinema',-12,15.05,Math.PI,LOFT]],
   bench:[58.5,29.3,Math.PI,0],radio:[15,-9.2,0,0],exit:['Loading Dock',52,-7,0],
   parts:[['Food Court',-16,8,0],['Department Store',0,22,0],['Parking Garage',62,16,BASE],['Loading Dock',50,12,0],['North Shops',-20,-14,LOFT],['Cinema',-5,10,LOFT]]}:{
-  box:[['start',-11.3,9.5,Math.PI/2,0],['Offices',22.9,-17,-Math.PI/2,0],['The Loft',18,-23.3,0,LOFT],['Basement',-2,4.7,0,BASE],['The Yard',48,-18.6,0,0]],
+  box:[['Storage Room',-17.25,-5.5,-Math.PI/2,0],['Back Room',-15.5,21.25,0,0],['Sewers',30.25,17.5,Math.PI,BASE],['Offices',22.9,-17,-Math.PI/2,0],['The Loft',18,-23.3,0,LOFT],['Basement',-2,4.7,0,BASE],['The Yard',48,-18.6,0,0]],
   bench:[69.2,10,-Math.PI/2,0],radio:[7.5,-13.1,0,0],exit:['The Yard',50,12,0],
   parts:[['Offices',-20,-17,0],['Storage Room',-14,-1,0],['Back Room',-19,19,0],['The Loft',-17,20,LOFT],['Basement',15,22,BASE],['The Yard',62,-10,0]]};
 let ZB=null,beamMat=null;
@@ -434,12 +435,12 @@ function gunTex(i){return iconTex[i]||(iconTex[i]=signTex(256,150,(g,w,h)=>{g.fi
   for(const m of(i===MONK_I?MONK_ICON:ICONS[i]).match(/ d="[^"]+"/g)||[]){const p=new Path2D(m.slice(4,-1));g.fill(p);g.stroke(p)}g.restore();g.fillStyle='#ffd166';g.textAlign='center';g.font=FONT;g.fillText(boxName(i).toUpperCase(),w/2,132)}))}
 const boxCost=()=>pu.sale>0?10:levelInfo(xp).lv>=15?750:950;
 function buildExtras(){
-  { // mystery box: one box that moves between open areas every three rounds
+  { // mystery box: appears once the power is on, moves to a random spot every round, never in the starting area
     const grp=new THREE.Group();const crate=deco(0,.45,0,1.7,.9,.85,0x5c3d8a,false);grp.add(crate);const lid=new THREE.Group();lid.position.set(0,.92,-.42);const lm=deco(0,0,0,1.76,.14,.9,0x7b52b8,false);lm.position.set(0,.05,.43);lid.add(lm);grp.add(lid);
     face3(sign3('? MYSTERY BOX ?','A RANDOM GUN','#2b1b4d','#ffd166'),1.5,.56,0,.47,.431,grp);const beam=lightBeam(0xb197fc,4);grp.add(beam);
     const show=face3(gunTex(0),1.15,.67,0,1.55,.1,grp);show.material.side=THREE.DoubleSide;show.visible=false;scene.add(grp);
     const o=solidProp(grp,0,0,0,1.7,1,.85,0);
-    ZB={grp,lid,show,o,site:-1,st:0,t:0,gun:0,it:{x:0,z:0,y:0,r:2.2,label:()=>ZB.st===2?'Take the '+boxName(ZB.gun)+(ZB.gun===MONK_I?'':swapNote(ZB.gun)):'Open the mystery box',cost:()=>ZB.st===2?0:boxCost(),can:()=>ZB.st!==1,use:useBox,ask:()=>ZB.st===0||ZB.gun!==MONK_I&&!!swapNote(ZB.gun)}};interacts.push(ZB.it)}
+    ZB={grp,lid,show,o,site:-1,st:0,t:0,gun:0,it:{x:0,z:0,y:0,r:2.2,label:()=>ZB.st===2?'Take the '+boxName(ZB.gun)+(ZB.gun===MONK_I?'':swapNote(ZB.gun)):'Open the mystery box',cost:()=>ZB.st===2?0:boxCost(),can:()=>ZB.site>=0&&ZB.st!==1,use:useBox,ask:()=>ZB.st===0||ZB.gun!==MONK_I&&!!swapNote(ZB.gun)}};interacts.push(ZB.it)}
   { // upgrade bench
     const[x,z,ry,y]=SITES.bench,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;grp.add(deco(0,.5,0,2,1,.9,0x343a40,false));grp.add(deco(0,1.6,-.36,2,1.2,.14,0x495057,false));
     const c=new THREE.Mesh(new THREE.TorusGeometry(.3,.06,8,24),new THREE.MeshBasicMaterial({color:0xff922b,fog:false}));c.position.set(0,1.25,.05);c.rotation.x=Math.PI/2;grp.add(c);
@@ -466,14 +467,26 @@ function buildExtras(){
     interacts.push({x:g.position.x,z:g.position.z,y:g.position.y,r:2.4,label:()=>'Escape and end the match',cost:()=>0,can:()=>obj.step===3,ask:()=>true,use:()=>objAct('exit')})}
 }
 function useBox(){
-  if(ZB.st===2){if(ZB.gun===MONK_I)ARS.give();else giveGun(ZB.gun);ZB.st=0;ZB.t=0;ZB.show.visible=false;return true}
+  if(ZB.st===2){if(ZB.gun===MONK_I)ARS.give();else giveGun(ZB.gun);ZB.st=0;ZB.t=0;ZB.show.visible=false;placeBox();return true}
   const free=WEAPONS.map((w,i)=>i).filter(i=>!owned[i]);const bag=[];for(const i of free.length?free:WEAPONS.map((w,i)=>i))for(let k=0;k<(i===7||i===11||WEAPONS[i].won?1:2);k++)bag.push(i);if((P.monk||0)<MONKS)bag.push(MONK_I,MONK_I);
   ZB.gun=pick(bag);ZB.st=1;ZB.t=3;ZB.sw=0;ZB.show.visible=true;sfx('a_creak',{v:9});sfx('drumroll',{ui:true,d:.5,j:0});return true}
-function placeBox(force){
-  if(!ZB)return;const open=SITES.box.filter(b=>zoneOpen(b[0]));if(!open.length)return;const s=open[Math.floor(Math.max(0,wave-1)/3)%open.length],i=SITES.box.indexOf(s);
-  if(i===ZB.site||(ZB.st&&!force))return;const[,x,z,ry,y]=s,had=ZB.site>=0;ZB.site=i;const o=ZB.o,t=Math.abs(Math.sin(ry))>.5,ob={...o.box};
+// a spot counts once it can be walked to from where players start, through whatever doors are open
+function boxReachable(b){const T={x:b[1]+Math.sin(b[3])*.9,z:b[2]+Math.cos(b[3])*.9,y:b[4],ND:new Int16Array(GN*NL).fill(-1)};computeField(T);const n=snapWalk(START[0],START[1],0);return n!==null&&T.ND[n]>=0}
+// put the box at SITES.box[i], or take it off the map with i=-1
+function boxShow(i){
+  const o=ZB.o,ob={...o.box},had=ZB.site>=0,bi=boxes.indexOf(o.box),si=shootables.indexOf(o.hit),moved=i!==ZB.site;ZB.site=i;ZB.grp.visible=i>=0&&mode==='zombie';
+  if(i<0){if(bi>=0)boxes.splice(bi,1);if(si>=0)shootables.splice(si,1);buildNav(ob);return}
+  const s=SITES.box[i],[,x,z,ry,y]=s,t=Math.abs(Math.sin(ry))>.5;
   Object.assign(o.box,{x,z,hx:t?.425:.85,hz:t?.85:.425,y0:y,y1:y+1});o.hit.position.set(x,y+.5,z);o.hit.rotation.y=ry;o.hit.updateMatrixWorld();ZB.grp.position.set(x,y,z);ZB.grp.rotation.y=ry;
-  ZB.it.x=x+Math.sin(ry)*.9;ZB.it.z=z+Math.cos(ry)*.9;ZB.it.y=y;buildNav(ob);buildNav(o.box);if(had&&state==='play')popup('The mystery box moved: '+(s[5]||(s[0]==='start'?(MAP==='mall'?'Center Court':'Warehouse Floor'):s[0])),'#b197fc')}
+  if(bi<0)boxes.push(o.box);if(si<0)shootables.push(o.hit);
+  ZB.it.x=x+Math.sin(ry)*.9;ZB.it.z=z+Math.cos(ry)*.9;ZB.it.y=y;buildNav(ob);buildNav(o.box);if(moved&&state==='play')popup('The mystery box '+(had?'moved: ':'appeared: ')+(s[5]||s[0]),'#b197fc')}
+// host or solo picks the spot; co-op clients follow the host's snapshot (net.js)
+function placeBox(reset){
+  if(!ZB)return;if(reset){ZB.wave=-1;boxShow(-1)}
+  if(!POWER||mode!=='zombie'||(NET&&!NET.host)||ZB.st||(ZB.wave===wave&&ZB.site>=0))return;
+  let open=SITES.box.map((b,i)=>i).filter(i=>boxReachable(SITES.box[i]));if(open.length>1)open=open.filter(i=>i!==ZB.site);
+  if(!open.length)return;ZB.wave=wave;boxShow(pick(open))}
+function boxSync(i){if(ZB&&!ZB.st&&i!==ZB.site&&(i<0||SITES.box[i]))boxShow(i)}
 /* escape objective: the host owns it, everyone sees it through the snapshot */
 function objAct(a,i){if(NET&&!NET.host)netSend({t:'ob',a,i});else objDo(a,i);return true}
 function objDo(a,i,from){
@@ -539,7 +552,7 @@ function updateObj(dt,sim){
 function resetExtras(){
   upg.length=0;for(let i=0;i<guns.length;i++)tintGun(i);paidBoards=0;bossDue=false;POWER=false;showPower();clearHazards();obj.step=0;obj.mask=0;obj.t=0;obj.sent=false;obj.rev=false;obj.hp=100;obj.idle=0;obj.who=[];obj.fitter='';obj.vt=0;obj.cand=[];obj.champ=obj.said='';
   const a=[0,1,2,3,4,5],take=list=>a.splice(a.indexOf(list[Math.floor(Math.random()*list.length)]),1)[0],hi=a.filter(i=>SITES.parts[i][3]>.5);   // the antenna is always upstairs
-  obj.picks=[take(hi.length?hi:a),take(a),take(a)];if(ZB){ZB.st=0;ZB.show.visible=false;ZB.site=-1;if(mode==='zombie')placeBox(true)}objShow()}
+  obj.picks=[take(hi.length?hi:a),take(a),take(a)];if(ZB){ZB.st=0;ZB.show.visible=false;if(mode==='zombie')placeBox(true);else ZB.site=-1}objShow()}
 /* level rewards */
 const REWARDS=[[2,'+$250 starting cash in Zombies'],[3,'Start with an extra grenade'],[5,'+$250 more starting cash'],[7,'Start Zombies with the Magnum'],[9,'Health regenerates 20% faster'],[12,'Start Zombies with a random perk'],[15,'Mystery box costs $750']];
 function addXp(n){xp+=n;try{localStorage.setItem('wm-xp',xp)}catch(e){}}

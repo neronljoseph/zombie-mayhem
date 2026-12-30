@@ -1,7 +1,7 @@
 /* menus.js: gamepad and touch, map screen, menu scene, settings page, keyboard and mouse input. */
 /* ---------- [Z27] gamepad and touch ---------- */
 /* [Z58] controller buttons can be changed in Settings. PADBINDS: name, action, default button (standard layout). Start (9) always pauses */
-const PADBINDS=[['Fire','KeyF',7],['Aim','ads',6],['Jump','Space',0],['Crouch','KeyC',1],['Reload','KeyR',2],['Use / buy','KeyE',12],['Sprint','ShiftLeft',10],['Melee','KeyV',4],['Grenade','KeyG',5],['Monkey Bomb','KeyT',13],['Last weapon / wheel','KeyX',3],['Next weapon','next',15],['Previous weapon','prev',14]];
+const PADBINDS=[['Fire','KeyF',7],['Aim','ads',6],['Jump','Space',0],['Crouch','KeyC',1],['Reload','KeyR',2],['Use / buy','KeyE',12],['Sprint','ShiftLeft',10],['Melee','KeyV',4],['Grenade','KeyG',5],['Monkey Bomb','KeyT',13],['Last weapon / wheel','KeyX',3],['Flashlight','KeyZ',11],['Fire mode','KeyB',8],['Next weapon','next',15],['Previous weapon','prev',14]];
 const PADNAME=['A','B','X','Y','Left bumper','Right bumper','Left trigger','Right trigger','View','Start','Left stick click','Right stick click','D-pad up','D-pad down','D-pad left','D-pad right'];
 let padSet={},padWait=null,PADKEYS={};
 try{const v=JSON.parse(localStorage.getItem('wm-pad')||'{}');for(const[,c]of PADBINDS)if(Number.isInteger(v[c])&&v[c]>=-1&&v[c]<32)padSet[c]=v[c]}catch(e){}
@@ -11,8 +11,9 @@ buildPad();
 const pad={on:false,b:[],x:0,y:0,foc:0},padAt=c=>padBtn(c),touch={on:false,mx:0,my:0};
 function pollPad(dt){
   let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected)}catch(e){}
-  if(!gp){if(pad.on){pad.on=false;pad.x=pad.y=0;for(const k in PADKEYS)if(pad.b[k])release(PADKEYS[k]);pad.b=[];adsHeld=false}return}
+  if(!gp){if(pad.on){pad.on=false;pad.x=pad.y=0;document.body.classList.remove('padding');for(const k in PADKEYS)if(pad.b[k])release(PADKEYS[k]);pad.b=[];adsHeld=false}return}
   pad.on=true;const dz=v=>Math.abs(v)<.16?0:(v-Math.sign(v)*.16)/.84,ax=gp.axes,now=gp.buttons.map(b=>b.pressed||b.value>.4),hit=i=>now[i]&&!pad.b[i];
+  if(touch.on&&(now.some(Boolean)||ax.some(v=>Math.abs(v)>.3)))document.body.classList.add('padding');
   if(padWait){const i=now.findIndex((v,k)=>v&&!pad.b[k]);if(state!=='play'&&$('ov').classList.contains('set')){if(i>=0)setPad(padWait,i===9?null:i);pad.b=now;return}padWait=null}
   if(state==='play'){pad.x=dz(ax[0]||0);pad.y=dz(ax[1]||0);const k=(3.4*SENS/5)*(camera.fov/75)*dt,lx=dz(ax[2]||0),ly=dz(ax[3]||0);if(WHL.open){if(Math.hypot(lx,ly)>.4)wheelPoint(lx,ly)}else P.yaw-=lx*Math.abs(lx)*k;if(!WHL.open)P.pitch=clamp(P.pitch-ly*Math.abs(ly)*k*.75*(SET.inv?-1:1),-1.45,1.45);
     for(const i in PADKEYS){if(now[i]&&!pad.b[i])press(PADKEYS[i],false);else if(!now[i]&&pad.b[i])release(PADKEYS[i])}
@@ -23,15 +24,56 @@ function pollPad(dt){
     if(hit(9)&&state==='paused')beginPlay()}
   pad.b=now}
 function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display='block';document.body.classList.add('touching');tip()}
-{const T=$('touch'),st=$('tstick'),nub=$('tnub');let mid=null,lid=null,lx=0,ly=0,cx=0,cy=0;
+/* [Z66] touch: the left half moves; the right half shoots and aims (tap: one shot, hold: keep firing, drag: aim; a second finger fires at once);
+   four buttons and pause; tap the ammo box to swap guns, hold it for the wheel. Shooting with a zombie in knife reach stabs it */
+{const T=$('touch'),st=$('tstick'),nub=$('tnub'),HOLD=180,SLOP=12,B={};T.querySelectorAll('[data-b]').forEach(b=>B[b.dataset.b]=b);
+ let mid=null,cx=0,cy=0,lookId=null,ammoId=null;const R=new Map(),held={};
+ const later=f=>requestAnimationFrame(()=>requestAnimationFrame(f));                    // after the game loop has seen the press
+ const down=c=>{held[c]=true;press(c,false)},up=c=>{if(held[c]){held[c]=false;release(c)}};
+ const firing=()=>[...R.values()].some(f=>f.fire),stab=()=>{if(meleeCd<=0&&!P.down&&!handsBusy()&&knifeTarget()){melee();return true}return false};
+ const fireStart=f=>{if(state!=='play')return;f.fire=true;stab();down('KeyF')};
+ const tap=()=>{if(stab()||held.KeyF)return;down('KeyF');later(()=>{if(!firing())up('KeyF')})};
+ const onAmmo=t=>{const r=$('ammo').getBoundingClientRect();return t.clientX>r.left-80&&t.clientX<r.right+8&&t.clientY>r.top-30&&t.clientY<r.bottom+30};
+ const stickHome=()=>{mid=null;touch.mx=touch.my=0;keys.ShiftLeft=false;nub.style.transform='';st.classList.remove('live');st.style.left=st.style.top=st.style.bottom=''};
  addEventListener('touchstart',enableTouch,{once:true,passive:true});
- const end=e=>{for(const t of e.changedTouches){if(t.identifier===mid){mid=null;touch.mx=touch.my=0;keys.ShiftLeft=false;nub.style.transform=''}if(t.identifier===lid)lid=null}};
- T.addEventListener('touchstart',e=>{if(state!=='play')return;for(const t of e.changedTouches){if(t.target.dataset&&t.target.dataset.k)continue;if(t.clientX<innerWidth*.42&&mid===null){mid=t.identifier;const r=st.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height/2}else if(lid===null){lid=t.identifier;lx=t.clientX;ly=t.clientY}}e.preventDefault()},{passive:false});
- T.addEventListener('touchmove',e=>{for(const t of e.changedTouches){if(t.identifier===mid){let dx=(t.clientX-cx)/52,dy=(t.clientY-cy)/52;const l=Math.hypot(dx,dy);keys.ShiftLeft=l>1.35&&dy<-.8;if(l>1){dx/=l;dy/=l}touch.mx=dx;touch.my=dy;nub.style.transform='translate('+dx*36+'px,'+dy*36+'px)'}
-   else if(t.identifier===lid){const k=SENS*.0011*(camera.fov/75);P.yaw-=(t.clientX-lx)*k;P.pitch=clamp(P.pitch-(t.clientY-ly)*k*(SET.inv?-1:1),-1.45,1.45);lx=t.clientX;ly=t.clientY}}e.preventDefault()},{passive:false});
+ addEventListener('touchstart',()=>document.body.classList.remove('padding'),{capture:true,passive:true});   // a touch brings the buttons back after using a controller
+ T.addEventListener('touchstart',e=>{e.preventDefault();if(state!=='play')return;for(const t of e.changedTouches){const x=t.clientX,y=t.clientY;
+   if(ammoId===null&&onAmmo(t)){ammoId=t.identifier;WHL.hold=setTimeout(()=>{WHL.hold=0;wheelOpen()},280)}
+   else if(x<innerWidth*.5){if(mid!==null)continue;mid=t.identifier;cx=x;cy=y;const h=st.offsetWidth/2;st.classList.add('live');st.style.left=x-h+'px';st.style.top=y-h+'px';st.style.bottom='auto'}
+   else{const f={sx:x,sy:y,x,y,moved:false,fire:false,timer:0},second=R.size>0;R.set(t.identifier,f);if(lookId===null)lookId=t.identifier;
+     if(second)fireStart(f);else f.timer=setTimeout(()=>{if(!f.moved&&R.get(t.identifier)===f)fireStart(f)},HOLD)}}},{passive:false});
+ T.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){if(t.identifier===mid){let dx=(t.clientX-cx)/52,dy=(t.clientY-cy)/52;const l=Math.hypot(dx,dy);keys.ShiftLeft=l>1.35&&dy<-.8;if(l>1){dx/=l;dy/=l}touch.mx=dx;touch.my=dy;nub.style.transform='translate('+dx*36+'px,'+dy*36+'px)';continue}
+   const f=R.get(t.identifier);if(!f)continue;if(!f.moved&&Math.hypot(t.clientX-f.sx,t.clientY-f.sy)>SLOP){f.moved=true;clearTimeout(f.timer)}
+   if(lookId===null)lookId=t.identifier;if(t.identifier===lookId&&!WHL.open){const k=SENS*.0011*(camera.fov/75);P.yaw-=(t.clientX-f.x)*k;P.pitch=clamp(P.pitch-(t.clientY-f.y)*k*(SET.inv?-1:1),-1.45,1.45)}
+   f.x=t.clientX;f.y=t.clientY}},{passive:false});
+ const end=e=>{for(const t of e.changedTouches){const id=t.identifier;if(id===mid)stickHome();
+   if(id===ammoId){ammoId=null;if(WHL.hold){clearTimeout(WHL.hold);WHL.hold=0;if(e.type==='touchend')switchTo(cw,1)}}
+   const f=R.get(id);if(!f)continue;clearTimeout(f.timer);R.delete(id);if(lookId===id)lookId=null;
+   if(f.fire){later(()=>{if(!firing())up('KeyF')})}else if(e.type==='touchend'&&!f.moved&&state==='play')tap()}};
  T.addEventListener('touchend',end);T.addEventListener('touchcancel',end);
- T.querySelectorAll('[data-k]').forEach(b=>{const k=b.dataset.k;b.addEventListener('touchstart',e=>{e.preventDefault();e.stopPropagation();if(k==='ads'){adsHeld=!adsHeld;b.classList.toggle('on',adsHeld)}else if(k==='next')WHL.hold=setTimeout(()=>{WHL.hold=0;wheelOpen()},280);else press(k,false)},{passive:false});
-   b.addEventListener('touchend',e=>{e.preventDefault();e.stopPropagation();if(k==='next'){if(WHL.hold){clearTimeout(WHL.hold);WHL.hold=0;switchTo(cw,1)}}else if(k!=='ads')release(k)},{passive:false})})}
+ // the buttons. Each follows its own finger, so a swipe on it can mean something else
+ const btn=(el,start,move,stop)=>{let id=null,y0=0;const find=e=>[...e.changedTouches].find(t=>t.identifier===id),eat=e=>{e.preventDefault();e.stopPropagation()};
+   el.addEventListener('touchstart',e=>{eat(e);if(state!=='play'||id!==null)return;const t=e.changedTouches[0];id=t.identifier;y0=t.clientY;start()},{passive:false});
+   el.addEventListener('touchmove',e=>{eat(e);const t=find(e);if(t&&move)move(t.clientY-y0)},{passive:false});
+   const fin=e=>{eat(e);if(find(e)){id=null;if(stop)stop(e.type==='touchend')}};el.addEventListener('touchend',fin,{passive:false});el.addEventListener('touchcancel',fin,{passive:false})};
+ btn(B.aim,()=>{adsHeld=!adsHeld;B.aim.classList.toggle('on',adsHeld)});
+ {let how=null,tm=0;btn(B.jump,()=>{how=null;tm=setTimeout(()=>{how='jump';down('Space')},110)},
+   dy=>{if(dy>22&&how!=='duck'){clearTimeout(tm);up('Space');how='duck';down('KeyC')}},
+   ok=>{clearTimeout(tm);if(!how&&ok){down('Space');later(()=>up('Space'))}else{up('Space');up('KeyC')}})}
+ {let monkey=false;btn(B.nade,()=>{monkey=false;down('KeyG')},
+   dy=>{if(!monkey&&dy<-28&&P.monk>0){monkey=true;NA.on=false;held.KeyG=false;keys.KeyG=false;press('KeyT',false);release('KeyT')}},
+   ok=>{if(monkey)return;if(!ok)NA.on=false;up('KeyG')})}
+ const act=()=>curInteract||nearDown?'use':!reloading&&ammo<magOf(cw)&&reserve[cw]>0?'reload':typeof toggleFlashlight==='function'?'light':'none';
+ btn(B.act,()=>{const a=act();if(a==='use')down('KeyE');else if(a==='reload'){press('KeyR',false);release('KeyR')}else if(a==='light')toggleFlashlight()},null,()=>up('KeyE'));
+ btn(B.pause,()=>{press('KeyP',false);release('KeyP')});
+ let told=false;
+ LOADED.then(()=>setInterval(()=>{if(firing()&&!WEAPONS[cw].auto&&cd<=0&&!burstN&&!reloading)firePrev=false},50));   // holding keeps a pistol or shotgun shooting too
+ LOADED.then(()=>setInterval(()=>{if(!touch.on)return;
+   if(state!=='play'){if(mid!==null)stickHome();for(const f of R.values())clearTimeout(f.timer);R.clear();lookId=ammoId=null;for(const c in held)up(c);return}
+   if(firing())stab();
+   const a=act(),A=B.act;if(A.dataset.a!==a)A.dataset.a=a;B.aim.classList.toggle('on',adsHeld);
+   const mk=P.monk>0?'\u25b2 '+P.monk:'';if($('tmk').textContent!==mk)$('tmk').textContent=mk;
+   if(!told){told=true;try{if(!localStorage.getItem('wm-touchtip')){localStorage.setItem('wm-touchtip','1');popup('Tap the right side to shoot, drag to aim','#fff')}}catch(e){}}},100))}
 
 // a zombie that has made no headway for 1.5 s squeezes through with a slim body for a moment, so nobody jams in a doorway
 function slimR(e,dt){if(e.slim>0){e.slim-=dt;return .5}e.pt=(e.pt||0)+dt;if(e.pt>1.5){if(e.px!==undefined&&Math.hypot(e.x-e.px,e.z-e.pz)<(e.speed<1?.3:.7)&&TP&&Math.hypot(TP.x-e.x,TP.z-e.z)>3&&!(e.slamT>0)){e.jam=Math.min((e.jam||0)+1,5);e.slim=3*e.jam}e.px=e.x;e.pz=e.z;e.pt=0}return e.rad||.8*e.s}
@@ -77,10 +119,12 @@ $('mp-refresh').addEventListener('click',()=>{if(NET&&ROOM)netPush();mpRender();
 LOADED.then(()=>{if(joinWant&&state==='menu')$('join-btn').click()}); // the page reloaded for the match's map: show the list again
 $('lob-start').addEventListener('click',lobbyStart);
 $('ctrl-btn').addEventListener('click',()=>openSub('ctrl','Controls'));$('set-btn').addEventListener('click',()=>openSub('set','Settings'));
+/* [Z62] each entry shows when it went live, in the player's own time zone (n.at is UTC; n.date stands in without it) */
+const when=n=>{const d=new Date(n.at||NaN);return isNaN(d)?n.date:d.toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})+' at '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})};
 /* [Z42] patch notes; the text is in notes.js. The New tag shows until the newest entry has been opened on this device */
 {let seen='';try{seen=localStorage.getItem('wm-notes')||''}catch(e){}
  $('notes-new').style.display=seen===NOTES[0].id?'none':'';
- $('noteslist').innerHTML=NOTES.map(n=>'<section><h3>'+esc(n.title)+'</h3><small>'+esc(n.date)+'</small><ul>'+n.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul></section>').join('');
+ $('noteslist').innerHTML=NOTES.map(n=>'<section><h3>'+esc(n.title)+'</h3><small>'+esc(when(n))+'</small><ul>'+n.items.map(i=>'<li>'+esc(i)+'</li>').join('')+'</ul></section>').join('');
  $('notes-btn').addEventListener('click',()=>{openSub('notes','Patch notes');const l=$('noteslist');l.scrollTop=0;l.focus({preventScroll:true});$('notes-new').style.display='none';try{localStorage.setItem('wm-notes',NOTES[0].id)}catch(e){}})}
 document.querySelectorAll('[data-back]').forEach(b=>b.addEventListener('click',closeCtrl));
 $('map-back').addEventListener('click',()=>{if(pickHost())openModes()}); // back from a host's map screen returns to the modes
@@ -135,6 +179,7 @@ function press(code,rep){
   if(obj.vt>0&&/^Digit[1-8]$/.test(code)&&castVote(+code.slice(5)-1))return;              // [Z57] number keys vote while the vote card is open
   keys[code]=true;if(code==='Tab'&&NET)renderPList();
   if(code==='KeyR')reload();
+  if(code==='KeyZ'&&!rep)toggleFlashlight();if(code==='KeyB'&&!rep)toggleFireMode();
   if(code==='KeyE')useInteract(rep);
   if(code==='KeyG'&&!rep)nadeHold();if(code==='KeyT'&&!rep)ARS.toss();
   if((code==='KeyV'||code==='KeyQ')&&!rep)melee();
@@ -178,5 +223,10 @@ addEventListener('wheel',e=>{
 },{passive:false});
 addEventListener('resize',()=>{renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()});
 
+/* [Z63] pause menu: one column, Resume, Controls, Settings, Main menu. The buttons are moved, not just restyled, so a
+   controller steps through them in the order shown; the main and end screens get them back where they were */
+{const s0=screen;screen=function(kind,title,msg){s0(kind,title,msg);const p=kind==='pause',b=$('ov-btns'),m=$('ov-more');
+   if(p)b.append($('ov-btn'),$('ctrl-btn'),$('set-btn'),$('ov-menu'));else{b.append($('ov-btn'),$('ov-keep'),$('ov-menu'));m.prepend($('set-btn'),$('ctrl-btn'))}
+   $('ov').classList.toggle('pause',p)}}
 /* [Z32] menu bits in the same ink style */
 {const st=document.createElement('style');st.textContent="#mapgo i{border:3px solid var(--inkc)!important;border-radius:6px 9px 5px 10px!important;box-shadow:4px 5px 0 rgba(23,23,31,.55)}\n#ov #maps .mapb{display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch}\n#maps .mapb i{border-bottom:3px solid var(--inkc)}\n#ov #maps .mapb{font-size:23px!important}#ov #maps .mapb small{font-size:17px!important;opacity:1}\n#ov.menu.sub #card{margin:auto!important;min-height:0!important}\n@media(max-width:560px){.srow{flex-wrap:nowrap!important}.srow label{flex:1}.srow input[type=range]{width:44vw!important;max-width:170px;min-width:0}}";document.head.appendChild(st)}

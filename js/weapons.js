@@ -422,7 +422,8 @@ function takeGun(i){if(owned[i])return;const l=gunList(),old=cw,full=mode==='zom
   if(full&&cw!==old){owned[old]=false;reserve[old]=0;ammoW[old]=0;upg[old]=0;if(WHL.last===old)WHL.last=-1;setTimeout(()=>{if(!owned[old])tintGun(old)},400)}hud()}
 function setupLoadout(){GSLOT.length=0;
   const z=mode==='zombie';
-  for(let i=0;i<WEAPONS.length;i++){owned[i]=z?i===0:!WEAPONS[i].won;reserve[i]=z?(i===0?48:0):1/0}
+  for(let i=0;i<WEAPONS.length;i++){owned[i]=z?i===0:!WEAPONS[i].won;reserve[i]=z?(i===0?48:0):1/0;delete singleFire[i]}
+  flashOn=true;
   ammoW=WEAPONS.map((w,i)=>magOf(i));cw=0;ammo=ammoW[0];burstN=0;wheelReset();
 }
 function shoot(){
@@ -503,6 +504,10 @@ function shootShotgun(Wp){
   const g0=cw;hud();if(ammo===0)setTimeout(()=>{if(cw===g0&&ammo===0)reload()},250);
 }
 /* ---------- [Z30] burst fire, grenade launcher, dry-gun swap ---------- */
+// flashlight on/off, and single fire for guns that are automatic or burst (other guns have one mode)
+const singleFire={};
+function toggleFlashlight(){if(state!=='play'||P.dead)return;flashOn=!flashOn;torch.intensity=flashOn?1.5:0;sfx('ui_tick',{ui:true,j:0})}
+function toggleFireMode(){const W=WEAPONS[cw];if(state!=='play'||P.dead||!(W.auto||W.burst))return;singleFire[cw]=!singleFire[cw];burstN=0;sfx('ui_tick',{ui:true,j:0});popup(gunName(cw)+': '+(singleFire[cw]?'single fire':W.burst?'burst fire':'automatic'),'#fff');hud()}
 let burstN=0,burstT=0;
 const glGeo=new THREE.CylinderGeometry(.055,.055,.17,10).rotateX(Math.PI/2),glTip=new THREE.SphereGeometry(.055,10,8).translate(0,0,.085),glMat=toon(0x3f5a3a);
 function spawnGL(pos,v,k,vis){const g=new THREE.Group();g.add(outlined(new THREE.Mesh(glGeo,glMat),.12),new THREE.Mesh(glTip,arrowMats.fl));g.position.copy(pos);g.lookAt(pos.clone().add(v));scene.add(g);arrows.push({m:g,v,dmg:dmgOf(11),life:4,vis,gl:true,k})}
@@ -650,7 +655,7 @@ function updateArrows(dt){
     const hits=ray2.intersectObjects(tg.concat(a.gl?nadeSolids():shootables),false); // launcher shells stop at the zombie windows, like grenades
     if(a.zap&&!a.vis&&tg.length&&!(hits[0]&&tg.includes(hits[0].object))){ // the bolt is a ball, not a line: a graze counts
       zapS.set(-dir.z,0,dir.x).normalize();zapU.crossVectors(zapS,dir);let g=null;
-      for(const[x,y]of[[.16,0],[-.16,0],[0,.16],[0,-.16]]){ray2.ray.origin.copy(prev).addScaledVector(zapS,x).addScaledVector(zapU,y);const q=ray2.intersectObjects(tg,false)[0];if(q&&(!g||q.distance<g.distance))g=q}
+      for(const[x,y]of[[.16,0],[-.16,0],[0,.16],[0,-.16]]){ray2.ray.origin.copy(prev).addScaledVector(zapS,x).addScaledVector(zapU,y);const q=ray2.intersectObjects(tg,false).find(h=>!h.object.userData.head);if(q&&(!g||q.distance<g.distance))g=q}
       if(g&&(!hits[0]||g.distance<hits[0].distance))hits.unshift(g)}
     if(hits.length){
       const h=hits[0],e=h.object.userData.enemy,rp=h.object.userData.rp;

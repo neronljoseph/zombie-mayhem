@@ -6,7 +6,8 @@ const V=(x,y,z)=>new THREE.Vector3(x,y,z),lerp=(a,b,t)=>a+(b-a)*t,cl=(x,a=0,b=1)
 // smooth curve through [[x,y],...] (monotone cubic)
 function curve(P){const n=P.length,d=[],m=[];for(let i=0;i<n-1;i++)d.push((P[i+1][1]-P[i][1])/(P[i+1][0]-P[i][0]));m[0]=d[0];m[n-1]=d[n-2];for(let i=1;i<n-1;i++)m[i]=d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]);
   return x=>{if(x<=P[0][0])return P[0][1];if(x>=P[n-1][0])return P[n-1][1];let i=0;while(x>P[i+1][0])i++;const h=P[i+1][0]-P[i][0],t=(x-P[i][0])/h,t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*P[i][1]+(t3-2*t2+t)*h*m[i]+(-2*t3+3*t2)*P[i+1][1]+(t3-t2)*h*m[i+1]}}
-function grid(nu,nv,f,{closed=true,uv=null,flip=false}={}){ // f(u,v) -> [x,y,z]
+function grid(nu,nv,f,{closed=true,uv=null,flip=false,fixed=false}={}){ // f(u,v) -> [x,y,z]
+  if(!fixed){nu=thin(nu);nv=thin(nv)}
   const P=[],U=[],I=[],R=nu+1;for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const p=f(i/nu,j/nv);P.push(...p);const q=uv?uv(i/nu,j/nv,p):[i/nu,j/nv];U.push(...q)}
   for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*R+i,b=a+1,c=a+R,d=c+1;flip?I.push(a,c,b,b,c,d):I.push(a,b,c,b,d,c)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));if(closed){let vol=0;const m=[0,0,0],cn=P.length/3;for(let i=0;i<P.length;i++)m[i%3]+=P[i]/cn;const q=i=>[P[i*3]-m[0],P[i*3+1]-m[1],P[i*3+2]-m[2]];for(let k=0;k<I.length;k+=3){const[a,b,c]=[q(I[k]),q(I[k+1]),q(I[k+2])];vol+=a[0]*(b[1]*c[2]-b[2]*c[1])+a[1]*(b[2]*c[0]-b[0]*c[2])+a[2]*(b[0]*c[1]-b[1]*c[0])}if(vol<0)for(let k=0;k<I.length;k+=3){const t=I[k];I[k]=I[k+1];I[k+1]=t}}
@@ -15,9 +16,9 @@ function grid(nu,nv,f,{closed=true,uv=null,flip=false}={}){ // f(u,v) -> [x,y,z]
   g.userData={nu,nv};return typeof LT!=='undefined'&&LT.eps?slim(g,nu,nv):g}
 // tube through stations [{p:[x,y,z],w,d,(t)}]: w across, d along the side vector's normal; bump(a,v) scales the radius
 function tube(S,{nu=28,nv=40,side=[1,0,0],bump=null,pow=1,cap=true,uv=null}={}){
-  const c=new THREE.CatmullRomCurve3(S.map(s=>V(...s.p)),false,'centripetal'),n=S.length-1,W=curve(S.map((s,i)=>[i/n,s.w*TH])),D=curve(S.map((s,i)=>[i/n,(s.d===undefined?s.w:s.d)*TH])),sd=V(...side);
+  const c=new THREE.CatmullRomCurve3(S.map(s=>V(...s.p)),false,'centripetal'),n=S.length-1,W=curve(S.map((s,i)=>[i/n,s.w*TH])),D=curve(S.map((s,i)=>[i/n,(s.d===undefined?s.w:s.d)*TH])),sd=V(...side);nu=thin(nu);nv=thin(nv);
   return grid(nu,nv,(u,v0)=>{let v=v0,k=1;if(cap){const e=.5/nv*1.2;if(v0===0||v0===1)k=.001;v=cl((v0*nv-1)/(nv-2))}const p=c.getPoint(v),t=c.getTangent(v),x=sd.clone().addScaledVector(t,-sd.dot(t)).normalize(),z=x.clone().cross(t).normalize(),a=u*Math.PI*2,b=bump?bump(a,v):1,C=Math.cos(a),Q=Math.sin(a),pw=q=>Math.sign(q)*Math.pow(Math.abs(q),pow);
-    p.addScaledVector(x,-pw(Q)*W(v)*b*k).addScaledVector(z,pw(C)*D(v)*b*k);return[p.x,p.y,p.z]},{uv,flip:false})}
+    p.addScaledVector(x,-pw(Q)*W(v)*b*k).addScaledVector(z,pw(C)*D(v)*b*k);return[p.x,p.y,p.z]},{uv,flip:false,fixed:true})}
 const merge=L=>{const A={position:[],normal:[],uv:[]},I=[];let o=0;for(const g of L){for(const k in A)for(const v of g.attributes[k].array)A[k].push(v);for(const i of g.index.array)I.push(i+o);o+=g.attributes.position.count}const g=new THREE.BufferGeometry();for(const k in A)g.setAttribute(k,new THREE.Float32BufferAttribute(A[k],k==='uv'?2:3));g.setIndex(I);return g};
 function mirror(g){const q=g.clone(),P=q.attributes.position.array,N=q.attributes.normal.array;for(let i=0;i<P.length;i+=3){P[i]*=-1;N[i]*=-1}const I=q.index.array;for(let i=0;i<I.length;i+=3){const t=I[i];I[i]=I[i+1];I[i+1]=t}return q}
 const ramp=new THREE.DataTexture(new Uint8Array([0,0,255,255]),4,1,THREE.LuminanceFormat);ramp.minFilter=ramp.magFilter=THREE.NearestFilter;ramp.needsUpdate=true;
@@ -35,7 +36,9 @@ const INK=inkMat(),INK2=inkMat(.6);
 let STAGE=2,TAG='',ZONE='',TH=1; // which joint, which colour zone, limb thickness
 function part(g,m,par,ink=INK){const q=new THREE.Mesh(g,m);q.userData.tag=TAG;q.userData.zone=ZONE;q.castShadow=q.receiveShadow=true;if(ink){const o=new THREE.Mesh(g,ink);o.castShadow=false;q.add(o)}par.add(q);return q}
 /* light versions: every smooth shape is built in full, then only the rows and columns that matter are kept (with the full shape's normals) */
-const LT={eps:0,scale:1,gap:0,px:1,fx:1};
+const LT={eps:0,scale:1,gap:0,px:1,fx:1,mesh:1};
+// [V20] the character menu's little pictures build their shapes on half the grid: the same look at that size, in about half the time
+const thin=n=>LT.mesh<1&&n>12?Math.max(12,Math.round(n*LT.mesh)):n;
 function slim(g,nu,nv){const P=g.attributes.position.array,N=g.attributes.normal.array,U=g.attributes.uv.array,R=nu+1,eps=LT.eps/LT.scale;
   const pick=(n,m,at)=>{const keep=[0,n],err=(a,b)=>{let mx=0,mi=-1;for(let i=a+1;i<b;i++){const t=(i-a)/(b-a);let e=0;for(let j=0;j<=m;j++){const A=at(a,j)*3,B=at(b,j)*3,Q=at(i,j)*3,dx=P[B]-P[A],dy=P[B+1]-P[A+1],dz=P[B+2]-P[A+2],qx=P[Q]-P[A],qy=P[Q+1]-P[A+1],qz=P[Q+2]-P[A+2],L=dx*dx+dy*dy+dz*dz,s=L>1e-12?cl((qx*dx+qy*dy+qz*dz)/L):0,d=Math.hypot(qx-dx*s,qy-dy*s,qz-dz*s),l=Math.hypot(qx-dx*t,qy-dy*t,qz-dz*t);e=Math.max(e,d,l*.22)}if(e>mx){mx=e;mi=i}}return[mx,mi]};
     const go=(a,b)=>{if(b-a<2)return;const[e,i]=err(a,b);if(e>eps){keep.push(i);go(a,i);go(i,b)}};
@@ -659,8 +662,8 @@ function makeHuman(L,opt={}){STAGE=1;CLEAN=1;BK=1e-5;const sp=LOOK.spec(L),keepW
       s.fragmentShader='varying vec4 vT;uniform vec3 uTeam;uniform float uTk;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb,uTeam*(.55+.75*dot(tx.rgb,vec3(.3,.6,.1))),uTk*vT.a);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.35;diffuseColor.rgb*=1.-zg*.35;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT.rgb*1.45,vec3(1.),zg);')};
     t.customProgramCacheKey=()=>'sv1';return t}
   // Q: how fine. 0 the character on screen, 1 the little pictures in the menu
-  const QS=[{eps:.0050,px:.6,fx:.62,N:1024},{eps:.011,px:.25,fx:.3,N:512}];
-  function shape(L,q,opt){const s=QS[q],keep={...LT};let G,list;Object.assign(LT,{eps:s.eps,px:s.px,fx:s.fx});try{G=makeHuman(L,opt);list=gather(G)}finally{Object.assign(LT,keep)}
+  const QS=[{eps:.0050,px:.6,fx:.62,N:1024},{eps:.011,px:.25,fx:.3,N:512},{eps:.011,px:.25,fx:.3,N:512,mesh:.5}];
+  function shape(L,q,opt){const s=QS[q],keep={...LT};let G,list;Object.assign(LT,{eps:s.eps,px:s.px,fx:s.fx,mesh:s.mesh||1});try{G=makeHuman(L,opt);list=gather(G)}finally{Object.assign(LT,keep)}
     const at=atlas(list,s.N),g=joined(list,at.map),A=g.attributes,n=A.position.count,J={...G.JT,head:G.neck.position.toArray(),na:G.NA.toArray()},si=new Uint8Array(n*4),sw=new Uint8Array(n*4),tint=new Uint8Array(n*4),P=A.position.array;
     for(let i=0;i<n;i++){const[a,b,w]=weigh(A.tag.array[i],P[i*3],P[i*3+1],P[i*3+2],J),k=Math.round(w*255);si[i*4]=a;si[i*4+1]=b;sw[i*4]=k;sw[i*4+1]=255-k;for(let j=0;j<3;j++)tint[i*4+j]=Math.round(A.tint.array[i*3+j]*255);tint[i*4+3]=A.team.array[i]*255}
     g.setAttribute('skinIndex',new THREE.BufferAttribute(si,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(sw,4,true));g.setAttribute('tint',new THREE.BufferAttribute(tint,4,true));g.deleteAttribute('tag');g.deleteAttribute('team');g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.5);
@@ -668,7 +671,7 @@ function makeHuman(L,opt={}){STAGE=1;CLEAN=1;BK=1e-5;const sp=LOOK.spec(L),keepW
   // a skirt hangs from the waist and follows each thigh towards its hem, less so in the middle
   const sm=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)},weigh=(t,x,y,z,J)=>t===18?[0,x>0?4:3,1-.80*sm(.93,.72,y)*sm(-.01,.075,Math.abs(x))]:ZR.weigh(t,x,y,z,J);
   // same joints and names as ZM.human, so the menu and the teammates can use either
-  function human(L,q=0,opt={relax:1}){const o=LOOK.spec(L),S=shape(L,q?1:0,opt),J=S.J,WY=1.04,root=new THREE.Group(),body=new THREE.Group(),mat=skinMat(S.tex),h={sv:1,o,root,body,mat,own:[mat,S.tex,S.g],legs:[],knees:[],arms:[],elbows:[],size:o.size,L1:.25,L2:.285,MT:S.MT};
+  function human(L,q=0,opt={relax:1}){const o=LOOK.spec(L),S=shape(L,q==='pic'?2:q?1:0,opt),J=S.J,WY=1.04,root=new THREE.Group(),body=new THREE.Group(),mat=skinMat(S.tex),h={sv:1,o,root,body,mat,own:[mat,S.tex,S.g],legs:[],knees:[],arms:[],elbows:[],size:o.size,L1:.25,L2:.285,MT:S.MT};
     root.add(body);root.scale.setScalar(o.size);const at=(par,p,f=[0,0,0])=>{const g=new THREE.Group();g.position.set(p[0]-f[0],p[1]-f[1],p[2]-f[2]);par.add(g);return g};
     h.waist=at(body,[0,WY,0]);h.head=at(body,J.head);for(let i=0;i<2;i++){h.legs.push(at(root,J.hip[i]));h.knees.push(at(h.legs[i],J.knee[i],J.hip[i]));h.arms.push(at(body,J.arm[i]));h.elbows.push(at(h.arms[i],J.elbow[i],J.arm[i]))}
     const pos=[[0,0,0],[0,WY,0],J.head,...J.hip,...J.knee,...J.arm,...J.elbow],bones=[body,h.waist,h.head,...h.legs,...h.knees,...h.arms,...h.elbows],sk=new THREE.Skeleton(bones,pos.map(p=>new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]))),id=new THREE.Matrix4();

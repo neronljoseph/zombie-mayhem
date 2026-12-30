@@ -100,7 +100,7 @@ const DOBJ=[];
 function doorMask(){let m=0;DOBJ.forEach((o,i)=>{if(o.open)m|=1<<i});return m}
 function barrelMask(){let m=0;barrels.forEach((b,i)=>{if(b.alive)m|=1<<i});return m}
 function netSnapshot(){
-  return{hr:houndRound?1:0,nh:nextHound,ob:[obj.step,obj.mask,Math.ceil(obj.t),...obj.picks,POWER?1:0,Math.round(obj.hp),obj.idle,obj.vt>0?[Math.ceil(obj.vt),...obj.cand]:0,obj.champ],wv:wave,ts:toSpawn,wt:waveTotal,dn:doorMask(),bm:barrelMask(),
+  return{bx:ZB?ZB.site:-1,hr:houndRound?1:0,nh:nextHound,ob:[obj.step,obj.mask,Math.ceil(obj.t),...obj.picks,POWER?1:0,Math.round(obj.hp),obj.idle,obj.vt>0?[Math.ceil(obj.vt),...obj.cand]:0,obj.champ],wv:wave,ts:toSpawn,wt:waveTotal,dn:doorMask(),bm:barrelMask(),
     e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0)|(e.fuse>0?4:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e),e.bar?e.bar.idx*4+(e.wph==='tear'?2:e.wph==='climb'?3:1):0]),
     dr:drops.map(d=>[d.id,PU.indexOf(d.p),R1(d.x),R1(d.y),R1(d.z)]),bb:mode==='zombie'?BARS.map(b=>b.boards):null};
 }
@@ -111,8 +111,9 @@ function applyWorld(W){
   if(Array.isArray(W.ob)){if(W.ob[6])setPower(true);const o=W.ob,first=!NET.synced,pk=o.slice(3,6).map(v=>clamp(v|0,0,5));if(pk.join()!==obj.picks.join()){obj.picks=pk;objShow()}
     if(first){obj.step=Math.min(o[0]|0,3);obj.mask=o[1]|0;objShow()}else objSet(o[1]|0,o[0]|0);if(Math.abs(obj.t-(+o[2]||0))>1.5)obj.t=+o[2]||0;
     if(o.length>7){obj.hp=clamp(+o[7]||0,0,100);obj.idle=o[8]|0;const v=Array.isArray(o[9])?o[9]:null;if(v){obj.cand=v.slice(1,9).map(c=>[String(c[0]),c[1]|0]);if(Math.abs(obj.vt-(v[0]|0))>1.5)obj.vt=clamp(v[0]|0,0,10)}else obj.vt=0;obj.champ=String(o[10]||'')}}
+  if(mode==='zombie'&&Number.isInteger(W.bx))boxSync(W.bx);
   if(state==='over')return;
-  if(!NET.synced){NET.synced=true;if(mode==='zombie'&&wv>1){cash+=Math.min(wv*250,5000);popup('Late join bonus +$'+Math.min(wv*250,5000),'#b5e48c')}setTimeout(()=>placeBox(true),0);wave=wv;waveDone=(W.ts|0)+list.length===0&&wv>0}
+  if(!NET.synced){NET.synced=true;if(mode==='zombie'&&wv>1){cash+=Math.min(wv*250,5000);popup('Late join bonus +$'+Math.min(wv*250,5000),'#b5e48c')}wave=wv;waveDone=(W.ts|0)+list.length===0&&wv>0}
   else if(wv>wave){wave=wv;netWaveStarted()}
   toSpawn=W.ts|0;waveTotal=W.wt|0;
   if(mode==='zombie'){const dm=W.dn|0;DOBJ.forEach((o,i)=>{if((dm>>i)&1&&!o.open)openDebrisIdx(i,true)})}

@@ -761,14 +761,18 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=dc605ae519');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=dc605ae519'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=ed1afab88b');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=ed1afab88b'});
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
       s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
     t.customProgramCacheKey=()=>'zr1';return t}
   const MIX=['worker','punk','flannel','girl','bobgirl','teen','beanie'];
   const pick=e=>{const o=e.zm.o,k={crawl:'crawler',sprint:'sprinter',slow:'slow'}[e.kind];if(k)return k;if(e.boss)return'boss';if(e.tough)return'mega';if(e.bloat)return'bloater';if(e.spit)return'spitter';if(o.top===5)return'guard';return MIX[Math.floor(o.seed[0]*MIX.length*.999)]};
+  // centre and half sizes of the vertices that belong to the head bone (bone 2)
+  function headBox(m){if(m.hb)return m.hb;const g=m.geo[1],P=g.attributes.position,I=g.attributes.skinIndex,W=g.attributes.skinWeight,A=W.array,n=W.itemSize,one=A instanceof Uint8Array?255:A instanceof Uint16Array?65535:1,lo=[9,9,9],hi=[-9,-9,-9];
+    for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<n;k++)if(I.array[i*n+k]===2)w+=A[i*n+k];if(w<one*.5)continue;[P.getX(i),P.getY(i),P.getZ(i)].forEach((v,j)=>{v-=m.J.head[j];lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v)})}
+    return m.hb={c:lo.map((v,j)=>(v+hi[j])/2),r:lo.map((v,j)=>(hi[j]-v)/2*1.05)}}
   // put the new body on a zombie the game has already set up
   function dress(e){if(e.zr||!e.zm||!ready)return;const m=M[pick(e)];if(!m)return;const J=m.J,z=e.zm,kill=[];
     e.g.traverse(q=>{if(q.isMesh&&!(q.material&&(q===e.shd||q.userData.pipe||(q.parent&&q.parent.userData.pipe)))&&!e.hits.includes(q))kill.push(q)});for(const q of kill)if(q.parent)q.parent.remove(q);
@@ -776,8 +780,8 @@ const ZR=(()=>{
     for(let i=0;i<2;i++){e.legs[i].position.set(...J.hip[i]);e.knees[i].position.set(J.knee[i][0]-J.hip[i][0],J.knee[i][1]-J.hip[i][1],J.knee[i][2]-J.hip[i][2]);e.arms[i].position.set(...J.arm[i]);const E=J.elbow[i],A=J.arm[i];e.elbows[i].position.set(E[0]-A[0],E[1]-A[1],E[2]-A[2])}
     const at=[[0,0,0],[0,WY,0],J.head,...J.hip,...J.knee,...J.arm,...J.elbow],bones=[e.body,waist,z.head,...e.legs,...e.knees,...e.arms,...e.elbows],sk=new THREE.Skeleton(bones,at.map(p=>new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]))),mat=material(m),id=new THREE.Matrix4();
     const mk=(g,t)=>{const q=new THREE.SkinnedMesh(g,t);q.bind(sk,id);q.raycast=()=>{};e.g.add(q);return q},a=mk(m.geo[1],mat),b=mk(m.geo[0],ink);a.castShadow=a.receiveShadow=true;b.castShadow=b.receiveShadow=false;b.visible=false;
-    // the head's hit shape sits where the new head is
-    for(const q of e.hits)if(q.userData.head)q.position.y=J.head[1]+.14;
+    // the head's hit shape is fitted to this model's head and moves with it, so near misses are misses
+    const hb=headBox(m);for(const q of e.hits)if(q.userData.head){z.head.add(q);q.position.set(...hb.c);q.scale.set(...hb.r);q.rotation.set(0,0,0)}
     e.zr={m,a,b,lod:1};z.parts=[];z.mat={userData:{U:{uBend:{value:{set:(x,y,c)=>waist.rotation.set(x,y,c)}},uBite:{value:0}}}};e.mat={color:new THREE.Color(z.o.skin)};e.mats=[mat];e.zr.waist=waist;worn.push(e)}
   // a bloater about to blow (e.fuse 0 to 1): its body swells, throbs faster and faster, and lights up
   function fuse(e){const z=e.zr,f=e.fuse||0;if(!(f>0)){if(z.fz){z.fz=0;z.waist.scale.setScalar(1)}return}z.fz=1;const b=Math.sin(f*f*34),s=1+.30*f*f+.05*f*b;z.waist.scale.set(s*1.02,1+(s-1)*.55,s*1.06);if(!(e.flash>0)){const g=Math.max(0,b)*f*.75+f*.15;e.mats[0].emissive.setRGB(.42*g,.70*g,.10*g)}}
@@ -1129,7 +1133,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
     const up=n.clone().multiplyScalar(ca).addScaledVector(pole,Math.sqrt(Math.max(0,1-ca*ca))),fore=n.clone().multiplyScalar(D).addScaledVector(up,-L1).normalize(),qa=aim(up,V(s*.4,0,1));a.quaternion.copy(qa);e.quaternion.copy(q1.copy(qa).invert()).multiply(aim(fore,V(s,.3,.3)))}
   const taken=rp=>[...rps.values()].map(r=>r!==rp&&r.hu?r.hu.n:-1),codeOf=rp=>{const c=rp.pres&&rp.pres.lk;return typeof c==='string'&&c.length<90?c:''};
   function dress(rp,code=''){const own=LOOK.decode(code);const ids=[...rps.keys(),rp.peer,NET&&NET.me].filter((v,i,a)=>v&&a.indexOf(v)===i).sort(),used=taken(rp);let n=Math.max(0,ids.indexOf(rp.peer))%4;for(let k=0;k<4&&used.includes(n);k++)n=(n+1)%4;
-    const old=rp.hu;if(!old)rp.body.traverse(o=>{if(o.isMesh)o.material=HIDE});if(old){rp.body.remove(old.root);old.free();for(const g of[rp.hamG,rp.knfG])if(g&&g.parent)g.parent.remove(g)}const h=HUMAN(own||LOOK.PRE[n][1],0,{});h.n=own?-1:n;h.code=code;h.at=performance.now();rp.body.add(h.root);h.gun=new THREE.Group();(h.sv?h.body:h.root).add(h.gun);if(h.sv)for(const q of rp.hits)if(q.userData.head)q.position.y=1.70;h.w=-1;rp.hu=h}
+    const old=rp.hu;if(!old)rp.body.traverse(o=>{if(o.isMesh)o.material=HIDE});if(old){rp.body.remove(old.root);old.free();for(const g of[rp.hamG,rp.knfG])if(g&&g.parent)g.parent.remove(g)}const h=HUMAN(own||LOOK.PRE[n][1],0,{});h.n=own?-1:n;h.code=code;h.at=performance.now();rp.body.add(h.root);h.gun=new THREE.Group();(h.sv?h.body:h.root).add(h.gun);if(h.sv)for(const q of rp.hits)if(q.userData.head){q.position.y=1.70;q.scale.setScalar(.6)}h.w=-1;rp.hu=h}
   function arm(rp){const h=rp.hu,i=rp.w|0;if(h.w!==i&&guns[i]&&guns[i].userData.model&&WA.SP[i]){h.w=i;for(const c of[...h.gun.children])h.gun.remove(c);const m=guns[i].userData.model.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(1);m.visible=true;const own=[];m.traverse(o=>{if(o.isMesh&&(o.material.vertexColors||o.geometry.type==='RingGeometry'&&o.material.transparent))own.push(o)});for(const o of own)o.parent.remove(o);h.gun.add(m)} // without the first-person hands and the dark ring around the scope view
     const s=WA.SP[h.w];if(!s)return;const one=Math.abs(s.l[0][2]-s.r[2])<.12,g=h.gun;g.scale.setScalar(SC*(one?1.3:1.08));g.position.set(one?-.01:-.17,one?1.33:1.16,one?.56:.27);g.rotation.set(clamp(rp.pitch,-1,1)-(one?.06:.2)+(h.lean||0),Math.PI+(one?.08:.34),0,'YXZ');g.updateMatrix();
     const ham=rp.hamG&&rp.hamG.visible,knf=rp.knfG&&rp.knfG.visible;g.visible=!ham;
@@ -1148,7 +1152,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 // [V18] the new survivors live in their own file; the older bodies stand in until it has loaded, or if it can't
 let SV=null;const HUMAN=(L,q,o)=>{if(SV)try{return SV.human(L,q,o)}catch(e){console.warn('survivor',e)}return ZM.human(L,q)};
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-{const s=document.createElement('script');s.src='js/survivors.js?v=dc605ae519';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
+{const s=document.createElement('script');s.src='js/survivors.js?v=ed1afab88b';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
 const DRESS=(()=>{
   const TABS=[['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
@@ -1191,12 +1195,19 @@ const DRESS=(()=>{
   {const a=new THREE.DirectionalLight(0xfff4e0,.95);a.position.set(1.5,2,3);ts.add(a,new THREE.AmbientLight(0xffffff,.62))}
   function snap(cam,look){const key=cam+LOOK.encode(look);if(memo.has(key))return memo.get(key);
     if(!tr){tr=new THREE.WebGLRenderTarget(N,N,{format:THREE.RGBAFormat});buf=new Uint8Array(N*N*4);c1=doc.createElement('canvas');c1.width=c1.height=N;c2=doc.createElement('canvas');c2.width=c2.height=M}
-    const h=HUMAN(look,1.35),[y,H,turnY]=(h.sv?CAMN:CAM)[cam];h.root.rotation.y=turnY;pose(h,0);ts.add(h.root);const oR=ZR.INKU.R.value.clone(),oW=ZR.INKU.W.value;ZR.INKU.R.value.set(N,N);ZR.INKU.W.value=.9;const yy=y*(cam==='full'?1:h.size)+(cam==='head'&&look.hair===12?.07:look.hair===4||look.hair===18||look.hair===10?.04:look.hair>13&&look.hair<20&&cam==='head'?-.03:0),d=H/2/Math.tan(tc.fov*Math.PI/360);tc.position.set(0,yy,d);tc.lookAt(0,yy,0);
+    const h=HUMAN(look,'pic'),[y,H,turnY]=(h.sv?CAMN:CAM)[cam];h.root.rotation.y=turnY;pose(h,0);ts.add(h.root);const oR=ZR.INKU.R.value.clone(),oW=ZR.INKU.W.value;ZR.INKU.R.value.set(N,N);ZR.INKU.W.value=.9;const yy=y*(cam==='full'?1:h.size)+(cam==='head'&&look.hair===12?.07:look.hair===4||look.hair===18||look.hair===10?.04:look.hair>13&&look.hair<20&&cam==='head'?-.03:0),d=H/2/Math.tan(tc.fov*Math.PI/360);tc.position.set(0,yy,d);tc.lookAt(0,yy,0);
     const cl=renderer.getClearColor(new THREE.Color()).clone(),al=renderer.getClearAlpha(),old=renderer.getRenderTarget(),sh=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,0);renderer.setRenderTarget(tr);renderer.clear();renderer.render(ts,tc);renderer.readRenderTargetPixels(tr,0,0,N,N,buf);renderer.setRenderTarget(old);renderer.setClearColor(cl,al);renderer.shadowMap.autoUpdate=sh;ZR.INKU.R.value.copy(oR);ZR.INKU.W.value=oW;ts.remove(h.root);h.free();
     const g=c1.getContext('2d'),im=g.createImageData(N,N);for(let r=0;r<N;r++)im.data.set(buf.subarray((N-1-r)*N*4,(N-r)*N*4),r*N*4);g.putImageData(im,0,0);
     const q=c2.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,M,M);q.imageSmoothingQuality='high';for(let a=0;a<8;a++)q.drawImage(c1,Math.cos(a*.785)*1.5,Math.sin(a*.785)*1.5,M,M);q.globalCompositeOperation='source-in';q.fillStyle='#17171f';q.fillRect(0,0,M,M);q.globalCompositeOperation='source-over';q.drawImage(c1,0,0,M,M);
-    const u='url('+c2.toDataURL()+')';if(memo.size>260)memo.delete(memo.keys().next().value);memo.set(key,u);if(++built>40){built=0;ZM.trim()}return u}
-  function pictures(){if(performance.now()<due)return;const t0=performance.now();for(const t of tiles){if(!t.b.offsetParent)continue;let v=t.v||(t.k==='sex'?other(t.n):{...L,[t.k]:t.n});if(t.k==='eyew'||t.k==='mark'||t.k==='beard')v={...v,eyew:t.k==='eyew'?t.n:0};if(t.k==='hair')v={...v,hat:0,eyew:0};const at=t.cam+LOOK.encode(v);if(t.at===at)continue;t.at=at;t.i.style.backgroundImage=snap(t.cam,v);if(performance.now()-t0>9)return}}
+    const u='url('+c2.toDataURL()+')';if(memo.size>600)memo.delete(memo.keys().next().value);memo.set(key,u);if(++built>40){built=0;ZM.trim()}return u}
+  // [V20] a picture only depends on what is inside its frame, so choices outside it leave it alone
+  const HID={head:['leg','pants','shoe','boot','glove','gloveC'],chest:['shoe','boot'],legs:['hair','hairC','beard','face','iris','mark','eyew','hat','hatC'],
+    feet:['hair','hairC','beard','face','iris','mark','eyew','hat','hatC','top','topC','top2','glove','gloveC','gear','gearC']};
+  const framed=(cam,v)=>{if(!HID[cam])return v;const n={...v};for(const k of HID[cam])n[k]=0;return n};
+  // drawing a new one takes a moment: one at a time with a few smooth frames between, and none while the character is being turned
+  function pictures(){const t0=performance.now(),still=px===null&&goal===null&&Math.abs(vy)<.2;let drawn=false;for(const t of tiles){if(!t.b.offsetParent)continue;let v=t.v||(t.k==='sex'?other(t.n):{...L,[t.k]:t.n});if(t.k==='eyew'||t.k==='mark'||t.k==='beard')v={...v,eyew:t.k==='eyew'?t.n:0};if(t.k==='hair')v={...v,hat:0,eyew:0};v=framed(t.cam,v);const at=t.cam+LOOK.encode(v);if(t.at===at)continue;
+    if(!memo.has(at)){if(drawn||!still||t0<due)continue;drawn=true}t.at=at;t.i.style.backgroundImage=snap(t.cam,v)}
+    if(drawn){const t1=performance.now();due=t1+Math.min(250,(t1-t0)*.8)}}
   // --- standing there: breathing, weight on one leg, a look around
   function pose(h,t){const b=Math.sin(t*1.7),w=Math.sin(t*.45);h.body.position.y=0;h.body.rotation.set(.0,0,w*.012);h.body.scale.y=1+b*.004;const wide=h.o.b==='hf'||h.o.b==='ff'?.14:h.o.b==='hs'||h.o.b==='fs'?.07:0;
     for(let i=0;i<2;i++){const s=i?1:-1;h.arms[i].rotation.set(-.06+b*.012,0,s*(.17+wide+b*.01));h.elbows[i].rotation.set(-.3-b*.02,0,-s*.05);h.legs[i].rotation.set(i?-.04:.03,s*.16,s*.075);h.knees[i].rotation.x=.02}

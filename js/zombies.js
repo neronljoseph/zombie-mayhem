@@ -29,7 +29,7 @@ function hud(){
   $('score').textContent='Score '+score;$('wave').textContent=NET&&NET.mode==='dm'?'K '+(P.k||0)+' · D '+(P.deaths||0):(mode==='zombie'?'Round ':'Wave ')+Math.max(1,wave);
   $('cash').textContent='$'+cash;$('cash').style.display=mode==='zombie'?'block':'none';$('perks').style.bottom=mode==='zombie'?'76px':'18px';
   wheelSync();
-  const Wp=WEAPONS[cw];$('ammoname').textContent=gunName(cw);
+  const Wp=WEAPONS[cw];$('ammoname').textContent=gunName(cw)+(singleFire[cw]?' (single)':'');
   $('ammotxt').textContent=reserve[cw]===1/0?ammo+' / '+magOf(cw):ammo+' | '+reserve[cw];
   $('gren').textContent='Grenades '+(P.gren||0)+(P.monk>0?' · Monkeys '+P.monk:'');$('ammosub').innerHTML=reloading?(Wp.proj?'Cranking...':'Reloading...'):(ammo===0&&reserve[cw]<=0?'Out of ammo!':Wp.proj?'Explosive bolts':(ammo===0?'Press R':'&nbsp;'));
 }

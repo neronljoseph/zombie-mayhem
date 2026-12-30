@@ -1,13 +1,27 @@
 /* notes.js: what the Patch notes window on the main menu shows, newest first.
    Write for players, not developers: a few short lines saying what they get. No technical details or internal names.
-   To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id. */
+   To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id.
+   Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
-{id:'2026-12-30-mouse',title:'Mouse stays put',date:'December 30, 2026',items:[
+{id:'2026-12-30-menus',title:'Tidier menus',date:'December 30, 2026',at:'2026-12-30T18:02Z',items:[
+  'The pause menu is now one neat list.',
+  'The character screen runs smoother.',
+  'Patch notes show when each update arrived.']},
+{id:'2026-12-30-touch',title:'Simpler phone controls',date:'December 30, 2026',at:'2026-12-30T18:03Z',items:[
+  'Tap the right side of the screen to shoot, hold to keep firing, drag to aim.',
+  'Fewer buttons. Swipe down on jump to duck, and up on grenade to throw a Monkey Bomb.',
+  'Tap the ammo box to swap guns, or hold it for the wheel. Shooting a zombie up close stabs it.']},
+{id:'2026-12-30-gameplay',title:'Power up',date:'December 30, 2026',at:'2026-12-30T18:01Z',items:[
+  'Headshots now have to actually hit the head.',
+  'Switch automatic and burst guns to single fire with B, and your flashlight with Z (or Use on a phone when there is nothing else to use).',
+  'Turning on the power costs $2500.',
+  'The mystery box shows up once the power is on and moves every round.']},
+{id:'2026-12-30-mouse',title:'Mouse stays put',date:'December 30, 2026',at:'2026-12-30T17:30Z',items:[
   'If the mouse cursor ever shows over the game, click once to grab it and aim normally again.']},
-{id:'2026-12-30-phone',title:'Your buttons, your way',date:'December 30, 2026',items:[
+{id:'2026-12-30-phone',title:'Your buttons, your way',date:'December 30, 2026',at:'2026-12-30T15:44Z',items:[
   'Playing on a phone held sideways now fits the screen.',
   'Controller buttons can now be changed under Settings.']},
-{id:'2026-12-30-outfits4',title:'Make it yours',date:'December 30, 2026',items:[
+{id:'2026-12-30-outfits4',title:'Make it yours',date:'December 30, 2026',at:'2026-12-30T15:30Z',items:[
   'Radio quest: the radio needs power, the antenna is upstairs, the battery drains if you go down with it, and the circuit board is locked in a cage.',
   'Zombies attack the radio while you hold out. Win for a free self-revive, then escape or keep playing.',
   'An on-screen task now points you to the power switch.',
@@ -17,27 +31,27 @@ const NOTES=[
   'Create your own from the main menu. Friends see it online, and saved characters carry over.',
   'Switching between man and woman changes the hair and clothes too. New: blouse, cropped jacket, skirt and leggings.',
   'Bug fixes, including zombies walking through walls or getting stuck.']},
-{id:'2026-12-30-weapons',title:'New toys',date:'December 30, 2026',items:[
+{id:'2026-12-30-weapons',title:'New toys',date:'December 30, 2026',at:'2026-12-30T14:37Z',items:[
   'Monkey Bombs: throw one with T (D-pad down) and watch the zombies chase it.',
   'Two new wonder weapons in the mystery box: the Storm Coil and the Gale Cannon.',
   'Upgraded guns get new names, looks, sounds and powers.',
   'You can carry two guns in Zombies, so choose wisely.',
   'Buying a gun or opening the box takes two presses. No more accidents!']},
-{id:'2026-12-30-survive',title:'Power and new dangers',date:'December 30, 2026',items:[
+{id:'2026-12-30-survive',title:'Power and new dangers',date:'December 30, 2026',at:'2026-12-30T14:20Z',items:[
   'Find the power switch to light up the rooms and turn on perks and upgrades. It\'s in the Basement, Parking Garage or Boiler Room.',
   'Go down in co-op and you lose your perks.',
   'Zombies get nastier at rounds 5, 10 and 15.',
   'Bloaters now explode into poison gas. Shoot them early!',
   'Fresh looks for the zombies and dogs.']},
-{id:'2026-12-29-world',title:'A bigger world',date:'December 29, 2026',items:[
+{id:'2026-12-29-world',title:'A bigger world',date:'December 29, 2026',at:'2026-12-30T03:31Z',items:[
   'New map: Mayhem High, with an escape through the roof.',
   'A hand-drawn art style, new sounds and music, and bigger explosions.',
   'New crawlers, sprinters and slow walkers. Zombies also climb after you now.']},
-{id:'2026-12-29-combat',title:'Better combat',date:'December 29, 2026',items:[
+{id:'2026-12-29-combat',title:'Better combat',date:'December 29, 2026',at:'2026-12-30T03:10Z',items:[
   'Seven more guns, a knife, and new reload and sprint animations.',
   'Hold the grenade button to see where it will land.',
   'Hold X for the weapon wheel.']},
-{id:'2026-12-29-play',title:'Play together',date:'December 29, 2026',items:[
+{id:'2026-12-29-play',title:'Play together',date:'December 29, 2026',at:'2026-12-30T02:38Z',items:[
   'Team deathmatch, match lobbies and easier menus for hosting and joining.',
   'When the host pauses, everyone pauses.',
   'Controller and touch controls.']}

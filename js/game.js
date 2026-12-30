@@ -118,8 +118,8 @@ function update(dt){
   swapT=Math.max(0,swapT-dt);cd=Math.max(0,cd-dt);recoil=Math.max(0,recoil-dt*8);
   if(handsBusy())burstN=0;
   if(burstN>0){burstT-=dt;if(burstT<=0){if(reloading||ammo<=0||P.dead)burstN=0;else{burstN--;burstT+=Wp.gap;cd=0;shoot()}}}
-  if(pressed&&drySwap());else if(Wp.burst){if(pressed&&cd<=0&&!burstN&&ammo>0&&!reloading&&swapT<=0){burstN=Wp.burst-1;burstT=Wp.gap;shoot()}else if(pressed)shoot()}
-  else if(Wp.launch){if(pressed)fireGL()}else if(Wp.proj){if(pressed)fireBolt()}else if(Wp.plasma){if(pressed)fireZap()}else if(Wp.auto?held:pressed)shoot();
+  if(pressed&&drySwap());else if(Wp.burst&&!singleFire[cw]){if(pressed&&cd<=0&&!burstN&&ammo>0&&!reloading&&swapT<=0){burstN=Wp.burst-1;burstT=Wp.gap;shoot()}else if(pressed)shoot()}
+  else if(Wp.launch){if(pressed)fireGL()}else if(Wp.proj){if(pressed)fireBolt()}else if(Wp.plasma){if(pressed)fireZap()}else if(Wp.auto&&!singleFire[cw]?held:pressed)shoot();
   if(reloading&&Wp.shells){rt-=dt;if(rt<=0){ammo++;reserve[cw]--;sfx('shell_in',{dry:true});hud();
       if(ammo<magOf(cw)&&reserve[cw]>0)rt=Wp.reload*MOD.reload;else{reloading=false;if(reloadEmpty){pumpT=.58;reloadEmpty=false}}}}
   else if(reloading){rt-=dt;if(rt<=0){reloading=false;const take=Math.min(magOf(cw)-ammo,reserve[cw]);ammo+=take;reserve[cw]-=take;hud()}}
