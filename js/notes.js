@@ -3,6 +3,8 @@
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-30-saved',title:'Keep your characters',date:'December 30, 2026',items:[
+  'Save up to six characters under Customize character and switch between them.']},
 {id:'2026-12-30-cracks',title:'Cracks, not blotches',date:'December 30, 2026',at:'2026-12-30T18:29Z',items:[
   'Explosions now crack the floor and nearby walls instead of leaving round patches.']},
 {id:'2026-12-30-chase2',title:'Run!',date:'December 30, 2026',at:'2026-12-30T18:20Z',items:[
