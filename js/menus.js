@@ -117,7 +117,7 @@ $('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').valu
 applySet();
 document.addEventListener('pointerlockerror',()=>{fallback=true;tip()});
 document.addEventListener('pointerlockchange',()=>{
-  if(document.pointerLockElement===canvas){lockedOnce=true}
+  if(document.pointerLockElement===canvas){lockedOnce=true;mouseDown=false;adsHeld=false}   // [M1] the click that grabs the mouse does not shoot
   else if(state==='play'&&lockedOnce)pauseGame()
   tip();
 });
@@ -151,6 +151,8 @@ addEventListener('keyup',e=>release(mapKey(e.code)));
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouseDown=false;adsHeld=false;WHL.downAt=0;wheelClose(false)});
 canvas.addEventListener('mousedown',e=>{if(netFrozen())return;if(e.button===0)mouseDown=true;if(e.button===2)adsHeld=true});
 addEventListener('mouseup',e=>{if(e.button===0)mouseDown=false;if(e.button===2)adsHeld=false});
+// [M1] the cursor is showing over the game: the next mouse click takes the mouse again. A browser can refuse the first try, e.g. resuming straight after Esc.
+addEventListener('pointerdown',e=>{if(state==='play'&&e.pointerType==='mouse'&&document.pointerLockElement!==canvas&&!(e.target.closest&&e.target.closest('button,input,select')))lock()});
 addEventListener('contextmenu',e=>{if(state==='play'||e.target===canvas)e.preventDefault()});
 let SENS=5;try{SENS=+localStorage.getItem('mm-sens')||5}catch(e){}
 let swX=0,swY=0;

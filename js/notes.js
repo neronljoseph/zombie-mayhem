@@ -2,6 +2,8 @@
    Write for players, not developers: a few short lines saying what they get. No technical details or internal names.
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id. */
 const NOTES=[
+{id:'2026-12-30-mouse',title:'Mouse stays put',date:'December 30, 2026',items:[
+  'If the mouse cursor ever shows over the game, click once to grab it and aim normally again.']},
 {id:'2026-12-30-phone',title:'Your buttons, your way',date:'December 30, 2026',items:[
   'Playing on a phone held sideways now fits the screen.',
   'Controller buttons can now be changed under Settings.']},

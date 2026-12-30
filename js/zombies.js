@@ -35,7 +35,7 @@ function hud(){
 }
 function tip(){
   const locked=document.pointerLockElement===canvas;
-  $('tip').textContent=state==='play'&&!locked&&!touch.on&&!pad.on?'Mouse look blocked here: drag with the mouse (or use arrow keys) to look, F to shoot':'';
+  $('tip').textContent=state==='play'&&!locked&&!touch.on&&!pad.on?'Click the game to grab the mouse. If the cursor stays, drag to look (or use arrow keys), F to shoot':'';
 }
 
 /* ---------- enemies ---------- */
