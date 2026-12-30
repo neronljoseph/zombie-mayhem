@@ -167,24 +167,27 @@ const LOOK=(()=>{
     ['sex','Gender','body',['Man','Woman']],['build','Build','body',['Slim','Athletic','Strong','Heavy']],['tall','Height','body',['Short','Average','Tall']],['skin','Skin','body','#',SKINS],
     ['hair','Hairstyle','hair',['Bald','Buzz cut','Crop','Slicked back','Quiff','Curtains','Spiky','Messy','Shaggy','Curls','Afro','Dreads','Mohawk','Pixie','Bob','Long','Ponytail','Twin tails','Bun','Braids']],['hairC','Hair colour','hair','#',HAIRS],['beard','Facial hair','hair',['None','Stubble','Moustache','Goatee','Full beard']],
     ['face','Expression','face',['Grin','Calm','Serious','Smirk','Shout']],['iris','Eye colour','face','#',EYES],['mark','Marks','face',['None','Plaster','Scar','Freckles','War paint']],['eyew','On the face','face',['Nothing','Glasses','Sunglasses','Goggles','Eye patch','Bandana']],
-    ['top','Top','clothes',['Work vest','Crop top','T-shirt','Shirt and tie','Flannel','Police shirt','Tank top','Striped tee','Hoodie','Leather jacket','Varsity jacket','Tactical vest']],['topC','Main colour','clothes','#',CLOTH],['top2','Second colour','clothes','#',CLOTH],
-    ['leg','Bottoms','clothes',['Jeans','Cargo pants','Track pants','Shorts']],['pants','Bottoms colour','clothes','#',CLOTH],['shoe','Shoes','clothes',['Boots','High-tops']],['boot','Shoe colour','clothes','#',CLOTH],
+    ['top','Top','clothes',['Work vest','Crop top','T-shirt','Shirt and tie','Flannel','Police shirt','Tank top','Striped tee','Hoodie','Leather jacket','Varsity jacket','Tactical vest','Cropped jacket','Blouse']],['topC','Main colour','clothes','#',CLOTH],['top2','Second colour','clothes','#',CLOTH],
+    ['leg','Bottoms','clothes',['Jeans','Cargo pants','Track pants','Shorts','Skirt','Leggings']],['pants','Bottoms colour','clothes','#',CLOTH],['shoe','Shoes','clothes',['Boots','High-tops']],['boot','Shoe colour','clothes','#',CLOTH],
     ['hat','Headwear','gear',['None','Cap','Backwards cap','Beanie','Hard hat','Headband','Helmet']],['hatC','Headwear and bandana colour','gear','#',CLOTH],['glove','Gloves','gear',['None','Fingerless','Full']],['gloveC','Glove colour','gear','#',CLOTH],
     ['gear','Gear','gear',['None','Backpack','Shoulder bag','Knee pads','Shoulder pads','Bandolier']],['gearC','Gear colour','gear','#',CLOTH]],
     N=f=>f[3]==='#'?f[4].length:f[3].length,
     HAIR=['bald','buzz','crop','slick','quiff','curtain','spikes','mop','shaggy','curls','afro','dreads','mohawk','pixie','bob','long','pony','twin','bun','braids'],HAT=['','cap','bcap','beanie','hardhat','band','helmet'],
-    BUILD=[['t','m','hs','hf'],['f','fa','fs','ff']],LONG=[8,9,10];
+    BUILD=[['t','m','hs','hf'],['f','fa','fs','ff']],LONG=[8,9,10,12];
+  // [V19] what changes along when the gender is switched: hairstyle, facial hair, top and bottoms. Uniforms, colours, gear and curly or afro hair stay
+  const TO=[{hair:{13:2,14:5,15:8,16:4,17:6,18:3,19:11},top:{1:6,12:9,13:3},leg:{4:0,5:2}},{hair:{0:13,1:13,2:14,3:18,4:16,5:15,6:17,7:14,8:15,11:19,12:16},top:{2:1,3:13,4:12,6:1,8:12,9:12},leg:{0:4,1:5,2:5,3:4}}],SUIT=['hair','beard','top','leg'];
+  function swap(L,sex,had){const n={...L,sex};if(sex===L.sex)return n;if(had){for(const k of SUIT)n[k]=had[k];return n}for(const k in TO[sex])if(TO[sex][k][L[k]]!==undefined)n[k]=TO[sex][k][L[k]];if(sex)n.beard=0;return n}
   const mk=v=>{const L={};F.forEach((f,i)=>{L[f[0]]=v[i]|0});return L},
-    PRE=[['Officer',[0,1,1,4,2,9,0,0,3,0,0,5,5,0,1,4,0,3,1,4,2,3,2,19]],['Builder',[0,1,1,2,8,3,0,0,2,0,3,0,13,12,1,5,0,19,4,12,2,19,0,3]],['Student',[0,0,1,1,6,1,0,0,1,0,0,4,15,4,1,2,0,19,0,6,2,19,1,9]],['Athlete',[1,0,1,6,16,0,0,1,0,0,0,1,8,0,1,4,0,14,0,6,2,14,3,3]]].map(([n,v])=>[n,mk(v)]);
+    PRE=[['Officer',[0,1,1,4,2,9,0,0,3,0,0,5,5,0,1,4,0,3,1,4,2,3,2,19]],['Builder',[0,1,1,2,2,3,1,0,2,0,3,0,13,12,1,5,0,19,4,12,2,19,0,3]],['Student',[0,0,1,1,6,1,0,0,1,0,0,4,15,4,1,2,0,19,0,6,2,19,1,9]],['Athlete',[1,0,1,6,16,0,0,1,0,0,0,1,8,0,1,4,0,14,0,6,2,14,3,3]]].map(([n,v])=>[n,mk(v)]);
   const encode=L=>'1'+F.map(f=>(L[f[0]]|0).toString(36)).join('');
   function decode(s){if(typeof s!=='string'||s[0]!=='1'||s.length<F.length+1||s.length>80)return null;return mk(F.map((f,i)=>{const v=parseInt(s[i+1],36);return v>=0&&v<N(f)?v:0}))}
   function random(){const L={},r=n=>Math.floor(Math.random()*n);for(const f of F)L[f[0]]=r(N(f));
-    if(L.sex||Math.random()<.5)L.beard=0;if(Math.random()<.5)L.mark=0;if(Math.random()<.55)L.eyew=0;if(Math.random()<.5)L.hat=0;if(Math.random()<.6)L.tall=1;if(L.hair===0&&Math.random()<.7)L.hair=1+r(19);if(Math.random()<.7)L.hairC=r(10);while(L.top2===L.topC)L.top2=r(CLOTH.length);while(L.pants===L.topC)L.pants=r(CLOTH.length);return L}
+    if(L.sex||Math.random()<.5)L.beard=0;if(Math.random()<.5)L.mark=0;if(Math.random()<.55)L.eyew=0;if(Math.random()<.5)L.hat=0;if(Math.random()<.6)L.tall=1;if(L.hair===0&&Math.random()<.7)L.hair=1+r(19);if(Math.random()<.7)L.hairC=r(10);{const k0=TO[L.sex];for(const k in k0)if(k0[k][L[k]]!==undefined&&(!L.sex||k==='hair'||Math.random()<.6))L[k]=k0[k][L[k]]}while(L.top2===L.topC)L.top2=r(CLOTH.length);while(L.pants===L.topC)L.pants=r(CLOTH.length);return L}
   // what the model builder needs
   const spec=L=>({b:BUILD[L.sex][L.build],fem:!!L.sex,top:L.top,hair:HAIR[L.hair],hat0:HAT[L.hat],topC:CLOTH[L.topC],top2:CLOTH[L.top2],skin:SKINS[L.skin],hairC:HAIRS[L.hairC],pants:CLOTH[L.pants],boot:CLOTH[L.boot],hat:CLOTH[L.hatC],iris:EYES[L.iris],gloveC:CLOTH[L.gloveC],gearC:CLOTH[L.gearC],size:[.95,1,1.05][L.tall],long:LONG.includes(L.top),L});
   let mine=null;try{mine=decode(localStorage.getItem('wm-look'))}catch(e){}
   const on=[];
-  return{F,N,PRE,encode,decode,random,spec,on,get mine(){return mine},get code(){return mine?encode(mine):undefined},
+  return{F,N,PRE,encode,decode,random,swap,spec,on,get mine(){return mine},get code(){return mine?encode(mine):undefined},
     set(L,quiet){mine=L?{...L}:null;try{if(mine)localStorage.setItem('wm-look',encode(mine));else localStorage.removeItem('wm-look')}catch(e){}for(const f of on)f(mine)}}
 })();
 /* ---------- [V2] zombie models: jointed, low-poly rebuild of Neron's "Anime zombie pair" (rounded shapes merged into one skin,
@@ -758,8 +761,8 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=89eac95c26');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=89eac95c26'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=3e472f997b');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=3e472f997b'});
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
       s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
@@ -1145,7 +1148,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 // [V18] the new survivors live in their own file; the older bodies stand in until it has loaded, or if it can't
 let SV=null;const HUMAN=(L,q,o)=>{if(SV)try{return SV.human(L,q,o)}catch(e){console.warn('survivor',e)}return ZM.human(L,q)};
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-{const s=document.createElement('script');s.src='js/survivors.js?v=89eac95c26';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
+{const s=document.createElement('script');s.src='js/survivors.js?v=3e472f997b';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
 const DRESS=(()=>{
   const TABS=[['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
@@ -1159,7 +1162,7 @@ const DRESS=(()=>{
   const list=mk('div','llist',P),pre=mk('section','lrow',list);pre.dataset.tab='body';mk('h3','',pre,'Start from');{const g=mk('div','lopts pic',pre);for(const[n,v]of LOOK.PRE){const b=btn('lopt',g,'',()=>{put({...v})});const i=mk('i','',b);mk('span','',b,n);tiles.push({k:'pre',b,i,cam:'full',v})}}
   const rows={};
   for(const[k,name,t,c,pal]of LOOK.F){const s=mk('section','lrow',list);s.dataset.tab=t;mk('h3','',s,name);rows[k]=s;const col=c==='#',g=mk('div',col?'lcols':'lopts'+(PIC[k]?' pic':''),s);
-    (col?pal:c).forEach((v,i)=>{const b=btn(col?'lcol':'lopt',g,'',()=>put({...L,[k]:i}));if(col){b.style.background='#'+v.toString(16).padStart(6,'0');b.setAttribute('aria-label',name+' '+(i+1))}else{const p=PIC[k]?mk('i','',b):null;mk('span','',b,v);if(p)tiles.push({k,n:i,b,i:p,cam:PIC[k]})}b.dataset.k=k;b.dataset.n=i})}
+    (col?pal:c).forEach((v,i)=>{const b=btn(col?'lcol':'lopt',g,'',()=>k==='sex'?turnTo(i):put({...L,[k]:i}));if(col){b.style.background='#'+v.toString(16).padStart(6,'0');b.setAttribute('aria-label',name+' '+(i+1))}else{const p=PIC[k]?mk('i','',b):null;mk('span','',b,v);if(p)tiles.push({k,n:i,b,i:p,cam:PIC[k]})}b.dataset.k=k;b.dataset.n=i})}
   const foot=mk('div','lfoot',P),done=btn('btn',foot,'Done',()=>closeCtrl());done.setAttribute('data-back','');btn('btn alt',foot,'Surprise me',()=>put(LOOK.random()));const undo=btn('btn alt',foot,'Undo changes',()=>{put(back?{...back}:{...first},!back)});
   const turn=mk('div','lturn',P);btn('btn alt',turn,'Turn',()=>{vy=0;goal=yaw+Math.PI/2}).setAttribute('aria-label','Turn the character');const zb=btn('btn alt',turn,'Close up',()=>{zoom=!isNear()});
   let goal=null;const first=LOOK.PRE[0][1],isNear=()=>zoom===null?tab==='hair'||tab==='face':zoom;
@@ -1169,10 +1172,12 @@ const DRESS=(()=>{
     for(const s of list.children)s.style.display=s.dataset.tab===tab?'':'none';for(const k in off)if(off[k])rows[k].style.display='none';
     list.querySelectorAll('[data-k]').forEach(b=>{const on=L[b.dataset.k]==b.dataset.n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     due=performance.now()+(tiles.some(t=>!t.at&&t.b.offsetParent)?0:350)}
+  // switching the gender brings a hairstyle and clothes that suit; switching back brings your own again
+  let had=[];const other=i=>LOOK.swap(L,i,had[i]);function turnTo(i){if(i===L.sex)return;const n=other(i);had[L.sex]={...L};put(n)}
   function put(n,forget){L=n;LOOK.set(forget?null:n);build();sync();pop=1}
   function build(){const o=doll;doll=HUMAN(L);if(o){scene.remove(o.root);o.free()}scene.add(doll.root);if(++built>40){built=0;ZM.trim()}}
   let built=0;
-  function show(){back=LOOK.mine?{...LOOK.mine}:null;L=back?{...back}:{...first};openSub('look','Your character');open=true;yaw=.3;vy=0;goal=null;zoom=null;tab='body';build();sync();tabs.children[0].focus({preventScroll:true})}
+  function show(){back=LOOK.mine?{...LOOK.mine}:null;had=[];L=back?{...back}:{...first};openSub('look','Your character');open=true;yaw=.3;vy=0;goal=null;zoom=null;tab='body';build();sync();tabs.children[0].focus({preventScroll:true})}
   function hide(){open=false;if(doll){scene.remove(doll.root);doll.free();doll=null}ZM.trim();camera.clearViewOffset();applySet()}
   const cc=closeCtrl;closeCtrl=function(){const was=open,r=cc();if(was){$('ov').classList.remove('look');hide();go.focus({preventScroll:true})}return r};
   // turn by dragging anywhere beside the panel, scroll to go closer
@@ -1191,7 +1196,7 @@ const DRESS=(()=>{
     const g=c1.getContext('2d'),im=g.createImageData(N,N);for(let r=0;r<N;r++)im.data.set(buf.subarray((N-1-r)*N*4,(N-r)*N*4),r*N*4);g.putImageData(im,0,0);
     const q=c2.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,M,M);q.imageSmoothingQuality='high';for(let a=0;a<8;a++)q.drawImage(c1,Math.cos(a*.785)*1.5,Math.sin(a*.785)*1.5,M,M);q.globalCompositeOperation='source-in';q.fillStyle='#17171f';q.fillRect(0,0,M,M);q.globalCompositeOperation='source-over';q.drawImage(c1,0,0,M,M);
     const u='url('+c2.toDataURL()+')';if(memo.size>260)memo.delete(memo.keys().next().value);memo.set(key,u);if(++built>40){built=0;ZM.trim()}return u}
-  function pictures(){if(performance.now()<due)return;const t0=performance.now();for(const t of tiles){if(!t.b.offsetParent)continue;let v=t.v||{...L,[t.k]:t.n};if(t.k==='eyew'||t.k==='mark'||t.k==='beard')v={...v,eyew:t.k==='eyew'?t.n:0};if(t.k==='hair')v={...v,hat:0,eyew:0};const at=t.cam+LOOK.encode(v);if(t.at===at)continue;t.at=at;t.i.style.backgroundImage=snap(t.cam,v);if(performance.now()-t0>9)return}}
+  function pictures(){if(performance.now()<due)return;const t0=performance.now();for(const t of tiles){if(!t.b.offsetParent)continue;let v=t.v||(t.k==='sex'?other(t.n):{...L,[t.k]:t.n});if(t.k==='eyew'||t.k==='mark'||t.k==='beard')v={...v,eyew:t.k==='eyew'?t.n:0};if(t.k==='hair')v={...v,hat:0,eyew:0};const at=t.cam+LOOK.encode(v);if(t.at===at)continue;t.at=at;t.i.style.backgroundImage=snap(t.cam,v);if(performance.now()-t0>9)return}}
   // --- standing there: breathing, weight on one leg, a look around
   function pose(h,t){const b=Math.sin(t*1.7),w=Math.sin(t*.45);h.body.position.y=0;h.body.rotation.set(.0,0,w*.012);h.body.scale.y=1+b*.004;const wide=h.o.b==='hf'||h.o.b==='ff'?.14:h.o.b==='hs'||h.o.b==='fs'?.07:0;
     for(let i=0;i<2;i++){const s=i?1:-1;h.arms[i].rotation.set(-.06+b*.012,0,s*(.17+wide+b*.01));h.elbows[i].rotation.set(-.3-b*.02,0,-s*.05);h.legs[i].rotation.set(i?-.04:.03,s*.16,s*.075);h.knees[i].rotation.x=.02}

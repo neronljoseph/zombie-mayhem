@@ -2,11 +2,13 @@
    Write for players, not developers: a few short lines saying what they get. No technical details or internal names.
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id. */
 const NOTES=[
-{id:'2026-12-30-seats',title:'Make it yours',date:'December 30, 2026',items:[
+{id:'2026-12-30-outfits2',title:'Make it yours',date:'December 30, 2026',items:[
+  'An on-screen task now points you to the power switch.',
   'Brand new anime-style characters, from hairstyles to boots.',
   'No more flash of the old art while loading, and the map pictures show the new look.',
   'Chair and bench backs are solid now. Walk up onto low seats.',
   'Create your own from the main menu. Friends see it online, and saved characters carry over.',
+  'Switching between man and woman changes the hair and clothes too. New: blouse, cropped jacket, skirt and leggings.',
   'Bug fixes, including zombies walking through walls or getting stuck.']},
 {id:'2026-12-30-weapons',title:'New toys',date:'December 30, 2026',items:[
   'Monkey Bombs: throw one with T (D-pad down) and watch the zombies chase it.',
