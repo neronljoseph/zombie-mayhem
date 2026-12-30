@@ -310,7 +310,7 @@ function updateInteract(){
   let best=null,bd=1e9;
   if(mode==='zombie'&&state==='play')for(const it of interacts){if(!it.can())continue;const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<it.r&&d<bd&&Math.abs(P.y-(it.y||0))<1.8){bd=d;best=it}}
   curInteract=best;const el=$('prompt');if(sure&&sure.it!==best)sure=null;
-  if(best){const off=best.power&&!POWER,c=off?0:best.cost(),t=off?'No power. Find the switch in the '+PSW.where:'['+(pad.on?'D-pad up':touch.on?'Use':keyName(SET.binds.KeyE||'KeyE'))+']  '+(isSure(best)?'Press again to confirm: ':'')+best.label()+(c>0?'   $'+c:'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('poor',cash<c);el.style.display='block'}
+  if(best){const off=best.power&&!POWER,c=off?0:best.cost(),t=off?'No power. Find the switch in the '+PSW.where:'['+(pad.on?padName('KeyE'):touch.on?'Use':keyName(SET.binds.KeyE||'KeyE'))+']  '+(isSure(best)?'Press again to confirm: ':'')+best.label()+(c>0?'   $'+c:'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('poor',cash<c);el.style.display='block'}
   else if(el.style.display!=='none')el.style.display='none';
 }
 function useInteract(rep){

@@ -1,14 +1,22 @@
 /* menus.js: gamepad and touch, map screen, menu scene, settings page, keyboard and mouse input. */
 /* ---------- [Z27] gamepad and touch ---------- */
-const PADKEYS={3:'KeyX',0:'Space',1:'KeyC',2:'KeyR',5:'KeyG',4:'KeyV',7:'KeyF',12:'KeyE',13:'KeyT',10:'ShiftLeft'};
-const pad={on:false,b:[],x:0,y:0,foc:0},touch={on:false,mx:0,my:0};
+/* [Z58] controller buttons can be changed in Settings. PADBINDS: name, action, default button (standard layout). Start (9) always pauses */
+const PADBINDS=[['Fire','KeyF',7],['Aim','ads',6],['Jump','Space',0],['Crouch','KeyC',1],['Reload','KeyR',2],['Use / buy','KeyE',12],['Sprint','ShiftLeft',10],['Melee','KeyV',4],['Grenade','KeyG',5],['Monkey Bomb','KeyT',13],['Last weapon / wheel','KeyX',3],['Next weapon','next',15],['Previous weapon','prev',14]];
+const PADNAME=['A','B','X','Y','Left bumper','Right bumper','Left trigger','Right trigger','View','Start','Left stick click','Right stick click','D-pad up','D-pad down','D-pad left','D-pad right'];
+let padSet={},padWait=null,PADKEYS={};
+try{const v=JSON.parse(localStorage.getItem('wm-pad')||'{}');for(const[,c]of PADBINDS)if(Number.isInteger(v[c])&&v[c]>=-1&&v[c]<32)padSet[c]=v[c]}catch(e){}
+const padBtn=c=>c in padSet?padSet[c]:PADBINDS.find(b=>b[1]===c)[2],padName=c=>{const i=padBtn(c);return i<0?'Not set':PADNAME[i]||'Button '+(i+1)};
+function buildPad(){PADKEYS={};for(const[,c]of PADBINDS)if(c.length>4||c.startsWith('Key'))if(padBtn(c)>=0)PADKEYS[padBtn(c)]=c}
+buildPad();
+const pad={on:false,b:[],x:0,y:0,foc:0},padAt=c=>padBtn(c),touch={on:false,mx:0,my:0};
 function pollPad(dt){
   let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected)}catch(e){}
   if(!gp){if(pad.on){pad.on=false;pad.x=pad.y=0;for(const k in PADKEYS)if(pad.b[k])release(PADKEYS[k]);pad.b=[];adsHeld=false}return}
   pad.on=true;const dz=v=>Math.abs(v)<.16?0:(v-Math.sign(v)*.16)/.84,ax=gp.axes,now=gp.buttons.map(b=>b.pressed||b.value>.4),hit=i=>now[i]&&!pad.b[i];
+  if(padWait){const i=now.findIndex((v,k)=>v&&!pad.b[k]);if(state!=='play'&&$('ov').classList.contains('set')){if(i>=0)setPad(padWait,i===9?null:i);pad.b=now;return}padWait=null}
   if(state==='play'){pad.x=dz(ax[0]||0);pad.y=dz(ax[1]||0);const k=(3.4*SENS/5)*(camera.fov/75)*dt,lx=dz(ax[2]||0),ly=dz(ax[3]||0);if(WHL.open){if(Math.hypot(lx,ly)>.4)wheelPoint(lx,ly)}else P.yaw-=lx*Math.abs(lx)*k;if(!WHL.open)P.pitch=clamp(P.pitch-ly*Math.abs(ly)*k*.75*(SET.inv?-1:1),-1.45,1.45);
     for(const i in PADKEYS){if(now[i]&&!pad.b[i])press(PADKEYS[i],false);else if(!now[i]&&pad.b[i])release(PADKEYS[i])}
-    if(now[6]!==pad.b[6])adsHeld=!!now[6];if(hit(15))switchTo(cw,1);if(hit(14))switchTo(cw,-1);if(hit(9))press('KeyP',false)}
+    const a=padAt('ads'),nx=padAt('next'),pv=padAt('prev');if(a>=0&&now[a]!==pad.b[a])adsHeld=!!now[a];if(nx>=0&&hit(nx))switchTo(cw,1);if(pv>=0&&hit(pv))switchTo(cw,-1);if(hit(9))press('KeyP',false)}
   else{pad.x=pad.y=0;if($('ov').classList.contains('notes'))$('noteslist').scrollTop+=dz(ax[3]||0)*900*dt;const bs=[...document.querySelectorAll('#ov button')].filter(b=>b.offsetParent&&!b.disabled);
     if(bs.length){let mv=(hit(13)||hit(15)?1:0)-(hit(12)||hit(14)?1:0);const at=bs.indexOf(document.activeElement);if(mv){pad.foc=at<0?(mv>0?0:bs.length-1):((at+mv)%bs.length+bs.length)%bs.length;bs[pad.foc].focus()}if(hit(0))bs[at<0?0:at].click()}
     if(hit(1)){const back=bs.find(b=>b.hasAttribute('data-back'))||bs.find(b=>b.id==='map-change');if(back)back.click()}   // [Z45] B goes back
@@ -80,7 +88,14 @@ const keyName=c=>c==='none'?'Not set':c.replace(/^Key|^Digit/,'').replace('Shift
 function renderBinds(){$('binds').innerHTML=BINDS.map(([n,c])=>'<div class="srow"><span>'+n+'</span><button data-c="'+c+'" class="'+(waitBind===c?'wait':'')+'">'+(waitBind===c?'Press a key':esc(keyName(SET.binds[c]||c)))+'</button></div>').join('');
   $('binds').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{waitBind=b.dataset.c;renderBinds()}))}
 function setBind(c,k){if(k!=='Escape'){for(const[,o]of BINDS)if(o!==c&&(SET.binds[o]||o)===k)SET.binds[o]=SET.binds[c]||c;SET.binds[c]=k;for(const o in SET.binds)if(SET.binds[o]===o)delete SET.binds[o];buildKM();saveSet()}waitBind=null;renderBinds()}
-$('s-reset').addEventListener('click',()=>{SET.binds={};buildKM();saveSet();waitBind=null;renderBinds()});renderBinds();
+const padBox=document.createElement('div');$('binds').after(padBox);
+function renderPad(){padBox.innerHTML='<h3>Controller</h3>'+PADBINDS.map(([n,c])=>'<div class="srow"><span>'+n+'</span><button data-p="'+c+'" class="'+(padWait===c?'wait':'')+'">'+(padWait===c?'Press a button':esc(padName(c)))+'</button></div>').join('');
+  padBox.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{padWait=b.dataset.p;renderPad();const n=padBox.querySelector('[data-p="'+padWait+'"]');if(n)n.focus({preventScroll:true})}))}
+// the button the action had goes to whatever held the new one, so no two actions share a button
+function setPad(c,i){if(i!==null){const old=padBtn(c);for(const[,o]of PADBINDS)if(o!==c&&padBtn(o)===i)padSet[o]=old;padSet[c]=i;buildPad();try{localStorage.setItem('wm-pad',JSON.stringify(padSet))}catch(e){}}
+  padWait=null;renderPad();const n=padBox.querySelector('[data-p="'+c+'"]');if(n)n.focus({preventScroll:true})}
+renderPad();
+$('s-reset').addEventListener('click',()=>{padSet={};padWait=null;buildPad();try{localStorage.removeItem('wm-pad')}catch(e){}renderPad();SET.binds={};buildKM();saveSet();waitBind=null;renderBinds()});renderBinds();
 function applySet(){if(master)master.gain.value=muted?0:SET.vol/100;renderer.setPixelRatio(pixRatio());if(state!=='play'){camera.fov=SET.fov;camera.updateProjectionMatrix()}}
 for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
 $('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});

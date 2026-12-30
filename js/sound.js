@@ -9,7 +9,7 @@ const SVOL={g:.62,g_bow:.8,g_launcher:1,g_zap:.5,g_pistol:.5,g_smg:.46,g_burst:.
 const SRNG={coil_hop:34,mk_yell:40,mk_wind:20,mk_note:38,mk_clap:34,up_shock:28,up_burn:26,up_burst:36,up_frost:26,knife:12,knife_hit:22,plank_set:24,hammer:34,hammer_last:34,g:70,boom:90,bang:60,thunder:200,boss:60,howl:80,slam:50,brute:34,board_break:32,step:16,shuffle:11,stomp:26,casing:10,chopper:80};     // how far each one carries, in metres (default 26)
 let ac=null,muted=false,master=null;
 const AU={buf:null,base:0,fail:false,last:{},at:{},live:0,amb:{}};
-(async()=>{try{const r=await fetch('sound/pack4.mp3?v=7f1c206e81');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
+(async()=>{try{const r=await fetch('sound/pack4.mp3?v=e71047e1d0');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
   const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.35)i++;if(i>b.sampleRate)throw 0;AU.base=i/b.sampleRate;AU.buf=b}catch(e){AU.fail=true}})(); // a click at the start marks zero, since browsers pad MP3s differently
 function audioInit(){ // from a click or key press
   if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(e){return}}
