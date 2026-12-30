@@ -3,6 +3,8 @@
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-30-shortcode',title:'Pick your own code',date:'December 30, 2026',items:[
+  'Choose a player code of 4 to 6 digits and log in with your name and code. Change your name under Player code.']},
 {id:'2026-12-30-active',title:'Who\u2019s on?',date:'December 30, 2026',items:[
   'The home screen now shows how many players are active. This is on the GitHub version of the game.']},
 {id:'2026-12-30-classlooks',title:'Dressed for the job',date:'December 30, 2026',at:'2026-12-30T18:55Z',items:[

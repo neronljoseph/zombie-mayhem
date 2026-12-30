@@ -1,67 +1,92 @@
-/* account.js [P2]: the player code. One code brings back your name, XP, best runs, saved characters and class on any device.
+/* account.js [P2, P4]: the player code. A player picks 4 to 6 digits; each code belongs to one player. Logging in takes the
+   name and the code, and the name is locked while logged in (change it in the Player code window). Older 12-character
+   codes still work. It brings back your name, XP, best runs, saved characters and class on any device.
    Saves live in the owner's Firestore (project zombie-mayhem-73a5b, collection saves; rules allow get/create/update only).
-   The document id is a hash of the code, so only someone with the code can find a save. claude.ai blocks outside
-   requests, so the button only shows on the copy hosted elsewhere. Loads after profile.js and classes.js. */
+   The document id is a hash of the code. claude.ai blocks outside requests, so the button only shows on the copy hosted
+   elsewhere. Loads after profile.js and classes.js. */
 if(/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)){
   const API='https://firestore.googleapis.com/v1/projects/zombie-mayhem-73a5b/databases/(default)/documents/saves/',
     ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',
     NUMS=['wm-xp','warehouse-zombies-best','meadowmayhem-best','wm-bestwave-zombie','wm-bestwave-base'],   // the higher one wins
     TEXT=['wm-name','wm-chars','wm-look','wm-class'];                                                      // the side that changed wins
   const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},put=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
-  const clean=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,''),pretty=c=>c.replace(/(.{4})(?=.)/g,'$1-');
+  const clean=c=>String(c||'').toUpperCase().replace(/[^A-Z0-9]/g,''),short=c=>/^\d{4,6}$/.test(c),pretty=c=>short(c)?c:c.replace(/(.{4})(?=.)/g,'$1-'),low=n=>cleanName(n).toLowerCase();
   const snap=()=>{const o={};for(const k of[...NUMS,...TEXT]){const v=get(k);if(v!=null)o[k]=v}return o};
   const same=(a,b)=>[...NUMS,...TEXT].every(k=>(a[k]??null)===(b[k]??null));
-  async function url(code){const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('wm-profile:'+code));return API+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
+  async function url(code){const src=(short(code)?'wm-code:':'wm-profile:')+code;const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(src));return API+[...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('')}
   async function read(code){
     const r=await fetch(await url(code),{cache:'no-store'});if(r.status===404)return null;if(!r.ok)throw new Error(r.status);
     const d=JSON.parse((await r.json()).fields.data.stringValue),o={};for(const k of[...NUMS,...TEXT])if(typeof d[k]==='string'&&d[k].length<1500)o[k]=d[k];return o}
-  async function write(code,o){const r=await fetch(await url(code),{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:JSON.stringify(o)}}}),keepalive:true});if(!r.ok)throw new Error(r.status)}
+  // fresh: the database itself refuses to overwrite a code that is already there
+  async function write(code,o,fresh){const r=await fetch(await url(code)+(fresh?'?currentDocument.exists=false':''),{method:'PATCH',headers:{'content-type':'application/json'},body:JSON.stringify({fields:{data:{stringValue:JSON.stringify(o)}}}),keepalive:true});if(!r.ok)throw Object.assign(new Error(r.status),{taken:fresh&&(r.status===409||r.status===412)})}
 
   // login: the saved profile replaces what is on this device. Otherwise both sides are merged.
   let busy=false,note='';
-  async function sync(code,login){
+  const TAKEN='That code is already taken. Pick another.';
+  async function sync(code,login,fresh){   // login: the name typed in; fresh: making a new code
     if(busy)return false;busy=true;
     try{
-      const far=await read(code);if(login&&!far){note='No player has that code.';return false}
+      const far=await read(code);
+      if(fresh&&far){note=TAKEN;return false}
+      if(login&&(!far||short(code)&&low(far['wm-name'])!==low(login))){note=short(code)?'That name and code do not match.':'No player has that code.';return false}
       const here=snap(),out={};let base=null;try{base=JSON.parse(get('wm-synced'))}catch(e){}
       for(const k of NUMS){const v=login?+far[k]||0:Math.max(+here[k]||0,+(far&&far[k])||0);if(v)out[k]=String(v)}
       for(const k of TEXT){const v=login||(far&&base&&(here[k]??null)===(base[k]??null))?far[k]:here[k];if(v!=null)out[k]=v}
-      if(!far||!same(out,far))await write(code,out);
+      if(!far||!same(out,far))await write(code,out,fresh);
       // the menu may have been left while waiting: a match is never interrupted, the next visit to the menu picks it up
       if(!same(out,here)&&(state!=='menu'||NET))return false;
       put('wm-code',code);put('wm-synced',JSON.stringify(out));note='Saved.';
       if(!same(out,here)){for(const k of[...NUMS,...TEXT])put(k,out[k]);location.reload()}   // the game reads these as it starts
       return true;
-    }catch(e){note='Could not reach the save server. It will try again.';return false}
+    }catch(e){note=e.taken?TAKEN:'Could not reach the save server.'+(login||fresh?' Try again in a moment.':' It will try again.');return false}
     finally{busy=false;draw()}
   }
 
-  const st=document.createElement('style');st.textContent='#ov:not(.menu) #acc-btn{display:none}#acc{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(23,23,31,.7)}#acc>div{background:#f4ecd8;color:#22223b;border:3px solid #22223b;border-radius:10px;padding:14px 18px;width:min(92vw,400px);max-height:94vh;overflow:auto;text-align:center}#acc p{margin:6px 0;font-size:16px;line-height:1.3}#acc b{display:block;font-size:28px;letter-spacing:2px;user-select:all;-webkit-user-select:all}#acc input{font:inherit;font-size:20px;text-align:center;text-transform:uppercase;width:100%;box-sizing:border-box;padding:6px;border:3px solid #22223b;border-radius:8px}#ov #acc button{margin:8px 4px 0;font-size:18px;padding:5px 16px}';document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent='#ov:not(.menu) #acc-btn{display:none}#acc{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(23,23,31,.7)}#acc>div{background:#f4ecd8;color:#22223b;border:3px solid #22223b;border-radius:10px;padding:14px 18px;width:min(92vw,400px);max-height:94vh;overflow:auto;text-align:center}#acc p{margin:6px 0;font-size:16px;line-height:1.3}#acc b{display:block;font-size:28px;letter-spacing:2px;user-select:all;-webkit-user-select:all}#acc input{font:inherit;font-size:20px;text-align:center;width:100%;box-sizing:border-box;padding:6px;border:3px solid #22223b;border-radius:8px}#ov #acc button{margin:8px 4px 0;font-size:18px;padding:5px 16px}';document.head.appendChild(st);
   const box=document.createElement('div');box.id='acc';const card=document.createElement('div');box.appendChild(card);$('ov').appendChild(box);
   const open=document.createElement('button');open.type='button';open.className='btn alt';open.id='acc-btn';open.textContent='Player code';$('ov-more').appendChild(open);
   const el=(t,text)=>{const e=document.createElement(t);if(text!==undefined)e.textContent=text;card.appendChild(e);return e};
   const btn=(text,f,alt)=>{const b=el('button',text);b.type='button';b.className='btn'+(alt?' alt':'');b.addEventListener('click',f);return b};
   const shut=()=>{box.style.display='none';open.focus({preventScroll:true})};
+  const field=(label,value,max,digits)=>{const i=el('input');i.maxLength=max;i.value=value;i.placeholder=label;i.autocomplete='off';i.setAttribute('aria-label',label);if(digits)i.inputMode='numeric';
+    for(const ev of['click','mousedown','pointerdown','keydown'])i.addEventListener(ev,e=>e.stopPropagation());return i};
+  let typed={name:'',code:''},renaming=false;
+  // the name on the home screen is locked while a code is logged in
+  const lock=()=>{const i=$('mpname'),on=!!get('wm-code');i.readOnly=on;i.style.opacity=on?.7:'';i.title=on?'Change it under Player code':''};
+  const setName=n=>{myName=n;put('wm-name',n);$('mpname').value=n};
   function draw(){
+    lock();
     if(box.style.display!=='flex')return;card.textContent='';const code=get('wm-code');
-    if(code){
-      el('p','Your player code');el('b',pretty(code));
-      el('p','Enter it on another device to get your name, level and characters. Anyone who has it can use your profile, so keep it to yourself.');
+    if(code&&renaming){
+      el('p','Your new name. You will log in with it and your code.');
+      const n=field('Name',myName,14);
+      btn('Save name',()=>{if(!n.value.trim())return;setName(cleanName(n.value));renaming=false;note='';draw();sync(code,false)});
+      btn('Back',()=>{renaming=false;draw()},true);
+    }else if(code){
+      el('p',short(code)?'Log in on another device with your name and code':'Your player code');if(short(code))el('b',myName);el('b',pretty(code));
+      el('p','It brings your name, level and characters. Anyone who knows '+(short(code)?'both':'it')+' can use your profile.');
       if(note)el('p',note);
-      const c=btn('Copy',()=>navigator.clipboard&&navigator.clipboard.writeText(pretty(code)).then(()=>c.textContent='Copied',()=>{}));
-      btn('Log out',()=>{put('wm-code',null);put('wm-synced',null);note='';draw()},true);
+      btn('Change name',()=>{renaming=true;note='';draw()});
+      const c=btn('Copy',()=>navigator.clipboard&&navigator.clipboard.writeText(pretty(code)).then(()=>c.textContent='Copied',()=>{}),true);
+      btn('Log out',()=>{put('wm-code',null);put('wm-synced',null);note='';typed={name:'',code:''};draw()},true);
     }else{
-      el('p','A player code saves your name, level and characters, and brings them to any device.');
-      btn('Make my code',async()=>{const r=crypto.getRandomValues(new Uint8Array(12));put('wm-name',myName);put('wm-synced',null);await sync([...r].map(n=>ABC[n%ABC.length]).join(''),false)});
-      el('p','Already have one? Logging in replaces the progress on this device.');
-      const i=el('input');i.maxLength=16;i.placeholder='XXXX-XXXX-XXXX';i.autocomplete='off';i.setAttribute('aria-label','Player code');
-      for(const ev of['click','mousedown','pointerdown','keydown'])i.addEventListener(ev,e=>e.stopPropagation());
-      btn('Log in',()=>{const v=clean(i.value);if(v.length!==12){note='A code has 12 letters and numbers.';draw();return}put('wm-synced',null);sync(v,true)});
+      el('p','Your name and a code of 4 to 6 digits save your level and characters, and bring them to any device.');
+      const n=field('Name',typed.name||myName,14),i=field('Code (4 to 6 digits)',typed.code,16,true);i.style.marginTop='6px';
+      // both fields are kept while a message is shown
+      const entry=()=>{typed={name:n.value,code:i.value};const d=i.value.trim();
+        if(short(d)){if(!n.value.trim()){note='Type your name.';draw();return null}return{code:d,who:cleanName(n.value)}}
+        if(clean(d).length===12)return{code:clean(d),who:n.value,long:true};
+        note='A code is 4 to 6 digits.';draw();return null};
+      btn('Log in',()=>{const e=entry();if(!e)return;put('wm-synced',null);sync(e.code,e.who||'-')});
+      btn('Make new',async()=>{const e=entry();if(!e)return;if(e.long){note='Pick 4 to 6 digits.';draw();return}
+        const was=myName;setName(e.who);put('wm-synced',null);await sync(e.code,false,true);if(!get('wm-code'))setName(was)},true);
+      el('p','Logging in replaces the progress on this device.');
       if(note)el('p',note);
     }
     btn('Close',shut,true).setAttribute('data-back','');
   }
-  open.addEventListener('click',()=>{note='';box.style.display='flex';draw()});
+  open.addEventListener('click',()=>{note='';typed={name:'',code:''};renaming=false;box.style.display='flex';draw()});
+  lock();
   // keep up to date while on the main menu: on load, when you come back to the page, and after anything changes
   const idle=()=>get('wm-code')&&state==='menu'&&!NET&&!$('ov').classList.contains('sub')&&!document.hidden;
   const tick=()=>{if(idle())sync(get('wm-code'),false)};
