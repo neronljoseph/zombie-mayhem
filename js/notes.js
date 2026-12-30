@@ -2,6 +2,11 @@
    Write for players, not developers: a few short lines saying what they get. No technical details or internal names.
    To add one, put a new block at the top with a new id (it lights the New tag), or fold a line into today's block and change its id. */
 const NOTES=[
+{id:'2026-12-30-looks',title:'Make it yours',date:'December 30, 2026',items:[
+  'Brand new anime-style characters, from hairstyles to boots.',
+  'No more flash of the old art while loading, and the map pictures show the new look.',
+  'Create your own from the main menu. Friends see it online, and saved characters carry over.',
+  'Bug fixes, including zombies walking through walls or getting stuck.']},
 {id:'2026-12-30-weapons',title:'New toys',date:'December 30, 2026',items:[
   'Monkey Bombs: throw one with T (D-pad down) and watch the zombies chase it.',
   'Two new wonder weapons in the mystery box: the Storm Coil and the Gale Cannon.',
@@ -14,9 +19,6 @@ const NOTES=[
   'Zombies get nastier at rounds 5, 10 and 15.',
   'Bloaters now explode into poison gas. Shoot them early!',
   'Fresh looks for the zombies and dogs.']},
-{id:'2026-12-30-you',title:'Make it yours',date:'December 30, 2026',items:[
-  'Create your own character from the main menu. Friends see it online.',
-  'Bug fixes, including zombies walking through walls or getting stuck.']},
 {id:'2026-12-29-world',title:'A bigger world',date:'December 29, 2026',items:[
   'New map: Mayhem High, with an escape through the roof.',
   'A hand-drawn art style, new sounds and music, and bigger explosions.',

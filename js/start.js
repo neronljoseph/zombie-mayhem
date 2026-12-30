@@ -28,4 +28,10 @@ function mergeWorld(){
   for(const t of used){t.traverse(o=>{o.matrixAutoUpdate=false});scene.remove(t)}
   return[used.length,groups.size]}
 mergeWorld.m=new Map();mergeWorld();
+/* the new zombie bodies arrive after the files do: keep the start screen covered until they are on, so the older shapes never flash by.
+   A slow or failed download lifts the cover too, after 20 s at most */
+{const c=document.createElement('div');c.id='boot';c.textContent='Loading…';
+  c.style.cssText="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:#efe6d2;color:#1b1b22;font:700 28px 'Fredoka',sans-serif";
+  document.body.appendChild(c);const lift=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>c.remove()));
+  Promise.race([ZR.done,new Promise(r=>setTimeout(r,20000))]).then(lift,lift)}
 hud();screen('menu','Zombie Mayhem','');requestAnimationFrame(loop);markLoaded();

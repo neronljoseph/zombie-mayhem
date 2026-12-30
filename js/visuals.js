@@ -794,7 +794,7 @@ const ZR=(()=>{
   (async()=>{try{const d=parse(await shapes('dogs'))[0];delete M.dog;const L=[0,1,2].map(i=>({...d,pic:'dog'+i}));await Promise.all(L.map(picture));dogs=L}catch(e){console.warn('dog models not loaded, using the older ones')}})();
   const sh=spawnHound;spawnHound=function(o){const n=enemies.length,r=sh(o);if(enemies.length>n){const e=enemies[enemies.length-1];if(e.hound)dressDog(e)}return r};
   const sz=spawnZombie;spawnZombie=function(o,mk){const n=enemies.length,r=sz(o,mk);if(enemies.length>n)dress(enemies[enemies.length-1]);return r};
-  return{tick,dress,M,done,get ready(){return ready}}
+  return{tick,dress,M,done,weigh,ink,INKU,get ready(){return ready}}
 })();
 /* ---------- [V7] weapon animation: hands, reloads you can follow, and a flash, kick, casing and tracer of its own for every gun.
    Only drawing changes: reload times, damage, spread and where the sights sit stay with the game code. ---------- */
@@ -1119,24 +1119,33 @@ const WA=(()=>{
   return{arm,tick,SP,X,K,F,SW,RN,RUN,paint}
 })();
 /* ---------- [V13] teammates: the four survivor models over the old blocky one (its boxes stay, unseen, as the hit shapes) ---------- */
-{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z)=>new THREE.Vector3(x,y,z),DOWN=V(0,-1,0),L1=.29,L2=.37,SC=1.15;
+let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z)=>new THREE.Vector3(x,y,z),DOWN=V(0,-1,0),SC=1.15;
   const m4=new THREE.Matrix4(),q1=new THREE.Quaternion(),t1=V(0,0,0);
   const aim=(dir,back)=>{const y=dir.clone().negate(),z=back.clone().addScaledVector(y,-back.dot(y)).normalize(),x=y.clone().cross(z);return new THREE.Quaternion().setFromRotationMatrix(m4.makeBasis(x,y,z))};
-  function reach(h,i,to){const a=h.arms[i],e=h.elbows[i],s=i?1:-1,d=t1.copy(to).sub(a.position),D=Math.max(L2-L1+.02,Math.min(L1+L2-.005,d.length())),n=d.normalize().clone(),ca=(L1*L1+D*D-L2*L2)/(2*L1*D),pole=V(s*1.1,-1,-.25);pole.addScaledVector(n,-pole.dot(n)).normalize();
+  function reach(h,i,to){const L1=h.L1||.29,L2=h.L2||.37,a=h.arms[i],e=h.elbows[i],s=i?1:-1,d=t1.copy(to).sub(a.position),D=Math.max(L2-L1+.02,Math.min(L1+L2-.005,d.length())),n=d.normalize().clone(),ca=(L1*L1+D*D-L2*L2)/(2*L1*D),pole=V(s*1.1,-1,-.25);pole.addScaledVector(n,-pole.dot(n)).normalize();
     const up=n.clone().multiplyScalar(ca).addScaledVector(pole,Math.sqrt(Math.max(0,1-ca*ca))),fore=n.clone().multiplyScalar(D).addScaledVector(up,-L1).normalize(),qa=aim(up,V(s*.4,0,1));a.quaternion.copy(qa);e.quaternion.copy(q1.copy(qa).invert()).multiply(aim(fore,V(s,.3,.3)))}
   const taken=rp=>[...rps.values()].map(r=>r!==rp&&r.hu?r.hu.n:-1),codeOf=rp=>{const c=rp.pres&&rp.pres.lk;return typeof c==='string'&&c.length<90?c:''};
   function dress(rp,code=''){const own=LOOK.decode(code);const ids=[...rps.keys(),rp.peer,NET&&NET.me].filter((v,i,a)=>v&&a.indexOf(v)===i).sort(),used=taken(rp);let n=Math.max(0,ids.indexOf(rp.peer))%4;for(let k=0;k<4&&used.includes(n);k++)n=(n+1)%4;
-    const old=rp.hu;if(!old)rp.body.traverse(o=>{if(o.isMesh)o.material=HIDE});if(old){rp.body.remove(old.root);old.free();for(const g of[rp.hamG,rp.knfG])if(g&&g.parent)g.parent.remove(g)}const h=ZM.human(own||LOOK.PRE[n][1]);h.n=own?-1:n;h.code=code;h.at=performance.now();rp.body.add(h.root);h.gun=new THREE.Group();h.root.add(h.gun);h.w=-1;rp.hu=h}
-  function arm(rp){const h=rp.hu,i=rp.w|0;if(h.w!==i&&guns[i]&&guns[i].userData.model&&WA.SP[i]){h.w=i;for(const c of[...h.gun.children])h.gun.remove(c);const m=guns[i].userData.model.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(1);m.visible=true;const own=[];m.traverse(o=>{if(o.isMesh&&o.material.vertexColors)own.push(o)});for(const o of own)o.parent.remove(o);h.gun.add(m)} // without the first-person hands
-    const s=WA.SP[h.w];if(!s)return;const one=Math.abs(s.l[0][2]-s.r[2])<.12,g=h.gun;g.scale.setScalar(SC*(one?1.3:1.08));g.position.set(one?-.01:-.17,one?1.33:1.16,one?.56:.27);g.rotation.set(clamp(rp.pitch,-1,1)-(one?.06:.2),Math.PI+(one?.08:.34),0,'YXZ');g.updateMatrix();
+    const old=rp.hu;if(!old)rp.body.traverse(o=>{if(o.isMesh)o.material=HIDE});if(old){rp.body.remove(old.root);old.free();for(const g of[rp.hamG,rp.knfG])if(g&&g.parent)g.parent.remove(g)}const h=HUMAN(own||LOOK.PRE[n][1],0,{});h.n=own?-1:n;h.code=code;h.at=performance.now();rp.body.add(h.root);h.gun=new THREE.Group();(h.sv?h.body:h.root).add(h.gun);if(h.sv)for(const q of rp.hits)if(q.userData.head)q.position.y=1.70;h.w=-1;rp.hu=h}
+  function arm(rp){const h=rp.hu,i=rp.w|0;if(h.w!==i&&guns[i]&&guns[i].userData.model&&WA.SP[i]){h.w=i;for(const c of[...h.gun.children])h.gun.remove(c);const m=guns[i].userData.model.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(1);m.visible=true;const own=[];m.traverse(o=>{if(o.isMesh&&(o.material.vertexColors||o.geometry.type==='RingGeometry'&&o.material.transparent))own.push(o)});for(const o of own)o.parent.remove(o);h.gun.add(m)} // without the first-person hands and the dark ring around the scope view
+    const s=WA.SP[h.w];if(!s)return;const one=Math.abs(s.l[0][2]-s.r[2])<.12,g=h.gun;g.scale.setScalar(SC*(one?1.3:1.08));g.position.set(one?-.01:-.17,one?1.33:1.16,one?.56:.27);g.rotation.set(clamp(rp.pitch,-1,1)-(one?.06:.2)+(h.lean||0),Math.PI+(one?.08:.34),0,'YXZ');g.updateMatrix();
     const ham=rp.hamG&&rp.hamG.visible,knf=rp.knfG&&rp.knfG.visible;g.visible=!ham;
-    if(ham){if(rp.hamG.parent!==h.elbows[0]){h.elbows[0].add(rp.hamG);rp.hamG.position.set(0,-L2,0)}h.arms[0].rotation.set(rp.arm.rotation.x,0,-.1);h.elbows[0].rotation.set(-.35,0,0)}else reach(h,0,V(s.r[0],s.r[1],s.r[2]).applyMatrix4(g.matrix));
-    if(knf){if(rp.knfG.parent!==h.elbows[1]){h.elbows[1].add(rp.knfG);rp.knfG.position.set(0,-L2,0)}const A=rp.arm2;h.arms[1].rotation.set(A.rotation.x,0,A.rotation.z*.6);h.elbows[1].rotation.set(-.4,0,0)}else reach(h,1,V(s.l[0][0],s.l[0][1],s.l[0][2]).applyMatrix4(g.matrix))}
+    if(ham){if(rp.hamG.parent!==h.elbows[0]){h.elbows[0].add(rp.hamG);rp.hamG.position.set(0,-(h.L2||.37),0)}h.arms[0].rotation.set(rp.arm.rotation.x,0,-.1);h.elbows[0].rotation.set(-.35,0,0)}else reach(h,0,V(s.r[0],s.r[1],s.r[2]).applyMatrix4(g.matrix));
+    if(knf){if(rp.knfG.parent!==h.elbows[1]){h.elbows[1].add(rp.knfG);rp.knfG.position.set(0,-(h.L2||.37),0)}const A=rp.arm2;h.arms[1].rotation.set(A.rotation.x,0,A.rotation.z*.6);h.elbows[1].rotation.set(-.4,0,0)}else reach(h,1,V(s.l[0][0],s.l[0][1],s.l[0][2]).applyMatrix4(g.matrix))}
+  // the new bodies bend their knees to crouch (the old ones were squashed), lean into a run and bob with the steps
+  function stance(h,rp,spd){const c=rp.down?0:rp.crouch,z=h.size,k=1-.28*c;h.lean=.24*c+.10*spd;const bob=.022*spd*Math.abs(Math.sin(rp.t)),dr=.35*c+bob;h.root.scale.set(z,z/k,z);h.body.position.y=-dr;h.body.position.z=-.10*c;h.body.rotation.x=h.lean;h.head.rotation.x=.06-h.lean*.8;h.head.rotation.x-=clamp(rp.pitch,-.6,.6)*.6;
+    for(let i=0;i<2;i++){const l=h.legs[i],n=h.knees[i];if(h.hy===undefined)h.hy=l.position.y;l.position.y=h.hy-dr;l.position.z=-.10*c;l.rotation.x=l.rotation.x*(1-.45*c)-1.02*c-(i?-.12:.12)*c;n.rotation.x=n.rotation.x*(1-.5*c)+1.80*c}}
+  LATER=()=>{for(const rp of rps.values())if(rp.hu&&!rp.hu.sv)dress(rp,rp.hu.code)};
   const mk0=makeRP;makeRP=function(p){const rp=mk0(p);try{rp.pres=null;const c=p.presence&&p.presence.lk;dress(rp,typeof c==='string'&&c.length<90?c:'')}catch(e){console.warn('player model',e)}return rp};
   const up0=updateRPs;updateRPs=function(dt){up0(dt);for(const rp of rps.values()){let h=rp.hu;if(!h)continue;if(rp.pres&&codeOf(rp)!==h.code&&performance.now()-h.at>1500){try{dress(rp,codeOf(rp));h=rp.hu}catch(e){h.code=codeOf(rp)}}if(!rp.g.visible)continue;
     const spd=Math.min(1,Math.hypot(rp.vx,rp.vz)/6);for(let i=0;i<2;i++){const s=i?-1:1;h.legs[i].rotation.z=(i?1:-1)*.085*(1-spd);h.legs[i].rotation.y=(i?1:-1)*.14*(1-spd);h.head.rotation.x=.06;h.legs[i].rotation.x=Math.sin(rp.t)*spd*.6*s;h.knees[i].rotation.x=Math.max(0,Math.cos(rp.t)*s)*spd*.9}
-    if(NET&&NET.teams&&rp.tm>=0)h.mat.color.copy(rp.shirt.color);arm(rp)}}}
+    if(h.sv){stance(h,rp,spd);h.inkM.visible=Math.hypot(rp.x-camera.position.x,rp.z-camera.position.z)<16}
+    if(NET&&NET.teams&&rp.tm>=0){if(h.team)h.team(rp.shirt.color);else h.mat.color.copy(rp.shirt.color)}arm(rp)}}}
 /* ---------- [V14] the character menu: a paper panel with drawn pictures of every choice, and your survivor standing in the level beside it ---------- */
+// [V18] the new survivors live in their own file; the older bodies stand in until it has loaded, or if it can't
+let SV=null;const HUMAN=(L,q,o)=>{if(SV)try{return SV.human(L,q,o)}catch(e){console.warn('survivor',e)}return ZM.human(L,q)};
+function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
+{const s=document.createElement('script');s.src='js/survivors.js';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
 const DRESS=(()=>{
   const TABS=[['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
@@ -1161,7 +1170,7 @@ const DRESS=(()=>{
     list.querySelectorAll('[data-k]').forEach(b=>{const on=L[b.dataset.k]==b.dataset.n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     due=performance.now()+(tiles.some(t=>!t.at&&t.b.offsetParent)?0:350)}
   function put(n,forget){L=n;LOOK.set(forget?null:n);build();sync();pop=1}
-  function build(){const o=doll;doll=ZM.human(L);if(o){scene.remove(o.root);o.free()}scene.add(doll.root);if(++built>40){built=0;ZM.trim()}}
+  function build(){const o=doll;doll=HUMAN(L);if(o){scene.remove(o.root);o.free()}scene.add(doll.root);if(++built>40){built=0;ZM.trim()}}
   let built=0;
   function show(){back=LOOK.mine?{...LOOK.mine}:null;L=back?{...back}:{...first};openSub('look','Your character');open=true;yaw=.3;vy=0;goal=null;zoom=null;tab='body';build();sync();tabs.children[0].focus({preventScroll:true})}
   function hide(){open=false;if(doll){scene.remove(doll.root);doll.free();doll=null}ZM.trim();camera.clearViewOffset();applySet()}
@@ -1173,12 +1182,12 @@ const DRESS=(()=>{
   for(const n of['pointerup','pointercancel'])ov.addEventListener(n,()=>{px=null});
   ov.addEventListener('wheel',e=>{if(open&&e.target===ov){zoom=e.deltaY<0;e.preventDefault()}},{passive:false});
   // --- the little pictures: one per frame, drawn from the real model in a scene of their own
-  const ts=new THREE.Scene(),tc=new THREE.PerspectiveCamera(20,1,.1,20),N=176,M=88,CAM={full:[1.02,2.16,.3],head:[1.8,.66,.42],chest:[1.32,1.0,.3],legs:[.62,1.25,.35],feet:[.24,.62,.75],back:[1.2,1.55,.75]},memo=new Map();let tr=null,buf=null,c1=null,c2=null;
+  const ts=new THREE.Scene(),tc=new THREE.PerspectiveCamera(20,1,.1,20),N=176,M=88,CAM={full:[1.02,2.16,.3],head:[1.8,.66,.42],chest:[1.32,1.0,.3],legs:[.62,1.25,.35],feet:[.24,.62,.75],back:[1.2,1.55,.75]},CAMN={full:[.95,1.98,.3],head:[1.66,.60,.42],chest:[1.27,.86,.3],legs:[.55,1.15,.35],feet:[.13,.42,.75],back:[1.08,1.36,.75]},memo=new Map();let tr=null,buf=null,c1=null,c2=null;
   {const a=new THREE.DirectionalLight(0xfff4e0,.95);a.position.set(1.5,2,3);ts.add(a,new THREE.AmbientLight(0xffffff,.62))}
   function snap(cam,look){const key=cam+LOOK.encode(look);if(memo.has(key))return memo.get(key);
     if(!tr){tr=new THREE.WebGLRenderTarget(N,N,{format:THREE.RGBAFormat});buf=new Uint8Array(N*N*4);c1=doc.createElement('canvas');c1.width=c1.height=N;c2=doc.createElement('canvas');c2.width=c2.height=M}
-    const h=ZM.human(look,1.35),[y,H,turnY]=CAM[cam];h.root.rotation.y=turnY;pose(h,0);ts.add(h.root);const yy=y*(cam==='full'?1:h.size)+(cam==='head'&&look.hair===12?.07:look.hair===4||look.hair===18||look.hair===10?.04:look.hair>13&&look.hair<20&&cam==='head'?-.03:0),d=H/2/Math.tan(tc.fov*Math.PI/360);tc.position.set(0,yy,d);tc.lookAt(0,yy,0);
-    const cl=renderer.getClearColor(new THREE.Color()).clone(),al=renderer.getClearAlpha(),old=renderer.getRenderTarget(),sh=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,0);renderer.setRenderTarget(tr);renderer.clear();renderer.render(ts,tc);renderer.readRenderTargetPixels(tr,0,0,N,N,buf);renderer.setRenderTarget(old);renderer.setClearColor(cl,al);renderer.shadowMap.autoUpdate=sh;ts.remove(h.root);h.free();
+    const h=HUMAN(look,1.35),[y,H,turnY]=(h.sv?CAMN:CAM)[cam];h.root.rotation.y=turnY;pose(h,0);ts.add(h.root);const oR=ZR.INKU.R.value.clone(),oW=ZR.INKU.W.value;ZR.INKU.R.value.set(N,N);ZR.INKU.W.value=.9;const yy=y*(cam==='full'?1:h.size)+(cam==='head'&&look.hair===12?.07:look.hair===4||look.hair===18||look.hair===10?.04:look.hair>13&&look.hair<20&&cam==='head'?-.03:0),d=H/2/Math.tan(tc.fov*Math.PI/360);tc.position.set(0,yy,d);tc.lookAt(0,yy,0);
+    const cl=renderer.getClearColor(new THREE.Color()).clone(),al=renderer.getClearAlpha(),old=renderer.getRenderTarget(),sh=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,0);renderer.setRenderTarget(tr);renderer.clear();renderer.render(ts,tc);renderer.readRenderTargetPixels(tr,0,0,N,N,buf);renderer.setRenderTarget(old);renderer.setClearColor(cl,al);renderer.shadowMap.autoUpdate=sh;ZR.INKU.R.value.copy(oR);ZR.INKU.W.value=oW;ts.remove(h.root);h.free();
     const g=c1.getContext('2d'),im=g.createImageData(N,N);for(let r=0;r<N;r++)im.data.set(buf.subarray((N-1-r)*N*4,(N-r)*N*4),r*N*4);g.putImageData(im,0,0);
     const q=c2.getContext('2d');q.globalCompositeOperation='source-over';q.clearRect(0,0,M,M);q.imageSmoothingQuality='high';for(let a=0;a<8;a++)q.drawImage(c1,Math.cos(a*.785)*1.5,Math.sin(a*.785)*1.5,M,M);q.globalCompositeOperation='source-in';q.fillStyle='#17171f';q.fillRect(0,0,M,M);q.globalCompositeOperation='source-over';q.drawImage(c1,0,0,M,M);
     const u='url('+c2.toDataURL()+')';if(memo.size>260)memo.delete(memo.keys().next().value);memo.set(key,u);if(++built>40){built=0;ZM.trim()}return u}
@@ -1195,9 +1204,10 @@ const DRESS=(()=>{
     if(goal!==null){yaw+=(goal-yaw)*(1-Math.exp(-dt*9));if(Math.abs(goal-yaw)<.01)goal=null}else if(px===null){yaw+=vy*dt;vy*=Math.exp(-dt*5)}
     pop=Math.max(0,pop-dt*4.5);pose(doll,T);const k=Math.sin(pop*Math.PI)*.035,z=doll.size;doll.root.scale.set(z*(1+k),z*(1-k),z*(1+k));doll.root.position.set(bx,0,Z);doll.root.rotation.y=yaw;
     // frame the character in the free part of the screen
-    const r=$('card').getBoundingClientRect(),tall=r.top>innerHeight*.25,fx=tall?1:Math.max(.2,1-r.right/innerWidth),fy=tall?Math.max(.2,r.top/innerHeight):1,D=3.2,H=2.5+(.92-2.5)*near,Y=(1.02+(1.8*z-1.02)*near);
+    const r=$('card').getBoundingClientRect(),tall=r.top>innerHeight*.25,fx=tall?1:Math.max(.2,1-r.right/innerWidth),fy=tall?Math.max(.2,r.top/innerHeight):1,D=3.2,H=2.5+(.92-2.5)*near,Y=(1.02+((doll.sv?1.64:1.8)*z-1.02)*near);
     let tv=H/2/D/fy;const asp=innerWidth/innerHeight,need=(1.35+(.8-1.35)*near)/2/D/fx/asp;tv=Math.max(tv,need);camera.fov=2*Math.atan(tv)*180/Math.PI;camera.updateProjectionMatrix();
     camera.setViewOffset(innerWidth,innerHeight,tall?0:-r.right/2,tall?(innerHeight-r.top)/2:0,innerWidth,innerHeight);camera.position.set(bx,Y,Z+D);camera.rotation.set(0,0,0);pictures()};
+  SVON.on.push(LATER,()=>{memo.clear();for(const t of tiles)t.at='';if(open)build()});
   return{show,hide,put,pick,get open(){return open},get look(){return L}}
 })();
 /* ---------- [V-END] ---------- */
