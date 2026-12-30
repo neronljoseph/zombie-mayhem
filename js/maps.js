@@ -13,6 +13,8 @@ function deco(x,y,z,w,h,d,c,shoot=true,edge=true){
   m.position.set(x,y,z);scene.add(m);if(shoot)shootables.push(m);return m;
 }
 function addBox(x,z,w,h,d,c,y0=0,see=false){const m=deco(x,y0+h/2,z,w,h,d,c);boxes.push({x,z,hx:w/2,hz:d/2,y0,y1:y0+h,see});return m}
+/* [Z51] what is drawn above knee height stops players and zombies: anything up to .6 high is walked up, anything higher is bumped into */
+function solidBack(x,z,w,d,y0,h){boxes.push({x,z,hx:w/2,hz:d/2,y0,y1:y0+h})}
 function collider(x,z,w,h,d,y0=0){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),hitMat);m.position.set(x,y0+h/2,z);scene.add(m);shootables.push(m);boxes.push({x,z,hx:w/2,hz:d/2,y0,y1:y0+h})}
 function cut(a,b,doors){let sg=[[a,b]];for(const[c,w]of doors){const n=[];for(const[p,q]of sg){const da=c-w/2,db=c+w/2;if(db<=p||da>=q){n.push([p,q]);continue}if(da>p)n.push([p,da]);if(db<q)n.push([db,q])}sg=n}return sg.filter(([p,q])=>q-p>.05)}
 const WH=5,DH=3.2,WT=.6;
@@ -314,7 +316,7 @@ function buildMall(){
   function planter(x,z,y0=0,big=1){addBox(x,z,1.3*big,.7,1.3*big,0x6d6875,y0);deco(x,y0+.71,z,1.15*big,.04,1.15*big,0x5c4033,false,false);
     const tr=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,1.6*big,6),toon(0x8d6e63));tr.position.set(x,y0+1.4*big,z);scene.add(tr);
     for(let i=0;i<3;i++){const f=outlined(new THREE.Mesh(new THREE.SphereGeometry(rr(.45,.6)*big,10,8),toon(pick([0x2fbf71,0x38a169,0x52b788]))),.06);f.position.set(x+rr(-.3,.3),y0+(2+i*.35)*big,z+rr(-.3,.3));scene.add(f)}}
-  function bench(x,z,ax,y0=0,tipped=false){const w=ax?2.2:.6,d=ax?.6:2.2;addBox(x,z,w,.45,d,0x8d6e63,y0);if(!tipped)deco(x+(ax?0:-.25),y0+.75,z+(ax?-.25:0),ax?2.2:.1,.5,ax?.1:2.2,0x8d6e63,false,true)}
+  function bench(x,z,ax,y0=0,tipped=false){const w=ax?2.2:.6,d=ax?.6:2.2;addBox(x,z,w,.45,d,0x8d6e63,y0);if(!tipped){deco(x+(ax?0:-.25),y0+.75,z+(ax?-.25:0),ax?2.2:.1,.5,ax?.1:2.2,0x8d6e63,false,true);solidBack(x+(ax?0:-.3),z+(ax?-.3:0),ax?2.2:.1,ax?.1:2.2,y0,1.12)}}
   function table(x,z,y0=0,col=0xf1faee){const t=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.06,14),toon(col)),.06);t.position.set(x,y0+.78,z);scene.add(t);
     deco(x,y0+.39,z,.1,.78,.1,MET,false,false);boxes.push({x,z,hx:.5,hz:.5,y0,y1:y0+.8,see:true});
     for(let i=0;i<4;i++){const a=i*Math.PI/2+rr(-.3,.3),cx=x+Math.sin(a)*.95,cz=z+Math.cos(a)*.95;deco(cx,y0+.25,cz,.42,.5,.42,pick([0xff5d73,0x4dabf7,0xffd166]),false,false)}}
@@ -338,7 +340,7 @@ function buildMall(){
     for(const a of[-3.4,-2.4,3])for(const s of[-1,1]){const wh=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.36,14),toon(0x22223b)),.04);wh.rotation.x=Math.PI/2;wh.position.set(x+a,y0+.48,z+s*1.15);scene.add(wh)}
     plane(signMat('MAYHEM FREIGHT','#f1f3f5','#e63946',512,96),6,.9,x,y0+2,z+1.31,0);plane(signMat('MAYHEM FREIGHT','#f1f3f5','#e63946',512,96),6,.9,x,y0+2,z-1.31,Math.PI)}
   function pallet(x,z,y0=0,load=true){addBox(x,z,1.2,.15,1.2,0xc49a6c,y0);if(load){const h=rr(.6,1.2);addBox(x,z,1.05,h,1.05,pick(cardMats),y0+.15)}}
-  function seatRow(x,z0,z1,y0){const L=z1-z0,cz=(z0+z1)/2;addBox(x,cz,.75,.5,L,0x9d0208,y0);deco(x+.34,y0+.85,cz,.12,.7,L,0x9d0208,false,true);   // backs away from the screen, which is on the west wall
+  function seatRow(x,z0,z1,y0){const L=z1-z0,cz=(z0+z1)/2;addBox(x,cz,.75,.5,L,0x9d0208,y0);solidBack(x+.34,cz,.12,L,y0,1.2);deco(x+.34,y0+.85,cz,.12,.7,L,0x9d0208,false,true);   // backs away from the screen, which is on the west wall
 
     for(let z=z0+.55;z<z1;z+=.55)deco(x,y0+.52,z,.7,.05,.06,0x6a040f,false,false)}
   // ======================= FLOORS =======================

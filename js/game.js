@@ -88,11 +88,11 @@ function update(dt){
   P.jumpHeld=!!keys.Space;
   {const g=heightAt(P.x,P.z,P.y);
    if(P.air||P.y>g+.5){P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){if(P.vy<-6){P.land=Math.min(.18,-P.vy*.015);sfx('land',{dry:true,v:clamp(-P.vy/12,.5,1.2)})}P.y=g;P.vy=0;P.air=false}else P.air=true}
-   else{P.y=g;P.vy=0}
+   else{if(Math.abs(g-P.y)>.2)P.lift=clamp((P.lift||0)+g-P.y,-.7,.7);P.y=g;P.vy=0}   // [Z51] onto a low prop: the view follows over a few frames instead of jumping
    const c=rampOver(P.x,P.z,P.y);if(P.y+1.75>c&&P.y>g){P.y=Math.max(g,c-1.75);P.vy=Math.min(0,P.vy)}}   // head against the underside of the escalator
   if(P.y<-25){[P.x,P.z]=START;P.y=0;P.vy=0;P.air=false}
   const spd=Math.hypot(P.vx,P.vz);if(!P.air)P.bob+=spd*dt*1.6;P.land=Math.max(0,P.land-dt*.9);
-  camera.position.set(P.x,P.y+1.6-.62*P.crouch-P.land+Math.sin(P.bob)*.03*(1-.8*adsK)*Math.min(1,spd/7),P.z);
+  P.lift=(P.lift||0)*Math.exp(-dt*12);camera.position.set(P.x,P.y-P.lift+1.6-.62*P.crouch-P.land+Math.sin(P.bob)*.03*(1-.8*adsK)*Math.min(1,spd/7),P.z);
   if(shake>0){camera.position.x+=rr(-1,1)*shake*.18;camera.position.y+=rr(-1,1)*shake*.18;shake=Math.max(0,shake-dt*2.5)}
   P.roll+=((-fx*.022*(1-adsK))+(P.slideT>0?.05:0)-P.roll)*Math.min(1,dt*8);
   camera.rotation.set(P.pitch,P.yaw,P.roll);
