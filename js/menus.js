@@ -47,9 +47,12 @@ document.querySelectorAll('[data-host]').forEach(b=>b.addEventListener('click',(
 $('ov-menu').addEventListener('click',showMenu);
 /* ---------- [Z28] menu scene, settings page ---------- */
 const menuZ=[];
+// [Z52] the nearest clear floor to a spot: nobody stands in a fountain or a bench on the start screen
+function menuSpot(x,z){const free=(x,z)=>!boxes.some(b=>b.y1>.2&&b.y0<1.8&&Math.abs(x-b.x)<b.hx+.45&&Math.abs(z-b.z)<b.hz+.45)&&!menuZ.some(e=>Math.hypot(x-e.g.position.x,z-e.g.position.z)<1);
+  for(let r=0;r<5;r+=.4)for(let i=0;i<(r?16:1);i++){const a=i*Math.PI/8,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(free(px,pz))return[px,pz]}return[x,z]}
 function menuScene(){
   const[bx,bz]=START;
-  for(const[ty,dx,dz]of[[10,1.15,-2.9],[11,2.6,-4],[12,3.4,-6.6],[14,.3,-6],[10,5.2,-5.6],[15,1.7,-8]]){spawnZombie({id:0,ty,x:bx+dx,y:0,z:bz+dz});const e=enemies.pop();e.g.scale.setScalar(e.s);e.g.rotation.y=Math.atan2(-dx,-dz)+rr(-.2,.2);menuZ.push(e)}
+  for(const[ty,dx,dz]of[[10,1.15,-2.9],[11,2.6,-4],[12,3.4,-6.6],[14,.3,-6],[10,5.2,-5.6],[15,1.7,-8]]){const[mx,mz]=menuSpot(bx+dx,bz+dz);spawnZombie({id:0,ty,x:mx,y:0,z:mz});const e=enemies.pop();e.g.scale.setScalar(e.s);e.g.rotation.y=Math.atan2(-dx,-dz)+rr(-.2,.2);menuZ.push(e)}
   menuZ.cam=[bx,1.62,bz]}
 function updateMenu(now){
   if(!menuZ.length)menuScene();const t=now/1000,[x,y,z]=menuZ.cam,wide=innerWidth>900;torch.intensity=1.7;gun.visible=false;
