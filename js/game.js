@@ -83,7 +83,7 @@ function devOpen(set){if(set!==undefined){devUnlocked=set;try{sessionStorage.set
   for(const el of[$('dev-round'),$('dev-cash')])el.addEventListener('keydown',ev=>ev.stopPropagation());})();
 /* ---------- update ---------- */
 function update(dt){
-  if(P.dead){camera.position.set(P.x,P.y+2.6,P.z);P.yaw+=dt*.15;camera.rotation.set(-.45,P.yaw,0);updateArrows(dt);updateNades(dt);updateWorld(dt);return}
+  if(P.dead){mapHold(false);camera.position.set(P.x,P.y+2.6,P.z);P.yaw+=dt*.15;camera.rotation.set(-.45,P.yaw,0);updateArrows(dt);updateNades(dt);updateWorld(dt);return}
   // look via arrows
   if(keys.ArrowLeft)P.yaw+=2*dt;if(keys.ArrowRight)P.yaw-=2*dt;
   if(keys.ArrowUp)P.pitch+=1.5*dt;if(keys.ArrowDown)P.pitch-=1.5*dt;
@@ -118,7 +118,7 @@ function update(dt){
   // gun
   CLS.tick(dt);if(CLS.burst>0)P.regenT=0;const rdt=dt*(CLS.burst>0?1.5:1);
   const Wp=WEAPONS[cw];swX*=Math.exp(-dt*9);swY*=Math.exp(-dt*9);
-  const held=!WHL.open&&!handsBusy()&&((mouseDown&&document.pointerLockElement===canvas)||keys.KeyF);
+  const held=!WHL.open&&!MINI.held&&!handsBusy()&&((mouseDown&&document.pointerLockElement===canvas)||keys.KeyF);
   const pressed=held&&!firePrev;firePrev=held;
   swapT=Math.max(0,swapT-dt);cd=Math.max(0,cd-dt);recoil=Math.max(0,recoil-dt*8);
   if(handsBusy())burstN=0;
@@ -131,7 +131,7 @@ function update(dt){
   // pump cycle: forend back (eject shell at the end of the stroke) then forward with a little spring
   if(pumpT>0){const was=pumpT;pumpT=Math.max(0,pumpT-dt);const t=1-pumpT/.58;if(was>.58*.62&&pumpT<=.58*.62){ejectShell()}if(was>.58*.9&&pumpT<=.58*.9)sfx('pump',{dry:true})}
   const rl=reloading?(Wp.shells?.32+.06*Math.sin(clamp(1-rt/(Wp.reload*MOD.reload),0,1)*Math.PI):Math.sin(clamp(1-rt/(Wp.reload*MOD.reload),0,1)*Math.PI)):0,swp=swapT/.25,base=gun.userData.base;
-  {const want=adsHeld&&!reloading&&swapT<=0&&!handsBusy()?1:0;adsK+=(want-adsK)*Math.min(1,dt*14);if(Math.abs(want-adsK)<.002)adsK=want}
+  {const want=adsHeld&&!MINI.held&&!reloading&&swapT<=0&&!handsBusy()?1:0;adsK+=(want-adsK)*Math.min(1,dt*14);if(Math.abs(want-adsK)<.002)adsK=want}
   const ap=gun.userData.ads||base,ak=adsK,bobA=1-.85*ak;
   gun.position.set(base[0]+(ap[0]-base[0])*ak+(Math.sin(P.bob*.5)*.01-swX)*bobA,
     base[1]+(ap[1]-base[1])*ak+(swY-Math.abs(Math.sin(P.bob))*.01)*bobA-rl*.25-swp*.5,

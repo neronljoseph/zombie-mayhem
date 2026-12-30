@@ -22,6 +22,8 @@ const NOTES=[
   'You can see the spare guns your teammates are carrying.']},
 {id:'2026-12-30-code',title:'Take it with you',date:'December 30, 2026',at:'2026-12-30T18:55Z',items:[
   'Press Player code on the main menu to get a code that brings your name, level and characters to any device. It works on the GitHub version of the game.']},
+{id:'2026-12-30-map',title:'The Student\u2019s map',date:'December 30, 2026',items:[
+  'Students carry a map: press 3 or scroll past your guns. It shows the mystery box, the power switch and a radio part, with 30 seconds of battery each round.']},
 {id:'2026-12-30-barrels',title:'Knife the barrels',date:'December 30, 2026',at:'2026-12-30T19:14Z',items:[
   'Knifing a red barrel now sets it off. Mind the blast: you are standing right next to it.']},
 {id:'2026-12-30-reward',title:'A reward for escaping',date:'December 30, 2026',at:'2026-12-30T19:14Z',items:[

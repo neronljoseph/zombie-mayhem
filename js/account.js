@@ -96,7 +96,7 @@ if(/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)){
 
 /* [P3] the welcome line under the title. The count of other players comes from the direct player connections, so only the
    hosted copy (window.WM_P2P) has it: on claude.ai the room holds just the owner's own account. */
-{const st=document.createElement('style');st.textContent='#pcount{margin:2px 0 0;font-size:19px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}#ov:not(.menu) #pcount,#ov.sub #pcount{display:none}@media (orientation:landscape) and (max-height:520px){#pcount{font-size:13px;margin:0}}';document.head.appendChild(st);
+{const st=document.createElement('style');st.textContent='#ov.menu h1#ov-title{padding-bottom:.18em}#pcount{margin:2px 0 0;font-size:19px;font-weight:700;line-height:1.25;overflow-wrap:anywhere}#ov:not(.menu) #pcount,#ov.sub #pcount{display:none}@media (orientation:landscape) and (max-height:520px){#pcount{font-size:13px;margin:0}}';document.head.appendChild(st);
   const line=document.createElement('div');line.id='pcount';$('ov-title').after(line);
   const chosen=()=>{try{const n=localStorage.getItem('wm-name');return n&&cleanName(n)!=='Player'?cleanName(n):''}catch(e){return''}};
   const show=()=>{let t='Welcome, '+(chosen()||'survivor');

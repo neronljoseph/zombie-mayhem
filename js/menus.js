@@ -230,7 +230,8 @@ function press(code,rep){
   if(state==='play'&&(code==='KeyP'||(code==='Escape'&&!document.pointerLockElement)))pauseGame()
   if(code==='KeyM'){muted=!muted;applySet();popup(muted?'Sound off':'Sound on','#fff')}
   if(code==='KeyX')wheelKey(true,rep);
-  {const k=code>='Digit1'&&code<='Digit9'?+code.slice(5)-1:['Digit0','Minus','Equal'].indexOf(code)+9;if(k!==8||code==='Digit9'){const g=slotGun(k);if(g!==undefined)switchTo(g)}}
+  if(code==='Digit3'&&mapCan()&&gunList().length<3){mapHold(true);return}
+  {const k=code>='Digit1'&&code<='Digit9'?+code.slice(5)-1:['Digit0','Minus','Equal'].indexOf(code)+9;if(k!==8||code==='Digit9'){const g=slotGun(k);if(g!==undefined)switchTo(g);else if(k===3&&gunList().length===3)mapHold(true)}}
 }
 function release(code){keys[code]=false;if(code==='KeyG')nadeRelease();if(code==='KeyX')wheelKey(false);if(code==='Tab'&&NET)renderPList()}
 addEventListener('keyup',e=>release(mapKey(e.code)));

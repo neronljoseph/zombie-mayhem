@@ -406,8 +406,9 @@ addEventListener('touchstart',e=>{if(!WHL.open)return;e.preventDefault();e.stopP
 
 /* ---------- shooting ---------- */
 const ray=new THREE.Raycaster();
-function reload(){const Wp=WEAPONS[cw];if(reloading||ammo>=magOf(cw)||(Wp.shells&&pumpT>0))return;if(reserve[cw]<=0){hud();return}reloading=true;rt=Wp.reload*MOD.reload;if(Wp.shells){reloadEmpty=ammo===0||pumpFresh;pumpFresh=false}hud()}
+function reload(){const Wp=WEAPONS[cw];if(MINI.held||reloading||ammo>=magOf(cw)||(Wp.shells&&pumpT>0))return;if(reserve[cw]<=0){hud();return}reloading=true;rt=Wp.reload*MOD.reload;if(Wp.shells){reloadEmpty=ammo===0||pumpFresh;pumpFresh=false}hud()}
 function switchTo(i,dir){
+  if(mapSwitch(i,dir))return;                                              // [C5] the Student's map
   const N=WEAPONS.length;
   if(dir){let p=ORDER.indexOf(cw),n=0;do{p=((p+dir)%N+N)%N}while(!owned[ORDER[p]]&&++n<N);i=ORDER[p]}else i=((i%N)+N)%N;
   if(!owned[i]||i===cw||state!=='play')return;
@@ -693,7 +694,7 @@ function nadeStep(p,v,dt,solid){let hit=0;
   const g=heightAt(p.x,p.z,p.y);if(p.y<g+.084){p.y=g+.084;v.y=Math.abs(v.y)*.35;v.x*=.7;v.z*=.7;hit=hit||2}
   return hit;
 }
-function throwNade(){
+function throwNade(){mapHold(false);
   if(P.dead||P.down||state!=='play'||nadeCd>0||P.gren<=0||swapT>0||handsBusy())return;
   P.gren--;nadeCd=.7;hud();
   const{p:pos,v:nv}=nadeStart();
@@ -716,6 +717,7 @@ function knifeBarrel(){
     const to=new THREE.Vector3(b.x,b.y+.6,b.z).sub(eye);ray.set(eye,to.clone().normalize());ray.far=to.length()+.5;const h=ray.intersectObjects(shootables,false)[0];if(h&&h.object.userData.barrel===b)return b}
   return null}
 function melee(){
+  mapHold(false);
   if(P.dead||P.down||state!=='play'||meleeCd>0||handsBusy())return;reloading=false;const e=knifeTarget();
   KNF.t=0;KNF.ph=0;KNF.tg=e;KNF.hit=!!e;KNF.pull=e?9:KNFT+.05;KNF.end=e?9:KNFT+.31;KNF.lk.set(.02,-.06,-.95);KNF.blood.visible=false;meleeCd=e?.8:.6;
   sfx(SMAP.knife?'knife':'melee',{dry:true,j:.08});const bar=knifeBarrel();if(bar)queueBoom(bar,.12);if(NET)netSend({t:'ml',h:e?1:0,id:e&&!knfFoe(e)?e.id:-1})}
