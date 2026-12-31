@@ -9,7 +9,8 @@ const VIS=(()=>{
   const HEAD=`
   float vh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(vh(i),vh(i+vec2(1,0)),f.x),mix(vh(i+vec2(0,1)),vh(i+vec2(1,1)),f.x),f.y);}
-  float pen(vec2 p,vec2 d){float x=dot(p,d)+(vn(p*.13)-.5)*.9,f=abs(fract(x)-.5)*2.,w=fwidth(x)*1.4;return smoothstep(.62-w,.62+w,f+.18*(vn(p*vec2(.9,.23)+4.)-.5))*(1.-smoothstep(.55,1.,w));}
+  float pen(vec2 p,vec2 d){return 0.; // hatching off (Neron)
+    float x=dot(p,d)+(vn(p*.13)-.5)*.9,f=abs(fract(x)-.5)*2.,w=fwidth(x)*1.4;return smoothstep(.62-w,.62+w,f+.18*(vn(p*vec2(.9,.23)+4.)-.5))*(1.-smoothstep(.55,1.,w));}
   float brick(vec2 q){vec2 b=q*vec2(1.7,4.2);b.x+=mod(floor(b.y),2.)*.5;vec2 f=abs(fract(b)-.5),w=fwidth(b);return max(smoothstep(.47-w.x,.5,f.x),smoothstep(.45-w.y,.5,f.y))*(1.-smoothstep(.25,.6,w.y));}
   `;
   const CEL=(spec)=>`
@@ -133,7 +134,7 @@ const VIS=(()=>{
       float e=max(abs(a+b1-2.*m),abs(c1+d1-2.*m))/m;return smoothstep(.022,.05,e)*(1.-smoothstep(60.,110.,1./m));} // 1/z is linear on a flat surface, so flat walls give 0
     void main(){vec2 p=v;
 float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the shape: no wobble over time or over the screen, so they hold still
-      vec3 k=texture2D(c,p).rgb;float e=edge(p,mix(1.,1.5,cl)*w);if(q1>.5)e=max(e,.7*cl*edge(p+px*1.2*w,w));
+      vec3 k=texture2D(c,p).rgb;float e=edge(p,mix(.9,1.15,cl)*w);if(q1>.5)e=max(e,.45*cl*edge(p+px*.8*w,w));
       vec2 q=v/px/w;k=k*1.1+.015;k*=.96+.07*(n(q*.012)*.6+n(q*.05)*.4);float gl=dot(k,vec3(.3,.55,.15));k=mix(vec3(gl),k,1.12);
       float pg=n(q*.9)*.5+h(floor(q))*.5;k*=vec3(1.,.985,.95);k+=(pg-.5)*.03;k=mix(k,vec3(.05,.05,.10),e*.94);
       vec2 u=v-.5;k*=1.-dot(u,u)*.4;if(im>.01){vec2 iu=u*vec2(px.y/px.x,1.);float an=atan(iu.y,iu.x)*26.+s*5.,ln=n(vec2(an,s)),rd=length(iu);k=mix(k,vec3(.05,.05,.1),step(1.-.42*im,ln)*step(.66-.2*im+.25*n(vec2(an*2.,9.)),rd));}
@@ -382,7 +383,7 @@ const ZM=(()=>{
       s.fragmentShader=s.fragmentShader.replace('void main() {',GL+'void main() {float zlit=1.;').replace('#include <color_fragment>','diffuseColor.rgb=zpaint(bP,bI,zlit);')
         .replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*(1.-zlit)*.85;diffuseColor.rgb*=zlit;')};
     m.customProgramCacheKey=()=>'zm3';return m}
-  const blobM=new THREE.MeshBasicMaterial({color:0x0c0c18,transparent:true,opacity:.38,depthWrite:false});
+  const blobM=softRound;
   const SK=[0x6bbda3,0x99d6a8,0x8fc46a,0x7fb58a,0xa9c987,0x86b9a0,0xb4c98c],HC=[0xdee5f2,0x7845a8,0x3b2a22,0x8a4b2a,0xd8a83e,0x2b2f45,0xc23b4a,0x3f7f8c],PT=[0x4d5c80,0x5c6149,0x4e4238,0x3d4a5c,0x6b5a45,0x444450];
   function outfit(e,rnd){
     const R=a=>a[Math.floor(rnd()*a.length)],mall=MAP==='mall',b=e.boss||e.tough?'big':e.bloat?'fat':(q=>q<(e.runner?.5:.4)?'f':q<(e.runner?.85:.62)?'t':'m')(rnd()),f=b==='f';
@@ -406,7 +407,7 @@ const ZM=(()=>{
     for(const m of kill)if(m.parent)m.parent.remove(m);
     if(e.bloat)e.g.traverse(m=>{if(m.isMesh&&m.material===acidM){const p=m.position;if(p.y<1.2){p.set(.02,1.28,.2);m.scale.setScalar(.12)}else{p.set(p.x>0?.17:-.19,p.x>0?1.42:1.22,p.x>0?.17:.16);m.scale.setScalar(.075)}}});
     if(e.spit)e.g.traverse(m=>{if(m.isMesh&&m.material===acidM){m.position.set(0,1.62,.07);m.scale.set(.075,.07,.06)}});
-    const mat=material({...o,hair:o.hairC});e.mat=mat;e.mats=[mat];e.zm={o,parts:[],lod:LOD[2],mat};e.fem=o.fem;if(e.shd){e.shd.scale.setScalar(.62);e.shd.material=blobM}
+    const mat=material({...o,hair:o.hairC});e.mat=mat;e.mats=[mat];e.zm={o,parts:[],lod:LOD[2],mat};e.fem=o.fem;if(e.shd){e.shd.scale.setScalar(.92);e.shd.material=blobM}
     const put=(kind,opt,par,x,y,z,flip)=>{const q=new THREE.Mesh(ZR_ON?NOGEO:build(kind,b,opt,LOD[2]),mat);q.position.set(x,y,z);if(flip)q.scale.x=-1;q.castShadow=q.receiveShadow=true;par.add(q);e.zm.parts.push({q,kind,opt});return q};
     const W=BODY[b].w,sxr=BODY[b].sx*S*W;
     put('torso','',e.body,0,HIP*LS*S,0).customDepthMaterial=depthMat(mat.userData.U);const hd=new THREE.Group();hd.position.set(0,MY(HD)*S,0);hd.rotation.set((rnd()-.5)*.25,(rnd()-.5)*.35,(rnd()-.5)*.5);e.body.add(hd);hd.scale.setScalar(BODY[b].hs);put('head',o.hair,hd,0,0,0);e.zm.head=hd;e.zm.hr=hd.rotation.clone();
@@ -744,7 +745,7 @@ const ZA=(()=>{
 const ZR=(()=>{
   const WY=1.04,SC=1/14000,DIR='models/',M={},sst=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};let ready=false;
   const INKU={R:{value:new THREE.Vector2(1,1)},W:{value:1.35}};
-  const ink=new THREE.ShaderMaterial({side:THREE.BackSide,skinning:true,uniforms:INKU,vertexShader:'attribute float iw;uniform float W;uniform vec2 R;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <skinbase_vertex>\n#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 p=projectionMatrix*modelViewMatrix*vec4(transformed,1.);vec3 n=normalize(normalMatrix*objectNormal);vec2 d=normalize((projectionMatrix*vec4(n,0.)).xy+1e-6);p.xy+=d*iw*W*min(1.,3.2/p.w)*2./R*p.w;p.z+=.00002*p.w;if(iw<.01)p=vec4(2.,2.,2.,1.);gl_Position=p;}',fragmentShader:'void main(){gl_FragColor=vec4(.07,.06,.10,1.);}'});
+  const ink=new THREE.ShaderMaterial({side:THREE.BackSide,skinning:true,uniforms:INKU,vertexShader:'attribute float iw;uniform float W;uniform vec2 R;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <skinbase_vertex>\n#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 p=projectionMatrix*modelViewMatrix*vec4(transformed,1.);vec3 n=normalize(normalMatrix*objectNormal);vec2 d=normalize((projectionMatrix*vec4(n,0.)).xy+1e-6);p.xy+=d*iw*W*min(1.,3.2/p.w)*1.45/R*p.w;p.z+=.00002*p.w;if(iw<.01)p=vec4(2.,2.,2.,1.);gl_Position=p;}',fragmentShader:'void main(){gl_FragColor=vec4(.07,.06,.10,1.);}'});
   // two joints at most per point, blended across shoulders, elbows, hips, knees, waist and neck. order: body, waist, head, legs, knees, arms, elbows
   // dogs, in their own order: body, head, tail, four legs, four lower legs
   const DL=[[-.14,.5,.34],[.14,.5,.34],[-.14,.5,-.36],[.14,.5,-.36]],DK=[[-.146,.31,.292],[.146,.31,.292],[-.148,.245,-.42],[.148,.245,-.42]],DS=1.25;
@@ -761,8 +762,8 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=75f3e15f9b');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=75f3e15f9b'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=2150533fd8');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=2150533fd8'});
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
       s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
@@ -1154,7 +1155,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
   const taken=rp=>[...rps.values()].map(r=>r!==rp&&r.hu?r.hu.n:-1),codeOf=rp=>{const c=rp.pres&&rp.pres.lk;return typeof c==='string'&&c.length<90?c:''},clsOf=rp=>{const c=rp.pres&&rp.pres.cl;return typeof c==='string'&&c.length<12?c:''},
     carried=rp=>String(rp.pres&&rp.pres.cr||'').slice(0,12).split('.').filter(Boolean).map(Number).filter(i=>WEAPONS[i]&&i!==(rp.w|0)).slice(0,3);
   function dress(rp,code=''){const own=LOOK.decode(code);const ids=[...rps.keys(),rp.peer,NET&&NET.me].filter((v,i,a)=>v&&a.indexOf(v)===i).sort(),used=taken(rp);let n=Math.max(0,ids.indexOf(rp.peer))%4;for(let k=0;k<4&&used.includes(n);k++)n=(n+1)%4;
-    const old=rp.hu;if(!old)rp.body.traverse(o=>{if(o.isMesh)o.material=HIDE});if(old){rp.body.remove(old.root);old.free();for(const g of[rp.hamG,rp.knfG])if(g&&g.parent)g.parent.remove(g)}const cls=clsOf(rp),h=HUMAN({...(own||LOOK.PRE[n][1]),cls},0,{});h.cls=cls;h.n=own?-1:n;h.code=code;h.at=performance.now();rp.body.add(h.root);h.gun=new THREE.Group();(h.sv?h.body:h.root).add(h.gun);if(h.sv)for(const q of rp.hits)if(q.userData.head){q.position.y=1.70;q.scale.setScalar(.6)}h.w=-1;rp.hu=h}
+    const old=rp.hu;if(!old)rp.body.traverse(o=>{if(o.isMesh)o.material=HIDE});if(old){rp.body.remove(old.root);old.free();for(const g of[rp.hamG,rp.knfG])if(g&&g.parent)g.parent.remove(g)}const cls=clsOf(rp),h=HUMAN({...(own||LOOK.PRE[n][1]),cls},0,{});h.cls=cls;h.n=own?-1:n;h.code=code;h.at=performance.now();rp.body.add(h.root);h.gun=new THREE.Group();(h.sv?h.body:h.root).add(h.gun);const sh=new THREE.Mesh(softG,softRound);sh.rotation.x=-Math.PI/2;sh.position.y=.014;sh.scale.set(1.25,1.25,1);h.root.add(sh);if(h.sv)for(const q of rp.hits)if(q.userData.head){q.position.y=1.70;q.scale.setScalar(.6)}h.w=-1;rp.hu=h}
   function arm(rp){const h=rp.hu,i=rp.w|0;CARRY.set(h,carried(rp));if(h.w!==i&&guns[i]&&guns[i].userData.model&&WA.SP[i]){h.w=i;for(const c of[...h.gun.children])h.gun.remove(c);const m=guns[i].userData.model.clone(true);m.position.set(0,0,0);m.rotation.set(0,0,0);m.scale.setScalar(1);m.visible=true;const own=[];m.traverse(o=>{if(o.isMesh&&(o.material.vertexColors||o.geometry.type==='RingGeometry'&&o.material.transparent))own.push(o)});for(const o of own)o.parent.remove(o);h.gun.add(m)} // without the first-person hands and the dark ring around the scope view
     const s=WA.SP[h.w];if(!s)return;const one=Math.abs(s.l[0][2]-s.r[2])<.12,g=h.gun;g.scale.setScalar(SC*(one?1.3:1.08));g.position.set(one?-.01:-.17,one?1.33:1.16,one?.56:.27);g.rotation.set(clamp(rp.pitch,-1,1)-(one?.06:.2)+(h.lean||0),Math.PI+(one?.08:.34),0,'YXZ');g.updateMatrix();
     const ham=rp.hamG&&rp.hamG.visible,knf=rp.knfG&&rp.knfG.visible;g.visible=!ham;
@@ -1173,7 +1174,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 // [V18] the new survivors live in their own file; the older bodies stand in until it has loaded, or if it can't
 let SV=null;const HUMAN=(L,q,o)=>{if(SV)try{return SV.human(L,q,o)}catch(e){console.warn('survivor',e)}return ZM.human(L,q)};
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-{const s=document.createElement('script');s.src='js/survivors.js?v=75f3e15f9b';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
+{const s=document.createElement('script');s.src='js/survivors.js?v=2150533fd8';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s)}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows

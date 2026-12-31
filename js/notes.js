@@ -4,6 +4,13 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-mobile',title:'Better on phones',date:'December 31, 2026',at:'2026-12-31T03:59Z',items:[
+  'With a controller, the left stick now works in every menu, and you can change sliders and lists with it.',
+  'The phone screen no longer zooms or slides around, and buttons stay clear of the edges.',
+  'Rounds go full screen where the browser allows it, and you can turn that off under Settings. On iPhone, add the game to your Home Screen instead.']},
+{id:'2026-12-30-cleanlook',title:'A cleaner look',date:'December 30, 2026',at:'2026-12-30T20:14Z',items:[
+  'Soft shadows under zombies, teammates, crates and barrels.',
+  'Thinner outlines, and no more pencil strokes on walls and floors.']},
 {id:'2026-12-30-welcome',title:'Welcome!',date:'December 30, 2026',at:'2026-12-30T19:23Z',items:[
   'The home screen greets you by name. On the GitHub version it also shows how many other players are online.',
   'Set your name under Player code, or in Customize character where there is no Player code button.']},
@@ -22,7 +29,7 @@ const NOTES=[
   'You can see the spare guns your teammates are carrying.']},
 {id:'2026-12-30-code',title:'Take it with you',date:'December 30, 2026',at:'2026-12-30T18:55Z',items:[
   'Press Player code on the main menu to get a code that brings your name, level and characters to any device. It works on the GitHub version of the game.']},
-{id:'2026-12-30-map',title:'The Student\u2019s map',date:'December 30, 2026',items:[
+{id:'2026-12-30-map',title:'The Student\u2019s map',date:'December 30, 2026',at:'2026-12-30T19:28Z',items:[
   'Students carry a map: press 3 or scroll past your guns. It shows the mystery box, the power switch and a radio part, with 30 seconds of battery each round.']},
 {id:'2026-12-30-barrels',title:'Knife the barrels',date:'December 30, 2026',at:'2026-12-30T19:14Z',items:[
   'Knifing a red barrel now sets it off. Mind the blast: you are standing right next to it.']},

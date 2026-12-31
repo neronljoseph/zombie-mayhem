@@ -22,4 +22,4 @@
 #wheel .info strong{display:block;font-size:13px;color:var(--yellow)}
 #wheel.open{opacity:1;transform:scale(1.7)}#wheel.open .info{display:block}
 @media(max-height:620px){#wheel.open{transform:scale(1.25)}}
-.touching #hud #ammo{right:18px;top:80px;bottom:auto;min-width:0}
+.touching:not(.padding) #hud #ammo{right:18px;top:80px;bottom:auto;min-width:0}

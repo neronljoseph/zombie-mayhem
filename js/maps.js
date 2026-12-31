@@ -78,12 +78,19 @@ function crateTex(base,dark){return canvasTex(64,g=>{g.fillStyle=base;g.fillRect
   g.lineWidth=5;g.beginPath();g.moveTo(6,58);g.lineTo(58,6);g.stroke();g.lineWidth=2;for(const y of[22,42]){g.beginPath();g.moveTo(6,y);g.lineTo(58,y);g.stroke()}})}
 const crateMats=[['#e0a96d','#9c6644'],['#8ecae6','#3a6ea5'],['#ffb4a2','#c0504d'],['#b5e48c','#52796f']].map(([b,d])=>new THREE.MeshToonMaterial({map:crateTex(b,d),gradientMap:grad}));
 const cardMats=[toon(0xd4a373),toon(0xc9a27e),toon(0xe6ccb2)];
+// soft shadows: dark under the thing, fading out to nothing (no hard rim, so they can't be mistaken for marks)
+const softM=sq=>new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,opacity:sq?.7:.66,map:canvasTex(128,g=>{g.clearRect(0,0,128,128);
+  if(sq){g.shadowColor='rgba(12,10,28,1)';g.shadowBlur=26;g.shadowOffsetX=200;g.fillStyle='#0c0a1c';g.fillRect(-200+29,29,70,70);return}
+  const r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(12,10,28,1)');r.addColorStop(.45,'rgba(12,10,28,.85)');r.addColorStop(1,'rgba(12,10,28,0)');g.fillStyle=r;g.fillRect(0,0,128,128)})});
+const softRound=softM(false),softSquare=softM(true),softG=new THREE.PlaneGeometry(1,1);
+function softShadow(x,y,z,size,m=softRound){const s=new THREE.Mesh(softG,m);s.rotation.x=-Math.PI/2;s.position.set(x,y+.012,z);s.scale.set(size,size,1);scene.add(s);return s}
 function addCrate(x,z,sz=1.4,stack=1,y0=0){
+  softShadow(x,y0,z,sz*1.85,softSquare);
   addBox(x,z,sz,sz,sz,pick(crateMats),y0);const bx=boxes[boxes.length-1];
   for(let i=1;i<stack;i++){const m=deco(x+rr(-.1,.1),y0+sz+sz*.45,z+rr(-.1,.1),sz*.9,sz*.9,sz*.9,pick(crateMats));m.rotation.y=rr(-.35,.35);bx.y1=y0+sz*1.9}
 }
 const barrels=[],bandM=new THREE.MeshBasicMaterial({color:0xffd166});
-function addBarrel(x,z,c,y0=0){const m=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,1.15,12),toon(c)),.06);m.position.set(x,y0+.575,z);scene.add(m);shootables.push(m);
+function addBarrel(x,z,c,y0=0){softShadow(x,y0,z,1.7);const m=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.45,.45,1.15,12),toon(c)),.06);m.position.set(x,y0+.575,z);scene.add(m);shootables.push(m);
   const box={x,z,hx:.45,hz:.45,y0,y1:y0+1.15};boxes.push(box);
   if(c===0xff3b3b){for(const y of[-.28,.28]){const band=new THREE.Mesh(new THREE.CylinderGeometry(.465,.465,.14,12),bandM);band.position.y=y;m.add(band)}
     const b={x,z,y:y0,m,box,alive:true};m.userData.barrel=b;barrels.push(b)}}

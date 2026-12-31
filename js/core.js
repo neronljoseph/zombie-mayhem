@@ -7,7 +7,7 @@ const rr=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- [Z25] settings: volume, music, FOV, quality, key bindings ---------- */
-const SET={vol:80,mus:50,fov:75,afov:100,q:'high',inv:false,binds:{}};
+const SET={vol:80,mus:50,fov:75,afov:100,q:'high',inv:false,full:true,binds:{}};
 try{const v=JSON.parse(localStorage.getItem('wm-set')||'{}');for(const k in SET)if(typeof v[k]===typeof SET[k]&&v[k]!==null)SET[k]=v[k]}catch(e){}
 SET.vol=clamp(SET.vol,0,100);SET.mus=clamp(SET.mus,0,100);SET.fov=clamp(SET.fov,60,100);SET.afov=clamp(SET.afov,70,130);if(!['low','medium','high'].includes(SET.q))SET.q='high';
 const saveSet=()=>{try{localStorage.setItem('wm-set',JSON.stringify(SET))}catch(e){}};
@@ -39,4 +39,4 @@ const grad=new THREE.DataTexture(new Uint8Array([110,190,255]),3,1,THREE.Luminan
 grad.minFilter=grad.magFilter=THREE.NearestFilter;grad.needsUpdate=true;
 const toon=c=>new THREE.MeshToonMaterial({color:c,gradientMap:grad});
 const outlineMat=new THREE.MeshBasicMaterial({color:0x22223b,side:THREE.BackSide});
-function outlined(m,t=0.07){const o=new THREE.Mesh(m.geometry,outlineMat);o.scale.setScalar(1+t);m.add(o);return m}
+function outlined(m,t=0.07){const o=new THREE.Mesh(m.geometry,outlineMat);o.scale.setScalar(1+t*.7);m.add(o);return m}

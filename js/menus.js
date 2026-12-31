@@ -13,17 +13,63 @@ function pollPad(dt){
   let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected)}catch(e){}
   if(!gp){if(pad.on){pad.on=false;pad.x=pad.y=0;document.body.classList.remove('padding');for(const k in PADKEYS)if(pad.b[k])release(PADKEYS[k]);pad.b=[];adsHeld=false}return}
   pad.on=true;const dz=v=>Math.abs(v)<.16?0:(v-Math.sign(v)*.16)/.84,ax=gp.axes,now=gp.buttons.map(b=>b.pressed||b.value>.4),hit=i=>now[i]&&!pad.b[i];
-  if(touch.on&&(now.some(Boolean)||ax.some(v=>Math.abs(v)>.3)))document.body.classList.add('padding');
+  if(now.some(Boolean)||ax.some(v=>Math.abs(v)>.3))document.body.classList.add('padding');
+  if(state==='play')padChoose(now,hit);
   if(padWait){const i=now.findIndex((v,k)=>v&&!pad.b[k]);if(state!=='play'&&$('ov').classList.contains('set')){if(i>=0)setPad(padWait,i===9?null:i);pad.b=now;return}padWait=null}
   if(state==='play'){pad.x=dz(ax[0]||0);pad.y=dz(ax[1]||0);const k=(3.4*SENS/5)*(camera.fov/75)*dt,lx=dz(ax[2]||0),ly=dz(ax[3]||0);if(WHL.open){if(Math.hypot(lx,ly)>.4)wheelPoint(lx,ly)}else P.yaw-=lx*Math.abs(lx)*k;if(!WHL.open)P.pitch=clamp(P.pitch-ly*Math.abs(ly)*k*.75*(SET.inv?-1:1),-1.45,1.45);
     for(const i in PADKEYS){if(now[i]&&!pad.b[i])press(PADKEYS[i],false);else if(!now[i]&&pad.b[i])release(PADKEYS[i])}
     const a=padAt('ads'),nx=padAt('next'),pv=padAt('prev');if(a>=0&&now[a]!==pad.b[a])adsHeld=!!now[a];if(nx>=0&&hit(nx))switchTo(cw,1);if(pv>=0&&hit(pv))switchTo(cw,-1);if(hit(9))press('KeyP',false)}
-  else{pad.x=pad.y=0;if($('ov').classList.contains('notes'))$('noteslist').scrollTop+=dz(ax[3]||0)*900*dt;const bs=[...document.querySelectorAll('#ov button')].filter(b=>b.offsetParent&&!b.disabled);
-    if(bs.length){let mv=(hit(13)||hit(15)?1:0)-(hit(12)||hit(14)?1:0);const at=bs.indexOf(document.activeElement);if(mv){pad.foc=at<0?(mv>0?0:bs.length-1):((at+mv)%bs.length+bs.length)%bs.length;bs[pad.foc].focus()}if(hit(0))bs[at<0?0:at].click()}
-    if(hit(1)){const back=bs.find(b=>b.hasAttribute('data-back'))||bs.find(b=>b.id==='map-change');if(back)back.click()}   // [Z45] B goes back
+  else{pad.x=pad.y=0;const sy=dz(ax[3]||0);if(sy){const a=$('acc'),c=$('ov').classList;     // the right stick scrolls whatever is long
+      (a&&a.style.display==='flex'?a.firstElementChild:c.contains('notes')?$('noteslist'):c.contains('look')?document.querySelector('#lookp .llist'):$('ov')).scrollTop+=sy*900*dt}
+    padMenu(gp,now,hit,dt)
     if(hit(9)&&state==='paused')beginPlay()}
   pad.b=now}
+/* [Z67] controller in menus: the left stick or D-pad moves the highlight the way it is pushed, left and right change a
+   slider or a list, A presses, B goes back, the bumpers turn the tabs in Customize character */
+const padShown=e=>e.getClientRects().length>0&&!e.disabled&&e.type!=='hidden'&&getComputedStyle(e).visibility!=='hidden';
+function padMark(e){const o=document.querySelector('.padfoc');if(o&&o!==e)o.classList.remove('padfoc');if(e)e.classList.add('padfoc')}
+function padGo(e,still){e.focus({preventScroll:true});if(!still)e.scrollIntoView({block:'nearest',inline:'nearest'});padMark(e)}
+// sideways: the nearest thing on the same line. Up and down: the next line that has anything, then the closest thing on it,
+// staying inside the character panel while there is somewhere to go in it
+function padNear(list,at,dx,dy){const r=at.getBoundingClientRect(),mid=q=>[(q.left+q.right)/2,(q.top+q.bottom)/2],[cx,cy]=mid(r);
+  let c=list.filter(e=>e!==at).map(e=>{const q=e.getBoundingClientRect(),[x,y]=mid(q);return{e,q,ahead:dx?(x-cx)*dx:(y-cy)*dy,side:Math.abs(x-cx)}}).filter(o=>o.ahead>4);
+  if(dx){c=c.filter(o=>Math.max(o.q.top-r.bottom,r.top-o.q.bottom)<=0);c.sort((a,b)=>a.ahead-b.ahead)}
+  else{const P=at.closest('#lookp');if(P&&c.some(o=>P.contains(o.e)))c=c.filter(o=>P.contains(o.e));
+    const near=Math.min(...c.map(o=>o.ahead));c=c.filter(o=>o.ahead<=near+18);c.sort((a,b)=>a.side-b.side)}
+  return c.length?c[0].e:null}
+function padMenu(gp,now,hit,dt){
+  const acc=$('acc'),root=acc&&acc.style.display==='flex'?acc:$('ov'),list=[...root.querySelectorAll('button,input,select')].filter(padShown);
+  const x=gp.axes[0]||0,y=gp.axes[1]||0;let dx=now[15]?1:now[14]?-1:0,dy=now[13]?1:now[12]?-1:0;
+  if(!dx&&!dy&&Math.max(Math.abs(x),Math.abs(y))>.5){if(Math.abs(x)>Math.abs(y))dx=Math.sign(x);else dy=Math.sign(y)}
+  // one step per push, then repeat while it is held
+  const d=dx+','+dy;let step=false;if(d!==pad.dir){pad.dir=d;pad.rep=.4;step=!!(dx||dy)}else if(dx||dy){pad.rep-=dt;if(pad.rep<=0){pad.rep=.14;step=true}}
+  if(!list.length)return;let at=list.includes(document.activeElement)?document.activeElement:null;
+  if(!at&&document.body.classList.contains('padding')){at=list.find(e=>e.tagName==='BUTTON')||list[0];padGo(at,true);step=false}
+  else if(at&&document.body.classList.contains('padding'))padMark(at);
+  if(step&&at){
+    if(dx&&at.type==='range'){const lo=+at.min||0,hi=at.max===''?100:+at.max,s=+at.step||1,v=+at.value+dx*Math.max(s,Math.round((hi-lo)/20/s)*s);at.value=Math.min(hi,Math.max(lo,v));for(const t of['input','change'])at.dispatchEvent(new Event(t,{bubbles:true}))}
+    else if(dx&&at.tagName==='SELECT'){const i=Math.min(at.options.length-1,Math.max(0,at.selectedIndex+dx));if(i!==at.selectedIndex){at.selectedIndex=i;for(const t of['input','change'])at.dispatchEvent(new Event(t,{bubbles:true}))}}
+    else{let n=padNear(list,at,dx,dy);if(!n&&dy)n=list[(list.indexOf(at)+dy+list.length)%list.length];if(n)padGo(n)}}
+  if(hit(0)&&at)at.click();
+  if((hit(4)||hit(5))&&$('ov').classList.contains('look')){const t=[...document.querySelectorAll('#lookp .ltab')].filter(padShown),i=t.findIndex(b=>b.classList.contains('on'));if(i>=0){const n=t[(i+(hit(5)?1:-1)+t.length)%t.length];n.click();padGo(n)}}
+  if(hit(1)){const back=list.find(b=>b.hasAttribute('data-back'))||list.find(b=>b.id==='map-change');if(back)back.click()}}   // [Z45] B goes back
+// the reward and vote boxes shown during a match: D-pad up and down picks a line, A takes it
+let padLine=0;
+function padChoose(now,hit){const box=$('reward')||$('vote');if(!box||box.children.length<2){padLine=0;return}
+  const n=box.children.length-1,mv=(hit(13)?1:0)-(hit(12)?1:0);padLine=((padLine+mv)%n+n)%n;
+  [...box.children].forEach((c,i)=>{if(i)c.style.outline=i-1===padLine&&document.body.classList.contains('padding')?'3px solid #2f6b8c':''});
+  if(hit(0)){const c=box.children[padLine+1];c.dispatchEvent(new MouseEvent('mousedown',{bubbles:true,cancelable:true}));if(box.id==='vote')c.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}))}
+  for(const i of[0,12,13]){pad.b[i]=now[i];}}
 function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display='block';document.body.classList.add('touching');tip()}
+/* [Z68] a phone or tablet browser (finger as the main pointer): the phone layout is on from the start, so it is right even
+   when only a controller is used. A home-screen tip on iPhone, where a web page cannot go full screen by itself */
+const MOBILE=navigator.maxTouchPoints>0&&(matchMedia('(pointer:coarse)').matches||/iPhone|iPad|iPod|Android/.test(navigator.userAgent));
+if(MOBILE){document.body.classList.add('mobile');LOADED.then(enableTouch);
+  addEventListener('gesturestart',e=>e.preventDefault());                                        // no pinch zoom
+  addEventListener('focusout',()=>setTimeout(()=>{if(!/INPUT|SELECT/.test(document.activeElement.tagName))scrollTo(0,0)},60));  // the keyboard can leave the page shifted
+  if(/iPhone|iPod/.test(navigator.userAgent)&&!navigator.standalone&&/github\.io$/.test(location.hostname)){const p=document.createElement('p');p.id='a2hs';
+    p.textContent='For a full screen that stays put: tap Share, then Add to Home Screen. Log in with your player code there to bring your progress.';$('ov-more').after(p)}}
+addEventListener('mousemove',e=>{if(!MOBILE&&(e.movementX||e.movementY))document.body.classList.remove('padding')});
 /* [Z66] touch: the left 35% moves; the rest shoots and aims (dragging off a button aims too) (tap: one shot, drag: aim, tap twice and hold: keep firing);
    four buttons and pause; tap the ammo box to swap guns, hold it for the wheel. The knife has its own button */
 {const T=$('touch'),st=$('tstick'),nub=$('tnub'),TAP=300,SLOP=12,B={};T.querySelectorAll('[data-b]').forEach(b=>B[b.dataset.b]=b);
@@ -36,7 +82,7 @@ function enableTouch(){if(touch.on)return;touch.on=true;$('touch').style.display
  const onAmmo=t=>{const r=$('ammo').getBoundingClientRect();return t.clientX>r.left-80&&t.clientX<r.right+8&&t.clientY>r.top-30&&t.clientY<r.bottom+30};
  const stickHome=()=>{mid=null;touch.mx=touch.my=0;keys.ShiftLeft=false;nub.style.transform='';st.classList.remove('live');st.style.left=st.style.top=st.style.bottom=''};
  addEventListener('touchstart',enableTouch,{once:true,passive:true});
- addEventListener('touchstart',()=>document.body.classList.remove('padding'),{capture:true,passive:true});   // a touch brings the buttons back after using a controller
+ addEventListener('touchstart',()=>{document.body.classList.remove('padding');padMark(null)},{capture:true,passive:true});   // a touch brings the buttons back after using a controller
  T.addEventListener('touchstart',e=>{e.preventDefault();if(state!=='play')return;for(const t of e.changedTouches){const x=t.clientX,y=t.clientY;
    if(ammoId===null&&onAmmo(t)){ammoId=t.identifier;ammoAt={x,y};WHL.hold=setTimeout(()=>{WHL.hold=0;wheelOpen()},280)}
    else if(x<innerWidth*.35){if(mid!==null)continue;mid=t.identifier;cx=x;cy=y;const h=st.offsetWidth/2;st.classList.add('live');st.style.left=x-h+'px';st.style.top=y-h+'px';st.style.bottom='auto'}
@@ -197,7 +243,16 @@ function showSet(k){waitBind=padWait=null;renderBinds();renderPad();for(const p 
 showSet('visuals');
 function applySet(){if(master)master.gain.value=muted?0:SET.vol/100;renderer.setPixelRatio(pixRatio());if(state!=='play'){camera.fov=SET.fov;camera.updateProjectionMatrix()}}
 for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
-$('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});
+$('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});/* [Z70] full screen during a round (a setting, on by default). Browsers only allow it from a click, tap or key, never from
+   a controller button, so any of those during a match brings it back. iPhone browsers have no full screen for web pages */
+function goFull(){const d=document,el=d.documentElement;if(!SET.full||d.fullscreenElement||!el.requestFullscreen)return;
+  try{const r=el.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>window.screen.orientation&&window.screen.orientation.lock&&touch.on&&window.screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
+for(const ev of['pointerup','touchend','keydown'])addEventListener(ev,e=>{if(state==='play'&&e.key!=='Escape')goFull()},{capture:true,passive:true});
+if(!document.documentElement.requestFullscreen)$('s-full-row').style.display='none';
+$('s-full').checked=SET.full;$('s-full').addEventListener('change',()=>{SET.full=$('s-full').checked;saveSet();if(!SET.full&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})});
+// Android with only a controller: say that one tap is needed
+LOADED.then(()=>{let told=false;setInterval(()=>{if(told||!MOBILE||state!=='play'||!SET.full||document.fullscreenElement||!document.documentElement.requestFullscreen||!document.body.classList.contains('padding'))return;told=true;popup('Tap the screen once for full screen','#fff')},1000)});
+$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});
 applySet();
 document.addEventListener('pointerlockerror',()=>{fallback=true;tip()});
 document.addEventListener('pointerlockchange',()=>{

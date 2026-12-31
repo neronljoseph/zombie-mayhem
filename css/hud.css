@@ -88,4 +88,4 @@ html,body{height:100%;overflow:hidden;background:#8fd8ff;font-family:'Fredoka',s
 #hp{position:absolute;left:50%;bottom:44px;width:min(200px,40vw);height:12px;transform:translateX(-50%);background:rgba(23,23,31,.6);border:2.5px solid var(--inkc,#17171f);border-radius:7px 4px 8px 4px;overflow:hidden;opacity:0;transition:opacity .45s}
 #hp.on{opacity:1;transition-duration:.1s}
 #hp i{display:block;height:100%;background:#efe6cf;transform-origin:left;transition:background .3s}#hp.low i{background:#d8342a}
-.touching #hp{bottom:16px}
+.touching:not(.padding) #hp{bottom:16px}

@@ -52,7 +52,7 @@ table.res{margin:10px auto;border-collapse:collapse;font-size:16px}table.res td,
 #tmk{position:absolute;top:-16px;font:700 12px 'Fredoka',system-ui,sans-serif;font-style:normal;color:#ffd166;text-shadow:0 1px 2px #000;white-space:nowrap;pointer-events:none}
 #touch [data-b=knife]{right:calc(180px + env(safe-area-inset-right));bottom:94px;width:56px;height:56px}#touch [data-b=monk]{display:none;right:calc(178px + env(safe-area-inset-right));bottom:22px;width:56px;height:56px}#touch [data-b=monk].has{display:flex}
 body.padding #touch{opacity:0}.cgrp.tg{display:none}.touching .cgrp.tg{display:block}
-.touching #cash{bottom:auto;top:132px;transform:scale(.75);transform-origin:left top}.touching #ammo{bottom:auto;top:62px;transform:scale(.7);transform-origin:right top}.touching #objective{font-size:13px;top:92px;max-width:30vw}.touching #prompt{bottom:128px}.touching #perks{display:none}
+.touching:not(.padding) #cash{bottom:auto;top:132px;transform:scale(.75);transform-origin:left top}.touching:not(.padding) #ammo{bottom:auto;top:62px;transform:scale(.7);transform-origin:right top}.touching:not(.padding) #objective{font-size:13px;top:92px;max-width:30vw}.touching:not(.padding) #prompt{bottom:128px}.touching:not(.padding) #perks{display:none}
 @media(max-width:900px){#ov.menu{background:rgba(7,12,10,.8)}#ov.menu #card{grid-template-columns:minmax(0,1fr);max-width:560px;margin:0 auto;align-content:start}}
 @media(max-width:640px){#ov.sub.ctrl #card>#ctrl{grid-template-columns:minmax(0,1fr)}#hud .pill{font-size:16px;padding:4px 10px}#foes{min-width:150px!important}}
 /* patch notes */
@@ -82,7 +82,7 @@ body.padding #touch{opacity:0}.cgrp.tg{display:none}.touching .cgrp.tg{display:b
 @media (orientation:landscape) and (max-height:520px){
 #ov.menu:not(.sub) #meta,#ov.menu:not(.sub) #meta *{font-size:11px;margin-top:2px;margin-bottom:0}
 #ov.menu:not(.sub) #ov-more .btn{margin-top:4px;padding:3px 10px}
-.touching #cash{left:122px;top:20px}.touching #objective{font-size:11px;top:112px;max-width:30vw}.touching #tstick{bottom:22px}
+.touching:not(.padding) #cash{left:122px;top:20px}.touching:not(.padding) #objective{font-size:11px;top:112px;max-width:30vw}.touching:not(.padding) #tstick{bottom:22px}
 }
 @media (orientation:landscape) and (max-height:520px){
 #ov.menu:not(.sub) #dev input[type=checkbox]{width:14px;height:14px}
@@ -98,3 +98,37 @@ body.padding #touch{opacity:0}.cgrp.tg{display:none}.touching .cgrp.tg{display:b
 #ov.menu:not(.sub) #meta{margin-top:8px}
 #ov.menu:not(.sub) #ov-more .btn{padding:5px 10px;margin-top:8px;margin-right:7px}#ov.menu:not(.sub) #dev{margin-top:6px}
 }
+/* [Z68] phone browsers: nothing zooms, bounces or slides, and buttons stay clear of the notch and the home bar */
+body.mobile,body.mobile #ov{overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%;-webkit-touch-callout:none}
+body.mobile{position:fixed;inset:0;width:100%;touch-action:manipulation}
+body.mobile #hud{left:env(safe-area-inset-left);right:env(safe-area-inset-right);bottom:env(safe-area-inset-bottom)}
+body.mobile #touch [data-b=jump]{bottom:calc(24px + env(safe-area-inset-bottom))}body.mobile #touch [data-b=aim]{bottom:calc(108px + env(safe-area-inset-bottom))}
+body.mobile #touch [data-b=nade]{bottom:calc(20px + env(safe-area-inset-bottom))}body.mobile #touch [data-b=act]{bottom:calc(96px + env(safe-area-inset-bottom))}
+body.mobile #touch [data-b=knife]{bottom:calc(94px + env(safe-area-inset-bottom))}body.mobile #touch [data-b=monk]{bottom:calc(22px + env(safe-area-inset-bottom))}
+body.mobile #tstick:not(.live){left:calc(30px + env(safe-area-inset-left));bottom:calc(26px + env(safe-area-inset-bottom))}
+body.padding #touch{pointer-events:auto}
+body.padding #ov .padfoc,body.padding #ov button:focus{outline:4px solid #2f6b8c!important;outline-offset:2px}
+#a2hs{display:none;margin:8px 0 0;font-size:13px;line-height:1.3;max-width:430px}#ov.menu:not(.sub) #a2hs{display:block}
+/* [Z69] phones held sideways: every screen fits, and the character panel keeps room for its list */
+@media (orientation:landscape) and (max-height:520px){
+#ov.menu.sub.look #card{width:min(460px,56vw)!important;height:calc(100% - 12px)!important;margin:6px auto 6px max(8px,env(safe-area-inset-left))!important;padding:8px 10px!important}
+#ov.sub.look #card>#ov-title{display:none!important}
+#ov #lookp .ltabs{flex-wrap:nowrap;gap:4px;margin:0}#ov #lookp .ltabs .ltab{flex:1 1 0;min-width:0;font-size:14px;padding:3px 2px;margin:0;min-height:32px}
+#ov #lchars{padding:5px 2px 1px;gap:5px}#ov #lchars button{font-size:14px;padding:2px 10px;min-height:30px}#ov #lchars b{font-size:14px}
+#ov #lname{margin-top:5px;font-size:14px}#ov #lname input{min-height:32px;padding:3px 8px}
+#ov #lookp .llist{margin-top:4px}#ov #lookp .lrow h3{font-size:16px;margin:6px 0 4px}
+#ov #lookp #lclass button{padding:4px 10px}#ov #lookp #lclass button b{font-size:16px}#ov #lookp #lclass button span{font-size:12px}
+#ov #lookp .lopt{font-size:14px;padding:4px 10px}
+#ov #lookp .lfoot{padding-top:6px;gap:6px}#ov #lookp .lfoot .btn{font-size:14px;padding:3px 10px;margin:0;min-height:32px}
+#ov .lturn .btn{font-size:15px;padding:3px 10px}
+#ov.sub:not(.look) #card{padding:12px 18px;margin:auto}#ov.sub #card>#ov-title{font-size:26px}
+#maps .mapb i{aspect-ratio:auto;height:20vh}#ov #mapp .btn{margin-top:6px}#ov #maps .mapb span{line-height:1.15;padding-top:2px;padding-bottom:4px}#maps{margin-top:8px;gap:10px}#ov #maps .mapb{font-size:17px}#maps .mapb small{font-size:12px}#mapfor{font-size:14px;margin-top:0}
+#ov.pause:not(.sub) #dev{display:none}#ov.pause:not(.sub) h1,#ov.over:not(.sub) h1{margin:0}
+#ov:not(.menu):not(.sub) #card{padding-top:8px;padding-bottom:8px}#ov:not(.menu):not(.sub) #ov-msg{margin:2px 0;line-height:1.25}#ov:not(.menu):not(.sub) #meta{margin-top:4px}#ov:not(.menu):not(.sub) #ov-btns .btn{margin-top:6px}
+#ov #acc>div{padding:6px 14px;width:min(92vw,520px)}#ov #acc p{font-size:13px;margin:2px 0}#ov #acc input{font-size:16px;padding:2px;min-height:32px}#ov #acc button{font-size:15px;padding:3px 12px;margin-top:4px;min-height:32px}#ov #acc b{font-size:20px}
+body.mobile #objective{font-size:12px;max-width:28vw;line-height:1.25}
+body.mobile.padding #cash,body.mobile.padding #ammo{zoom:.82}
+}
+@media (orientation:landscape) and (max-height:350px){#maps .mapb i{height:12vh}}
+body.mobile .lturn{right:calc(14px + env(safe-area-inset-right))}
+
