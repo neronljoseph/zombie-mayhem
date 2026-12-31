@@ -4,6 +4,9 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-phone-sound',title:'Sound on phones',date:'December 31, 2026',at:'2026-12-31T23:14Z',items:[
+  'Sound now plays on iPhones even with silent mode on.',
+  'Sound comes back after you lock your phone or switch apps.']},
 {id:'2026-12-31-trees',title:'New trees, trucks and cars',date:'December 31, 2026',at:'2026-12-31T23:05Z',items:[
   'Leafy trees, palms, hedges and flower planters, plus a new mall fountain.',
   'New containers, trucks, dumpsters, parked cars and a forklift.',
