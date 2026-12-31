@@ -4,6 +4,12 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-newzombies',title:'New zombies and a bigger Foreman',date:'December 31, 2026',at:'2026-12-31T12:48Z',items:[
+  'Every zombie has been rebuilt with new faces, hair, torn clothes and wounds.',
+  'The Foreman is now a giant who swings his pole like a baseball bat. Stay out of reach!',
+  'Teammates a few steps away are lighter to draw, so busy co-op rounds should run smoother.']},
+{id:'2026-12-31-jumpshadow',title:'Shadows stay on the floor',date:'December 31, 2026',at:'2026-12-31T04:42Z',items:[
+  'When a teammate jumps or a zombie dives, their shadow now stays on the ground below them.']},
 {id:'2026-12-31-teamfixes',title:'Spectating, downed teammates and windows',date:'December 31, 2026',at:'2026-12-31T04:37Z',items:[
   'Bled out in co-op? Watch your teammates until the next round. Click or tap to switch.',
   'Downed players now lie on the ground and reach for help.',

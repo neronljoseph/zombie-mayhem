@@ -9,20 +9,22 @@ const V=a=>new THREE.Vector3(...a);
 const MT=[{bl:{p:[.085,1.20,-.150]},br:{p:[-.085,1.20,-.150]},belt:{p:[-.150,.865,.02]}},{bl:{p:[.185,1.20,-.170]},br:{p:[-.185,1.20,-.170]},belt:{p:[-.150,.865,.02]}}];
 const ITEM={builder:'g_builder',student:'g_student',athlete:'g_athlete',officer:'g_officer'};
 function unpack(d,tex){const raw=Uint8Array.from(atob(d.b),c=>c.charCodeAt(0)).buffer,n=d.nv;let o=0;const take=(T,k)=>{const a=new T(raw.slice(o,o+k*T.BYTES_PER_ELEMENT));o+=k*T.BYTES_PER_ELEMENT;return a};
- const p=take(Int16Array,n*4),uv=take(Uint16Array,n*2),nr=take(Int8Array,n*4),ir=take(Int8Array,n*4),si=take(Uint8Array,n*4),sw=take(Uint8Array,n*4),ix=take(Uint16Array,d.ni),iw=take(Uint8Array,n);
+ const p=take(Int16Array,n*4),uv=take(Uint16Array,n*2),nr=take(Int8Array,n*4),ir=take(Int8Array,n*4),si=take(Uint8Array,n*4),sw=take(Uint8Array,n*4),ix=take(Uint16Array,d.ni),iw=take(Uint8Array,n);o+=o&1;
+ // [V23] lighter triangle lists over the same points, for players a few metres away and far off
+ const low=(d.lod||[]).map(G=>{const a={};for(const[g,k]of G)a[g]=take(Uint16Array,k*3);return a});
  const P=new Float32Array(n*3),N=new Int8Array(n*3),I=new Int8Array(n*3),t=new Uint8Array(n*4),W=new Float32Array(n);
  for(let i=0;i<n;i++){for(let k=0;k<3;k++){P[i*3+k]=p[i*4+k]/32767*2;N[i*3+k]=nr[i*4+k];I[i*3+k]=ir[i*4+k]}t.set([168,148,189,0],i*4);W[i]=iw[i]/200}
  // the jacket takes the team colour in team games
  const at={};let c=0;for(const[g,k]of d.grp){at[g]=[c,k*3];if(g==='jacket')for(let i=c;i<c+k*3;i++)t[ix[i]*4+3]=255;c+=k*3}
  const A={position:[P,3],normal:[N,3,1],uv:[uv,2,1],skinIndex:[si,4],skinWeight:[Float32Array.from(sw,v=>v/255),4],tint:[t,4,1],iw:[W,1]},S=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.6),B={};for(const k in A)B[k]=new THREE.BufferAttribute(A[k][0],A[k][1],!!A[k][2]);const inkN=new THREE.BufferAttribute(I,3,true);
  // one set of points; each class draws its own list of triangles (everything, less the other classes' items)
- const memo={};function geo(cls){const want=ITEM[cls]||'';if(memo[want])return memo[want];const L=[];for(const g in at)if(g.slice(0,2)!=='g_'||g===want)L.push(ix.subarray(at[g][0],at[g][0]+at[g][1]));const m=new Uint16Array(L.reduce((a,b)=>a+b.length,0));let q=0;for(const l of L){m.set(l,q);q+=l.length}
-  const mk=nn=>{const g=new THREE.BufferGeometry();for(const k in B)g.setAttribute(k,k==='normal'?nn:B[k]);g.setIndex(new THREE.BufferAttribute(m,1));g.boundingSphere=S;return g};return memo[want]={g:mk(B.normal),ig:mk(inkN)}}
+ const memo={};function geo(cls){const want=ITEM[cls]||'';if(memo[want])return memo[want];const pick=get=>{const L=[];for(const g in at)if(g.slice(0,2)!=='g_'||g===want)L.push(get(g));const m=new Uint16Array(L.reduce((a,b)=>a+b.length,0));let q=0;for(const l of L){m.set(l,q);q+=l.length}return m};
+  const mk=(nn,m)=>{const g=new THREE.BufferGeometry();for(const k in B)g.setAttribute(k,k==='normal'?nn:B[k]);g.setIndex(new THREE.BufferAttribute(m,1));g.boundingSphere=S;return g};const all=[pick(g=>ix.subarray(at[g][0],at[g][0]+at[g][1])),...low.map(a=>pick(g=>a[g]))].map(m=>({g:mk(B.normal,m),ig:mk(inkN,m)}));return memo[want]={...all[0],all}}
  return{J:d.J,tex,geo}}
 
 // arms are modelled held out a little: this is the turn from "hanging straight down" to how they were modelled
 const hang=(a,b)=>{const y=V(a).sub(V(b)).normalize(),z=new THREE.Vector3(0,0,1);z.addScaledVector(y,-z.dot(y)).normalize();return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(y.clone().cross(z),y,z))};
-function make(L){const D=PACK[L.sex?1:0],{J,tex}=D,CU=HERO.cu[L.sex?1:0],{g,ig}=D.geo(L.cls),mat=SV.mat(tex),h={sv:1,hero:1,o:LOOK.spec(L),mat,size:1,MT:MT[L.cls==='student'?1:0],gs:w=>GS[w]},root=new THREE.Group(),body=new THREE.Group();
+function make(L){const D=PACK[L.sex?1:0],{J,tex}=D,CU=HERO.cu[L.sex?1:0],{g,ig,all}=D.geo(L.cls),mat=SV.mat(tex),h={sv:1,hero:1,o:LOOK.spec(L),mat,size:1,MT:MT[L.cls==='student'?1:0],gs:w=>GS[w]},root=new THREE.Group(),body=new THREE.Group();
 h.root=root;h.body=body;h.legs=[];h.knees=[];h.arms=[];h.elbows=[];root.add(body);const at=(par,p)=>{const o=new THREE.Group();o.position.set(...p);par.add(o);return o},sub=(a,b)=>a.map((v,i)=>v-b[i]);
 h.waist=at(body,[0,1.04,0]);h.head=at(body,J.head);const inv=[];const T=p=>new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]);
 for(let i=0;i<2;i++){h.legs.push(at(root,J.hip[i]));h.knees.push(at(h.legs[i],sub(J.knee[i],J.hip[i])));h.arms.push(at(body,J.arm[i]));const L1=V(J.arm[i]).distanceTo(V(J.elbow[i]));h.elbows.push(at(h.arms[i],[0,-L1,0]));h.L1=L1;const L=h.legs[i],K=h.knees[i],an=at(K,sub(J.ankle[i],J.knee[i])),um=an.updateMatrixWorld;an.updateMatrixWorld=function(f){const a=L.rotation.x+K.rotation.x;this.rotation.x=-Math.max(-.3,Math.min(.9,a))*.92;this.updateMatrix();um.call(this,true)};(h.ank=h.ank||[]).push(an);h.L2=V(J.elbow[i]).distanceTo(V(J.wrist[i]))+.065}
@@ -72,7 +74,7 @@ h.swing=rp=>{const t=Math.max(0,Math.min(1,(rp.arm.rotation.x+2.35)/1.05)),p=-Ma
  h.wrap(1,V([.06,1.33,.40]),V([0,1,.1]),V([-1,0,.35]),.004,0,[.95,1.15,1.0,1.2,.8,.9,.4,.6])};
 h.stab=rp=>{const z=rp.arm2.position.z,f=Math.max(0,z)/.32;grab(1,rp.knfG,-.005,1.15,.012,'lk');h.wrap(1,mix([.24,1.14,.20],[.13,1.29,.50],(z+.28)/.6),V([-.08,.66,.75]),V([-1,0,.1]),.012,0,[.9,1.1,.9,1.1,.7,.8,.3,.5],'lk')};
 const bones=[body,h.waist,h.head,...h.legs,...h.knees,...h.arms,...h.elbows,...h.ank,...HB],I=[T([0,0,0]),T([0,1.04,0]),T(J.head),...J.hip.map(T),...J.knee.map(T),...[0,1].map(i=>bone(J.arm[i],J.arm[i],J.elbow[i])),...[0,1].map(i=>bone(J.elbow[i],J.elbow[i],J.wrist[i])),...J.ankle.map(T),...HI];
-const sk=new THREE.Skeleton(bones,I),id=new THREE.Matrix4(),mk=(gg,m)=>{const x=new THREE.SkinnedMesh(gg,m);x.bind(sk,id);x.raycast=()=>{};root.add(x);return x};h.skin=mk(g,mat);h.skin.castShadow=h.skin.receiveShadow=true;h.inkM=mk(ig,ZR.ink);h.inkM.castShadow=false;h.free=()=>{mat.dispose();sk.dispose()};h.team=c=>{const u=mat.userData.U;u.uTk.value=c?1:0;if(c)u.uTeam.value.copy(c)};h.relax(0);h.relax(1);return h}
+const sk=new THREE.Skeleton(bones,I),id=new THREE.Matrix4(),mk=(gg,m)=>{const x=new THREE.SkinnedMesh(gg,m);x.bind(sk,id);x.raycast=()=>{};root.add(x);return x};h.skin=mk(g,mat);h.skin.castShadow=h.skin.receiveShadow=true;h.inkM=mk(ig,ZR.ink);h.inkM.castShadow=false;let lv=0;h.far=d=>{const l=Math.min(all.length-1,d<(lv<1?5.5:5)?0:d<(lv<2?14:13)?1:2);if(l!==lv){lv=l;h.skin.geometry=all[l].g;h.inkM.geometry=all[l].ig}};h.free=()=>{mat.dispose();sk.dispose()};h.team=c=>{const u=mat.userData.U;u.uTk.value=c?1:0;if(c)u.uTeam.value.copy(c)};h.relax(0);h.relax(1);return h}
 
 HERO.make=make;
 // both characters load once; until then the older survivors stand in
