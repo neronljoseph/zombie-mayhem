@@ -89,3 +89,42 @@ html,body{height:100%;overflow:hidden;background:#8fd8ff;font-family:'Fredoka',s
 #hp.on{opacity:1;transition-duration:.1s}
 #hp i{display:block;height:100%;background:#efe6cf;transform-origin:left;transition:background .3s}#hp.low i{background:#d8342a}
 .touching:not(.padding) #hp{bottom:16px}
+/* [Z72] phones and tablets: everything has its own place, small, and the middle of the screen stays clear.
+   Top: score and cash left, zombies left and the Foreman's bar in the middle, round and ammo right.
+   Under them the messages; the player's health sits top left, out of the way of the view */
+body.mobile #hud #hud .pill{font-size:15px;padding:3px 10px;border-radius:12px;border-width:2px}
+body.mobile #hud #score{left:8px;top:6px;right:auto;bottom:auto}
+body.mobile #hud #cash{left:104px;top:6px;bottom:auto;right:auto;transform:none;font-size:15px}
+body.mobile #hud #ammo{right:8px!important;top:58px!important;bottom:auto;left:auto;transform:none;min-width:0;padding:2px 8px;line-height:1.1;font-size:17px}
+body.mobile #hud #ammo small{font-size:10px}body.mobile #hud #ammotxt{font-size:18px;line-height:1.1;display:block}body.mobile #hud #ammo #tiles{display:none}body.mobile #hud #wave{right:8px;top:6px}
+body.mobile #hud #foes{top:4px;min-width:170px;font-size:12px;padding:2px 10px 4px}body.mobile #hud #foes b{font-size:14px}body.mobile #hud #foebar{height:6px;margin-top:2px}
+body.mobile #hud #boss{top:40px;width:min(300px,38vw);font-size:11px;line-height:1.1}body.mobile #hud #boss div{height:7px;margin-top:1px;border-width:2px}
+body.mobile #hud #pups{top:64px!important;gap:5px;white-space:nowrap}body.mobile #hud .pup{font-size:11px;padding:0 6px;border-width:2px;border-radius:8px}
+body.mobile #hud #hp{left:8px;bottom:auto;top:43px;transform:none;width:120px;height:9px;border-width:2px}
+body.mobile #hud #area{left:8px;top:56px;font-size:11px}
+body.mobile #hud #objective{left:8px;top:72px;font-size:10px!important;line-height:1.25;max-width:min(190px,23vw)!important;opacity:.85}
+body.mobile #hud #plist{top:150px;left:8px;font-size:10px;gap:2px}body.mobile #hud .pl{font-size:10px;padding:0 6px;border-width:2px;gap:4px}body.mobile #hud .pl s{width:36px;height:5px}body.mobile #hud .pl i{width:7px;height:7px}body.mobile #hud .pl em{font-size:9px}body.mobile #hud .pl.hint{display:none}
+body.mobile #hud #feed{right:8px;top:126px;gap:2px}body.mobile #hud .fi{font-size:11px;padding:1px 7px;max-width:30vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}body.mobile #hud .fi:nth-child(n+3){display:none}
+body.mobile #hud #banner{top:82px;font-size:28px;-webkit-text-stroke-width:2px}
+body.mobile #hud #callout{top:116px;left:25%;right:25%;font-size:19px;line-height:1.1;-webkit-text-stroke-width:1.5px}
+body.mobile #hud #pops{left:24%;right:24%;width:auto;top:calc(50% + 22px);display:flex;flex-direction:column-reverse;align-items:center;gap:2px}
+body.mobile #hud .pop{position:static;white-space:normal;text-align:center;font-size:13px;line-height:1.15;-webkit-text-stroke-width:1px;animation-name:risem}
+body.mobile #hud .pop:nth-last-child(n+4){display:none}
+@keyframes risem{0%{opacity:0;transform:translateY(6px)}15%,80%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}
+body.mobile #hud #downmsg{top:auto;bottom:66px;font-size:15px;left:20%;right:20%}
+body.mobile #hud #prompt{bottom:30px!important;font-size:13px;padding:3px 10px;border-width:2px;white-space:normal;width:max-content;max-width:46vw;text-align:center;line-height:1.2}
+body.mobile #hud #tip{display:none}
+body.mobile #hud #combo{right:12px;top:46%}body.mobile #hud #combox{font-size:26px}body.mobile #hud #combo small{font-size:10px}body.mobile #hud #combobar{width:56px;height:6px}
+body.mobile #hud #vote,body.mobile #hud #reward{right:8px!important;top:40px!important;max-width:220px!important;padding:5px 9px!important;font-size:12px!important;border-width:2px!important;text-shadow:none}
+body.mobile #hud #vote>div,body.mobile #hud #reward>div{margin-top:3px!important;padding:2px 0;line-height:1.2}
+body.mobile #hud:has(#vote) #feed,body.mobile #hud:has(#reward) #feed,body.mobile #hud:has(#vote) #combo,body.mobile #hud:has(#reward) #combo{display:none}
+body.mobile #hud #burst{left:8px!important;top:auto!important;bottom:52px;font-size:11px!important;padding:2px 7px!important;border-width:2px!important}
+body.mobile #hud #mini{bottom:6px;width:min(220px,28vw,52vh);border-width:4px;padding:4px;font-size:10px}
+body.mobile #hud:has(#mini[style*="block"]) #prompt,body.mobile #hud:has(#mini[style*="block"]) #pops{display:none!important}
+body.mobile #hud:has(#board[style*="block"]) #banner,body.mobile #hud:has(#board[style*="block"]) #callout,body.mobile #hud:has(#board[style*="block"]) #pops,body.mobile #hud:has(#board[style*="block"]) #prompt,body.mobile #hud:has(#board[style*="block"]) #downmsg{visibility:hidden}
+body.mobile #hud #board{font-size:13px;max-height:92vh;overflow:hidden;padding:6px 10px}body.mobile #hud #board table.sb{font-size:12px;margin-top:4px}body.mobile #hud #board table.sb td{padding:2px 6px}body.mobile #hud #board table.sb th{padding:2px 6px}
+@media (orientation:portrait){body.mobile #touch [data-b=pause]{right:130px}
+  body.mobile #hud #foes{top:60px}body.mobile #hud #boss{top:98px;width:min(300px,60vw)}body.mobile #hud #pups{top:122px!important}
+  body.mobile #hud #area{top:146px}body.mobile #hud #objective{top:162px;max-width:45vw!important}body.mobile #hud #plist{top:336px}
+  body.mobile #hud #feed{top:150px}body.mobile #hud #banner{top:262px}body.mobile #hud #callout{top:296px;left:8%;right:8%}
+  body.mobile #hud #prompt{bottom:196px!important;max-width:80vw}body.mobile #hud #downmsg{bottom:232px}}

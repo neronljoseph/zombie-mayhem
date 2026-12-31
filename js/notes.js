@@ -4,6 +4,9 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-phonehud',title:'A clearer view on phones',date:'December 31, 2026',at:'2026-12-31T04:35Z',items:[
+  'Messages, timers and the Foreman\u2019s health bar are smaller and no longer pile on top of each other.',
+  'Your health bar moved to the top left, and the quest text takes less room.']},
 {id:'2026-12-31-aimassist',title:'Controller aim assist',date:'December 31, 2026',at:'2026-12-31T04:27Z',items:[
   'With a controller, your aim slows on a zombie, follows it a little and nudges onto it when you aim.',
   'Turn it off or change how strong it is under Settings, Controls.']},
