@@ -305,7 +305,8 @@ function showSet(k){waitBind=padWait=null;renderBinds();renderPad();for(const p 
 showSet('visuals');
 function applySet(){if(master)master.gain.value=muted?0:SET.vol/100;renderer.setPixelRatio(pixRatio());if(state!=='play'){camera.fov=SET.fov;camera.updateProjectionMatrix()}}
 for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%'],['s-aas','aas','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
-$('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});/* [Z70] full screen during a round (a setting, on by default). Browsers only allow it from a click, tap or key, never from
+if(!MOBILE){const o=document.createElement('option');o.value='ultra';o.textContent='Very High (strong PCs)';$('s-q').appendChild(o);$('s-q').title='Very High steps down to High by itself if the game runs below 36 frames a second'}
+$('s-q').value=MOBILE&&SET.q==='ultra'?'high':SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});/* [Z70] full screen during a round (a setting, on by default). Browsers only allow it from a click, tap or key, never from
    a controller button, so any of those during a match brings it back. iPhone browsers have no full screen for web pages */
 function goFull(){const d=document,el=d.documentElement;if(!SET.full||d.fullscreenElement||!el.requestFullscreen)return;
   try{const r=el.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>window.screen.orientation&&window.screen.orientation.lock&&touch.on&&window.screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}

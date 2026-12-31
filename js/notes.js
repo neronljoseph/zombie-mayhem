@@ -4,6 +4,11 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-veryhigh',title:'Very High graphics for PC',date:'December 31, 2026',at:'2026-12-31T16:03Z',items:[
+  'New Very High choice under Settings, Graphics quality, for strong PCs: a sharper picture with smoother lines.',
+  'Lamps cast real shadows, and zombies and teammates keep their full detail far away.',
+  'More sparks, rubble and blood, bullet holes that stay longer, and papers and rubble on the floors.',
+  'If your PC cannot keep up, it steps down to High by itself.']},
 {id:'2026-12-31-necks',title:'Cleaner characters',date:'December 31, 2026',at:'2026-12-31T15:44Z',items:[
   'Necks, jaws and ears look right from every side, on every character.',
   'Shirts have proper round necklines and collars, and long hair tucks into hoods.',

@@ -571,7 +571,7 @@ const fireM=[0xff5d2e,0xff9f1c,0xfff3b0];
 const scorchM=new THREE.MeshBasicMaterial({map:canvasTex(256,g=>{g.strokeStyle='#1b1b26';g.lineCap=g.lineJoin='round';
   const run=(x,y,a,len,w)=>{for(let i=0;i<4;i++){const nx=x+Math.cos(a)*len/4,ny=y+Math.sin(a)*len/4;g.lineWidth=w*(1-i*.2);g.beginPath();g.moveTo(x,y);g.lineTo(nx,ny);g.stroke();x=nx;y=ny;if(i===1&&w>4)run(x,y,a+rr(.6,1)*(Math.random()<.5?-1:1),len*.4,w*.5);a+=rr(-.6,.6)}};
   for(let i=0;i<7;i++)run(128,128,i*.9+rr(-.25,.25),rr(70,118),rr(5,7.5))}),transparent:true,opacity:.85,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
-function addMark(x,y,z,size){const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),scorchM);m.position.set(x,y,z);scene.add(m);scorches.push(m);if(scorches.length>40)scene.remove(scorches.shift());return m}
+function addMark(x,y,z,size){const m=new THREE.Mesh(new THREE.PlaneGeometry(size,size),scorchM);m.position.set(x,y,z);scene.add(m);scorches.push(m);if(scorches.length>(ULTRA()?140:40))scene.remove(scorches.shift());return m}
 function scorchMark(x,fy,z,r){const m=addMark(x,fy+.018+scorches.length*.0002,z,r*2);m.rotation.set(-Math.PI/2,0,rr(0,6.3))}
 // cracks on the walls next to a blast: only solid map boxes, never doors, barrels or anything that can go away
 const markRay=new THREE.Raycaster();
