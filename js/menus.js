@@ -175,56 +175,87 @@ document.querySelectorAll('[data-host]').forEach(b=>b.addEventListener('click',(
 $('ov-menu').addEventListener('click',showMenu);
 /* ---------- [Z28] menu scene, settings page ---------- */
 const menuZ=[];
-/* [Z65] a run cycle drawn as eight key poses, blended smoothly: 0 the foot lands, then it takes the weight, pushes off, trails,
-   folds up, passes under, drives the knee forward and reaches. Degrees; hip forwards and knee bent are positive */
-const RUN={hip:[30,14,-6,-22,-8,22,48,46],knee:[22,42,30,28,80,112,88,40]};
-const cyc=(a,p)=>{const n=a.length,x=((p%1)+1)%1*n,i=Math.floor(x),t=x-i,q=k=>a[(i+k+n)%n],p0=q(-1),p1=q(0),p2=q(1),p3=q(2);
-  return .5*(2*p1+(p2-p0)*t+(2*p0-5*p1+4*p2-p3)*t*t+(3*p1-p0-3*p2+p3)*t*t*t)};
-// poses a survivor at cycle position p and returns how high the body rides
-function runPose(h,p){const TAU=Math.PI*2,rad=Math.PI/180,lean=.2,H=h.legs[0].position.y;let tw=0;
-  for(let i=0;i<2;i++){const q=p+i*.5,fwd=.1-.6*Math.cos(TAU*(q-.875)),side=Math.sign(h.arms[i].position.x)||(i?1:-1);   // each arm swings against its own leg
-    h.legs[i].rotation.set(-cyc(RUN.hip,q)*rad,0,0);h.knees[i].rotation.set(cyc(RUN.knee,q)*rad,0,0);
-    h.arms[i].rotation.set(-fwd,0,side*.14);h.elbows[i].rotation.set(-1.35-fwd*.35,0,0);tw-=side*fwd*.08}
-  // lean from the hips, not the feet, so the trunk stays on the legs
-  h.body.rotation.set(lean,tw,0);h.body.position.set(0,H*(1-Math.cos(lean)),-H*Math.sin(lean));h.head.rotation.set(-lean*.7,-tw*.8,0);
-  return -.055-.05*Math.cos(TAU*2*(p-.125))}   // lowest as a foot takes the weight, highest in the air
-/* [Z64] the start screen (Neron): your own character runs from a few zombies across the last picked map, the camera running along.
-   Rig spots are [x,z] seen from the camera looking down -z; the whole rig is turned to the longest clear stretch of floor near the start */
-const CHASE={cam:[0,0],man:[.75,-3.3],dir:[-.82,.57],speed:3.2,stride:2.29,pack:[[10,1.6,.35],[11,2.3,-.9],[12,3.4,.5],[14,4.3,-.4]]}; // pack: type, metres behind, metres aside
-CHASE.at=(back,side)=>{const[x,z]=CHASE.man,[dx,dz]=CHASE.dir;return[x-dx*back+dz*side,z-dz*back-dx*side]};
-function chaseRoute(){
-  const[sx,sz]=START,seen=new Map(),clear=(x,z)=>{const key=Math.round(x*4)+','+Math.round(z*4);let v=seen.get(key);if(v===undefined){const[i,j]=cellOf(x,z),k=j*GW+i;
-    v=[0,1,2].some(L=>WALK[L*GN+k]&&Math.abs(SY[L*GN+k])<.3)&&!boxes.some(b=>b.y1>.2&&b.y0<1.8&&Math.abs(x-b.x)<b.hx+.3&&Math.abs(z-b.z)<b.hz+.3);seen.set(key,v)}return v};
-  const rig=[CHASE.cam,[.4,-1.6],CHASE.man,...CHASE.pack.map(q=>CHASE.at(q[1],q[2]))];let best={score:-1e9,ox:sx,oz:sz,a:0,len:0};
-  for(let n=0;n<16;n++){const a=n*Math.PI/8,c=Math.cos(a),s=Math.sin(a),turn=([x,z])=>[x*c+z*s,z*c-x*s],pts=rig.map(turn),[dx,dz]=turn(CHASE.dir),[mx,mz]=turn(CHASE.man),fx=-s,fz=-c;
-    for(let ox=sx-27;ox<=sx+27;ox+=1.5)for(let oz=sz-27;oz<=sz+27;oz+=1.5){
-      let len=-.5;while(len<30&&pts.every(([x,z])=>clear(ox+x+dx*(len+.5),oz+z+dz*(len+.5))))len+=.5;
-      if(len<2)continue;
-      let open=0;while(open<14&&clear(ox+mx+fx*(open+1)+dx*len/2,oz+mz+fz*(open+1)+dz*len/2))open++;   // some room behind them, not a wall
-      const score=Math.min(len,20)+open*.4-Math.hypot(ox-sx,oz-sz)*.15;    /* near the start, so the map is recognisable */if(score>best.score)best={score,ox,oz,a,len}}}
-  return best}
-function menuScene(){
-  for(const[ty]of CHASE.pack){spawnZombie({id:0,ty,x:START[0],y:0,z:START[1]});const e=enemies.pop();e.g.scale.setScalar(e.s);e.chase=true;menuZ.push(e)}
-  menuZ.route=chaseRoute();menuZ.route.len=Math.max(1,Math.floor(menuZ.route.len/CHASE.stride))*CHASE.stride;menuZ.run=0;menuZ.last=0;menuZ.mix=0;
-  const f=document.createElement('canvas');f.style.cssText='position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none';$('ov').before(f);menuZ.fade=f}
-// away from the start screen (playing, or dressing up) the runner and the fade are put away
-function chaseIdle(){if(menuZ.man)menuZ.man.root.visible=false;if(menuZ.fade)menuZ.fade.style.opacity=0;menuZ.mix=0;menuZ.grab=false;menuZ.last=0}
-// called right after the frame is drawn (the only moment it can be copied): the run's last frame is kept and dissolves over the new start
-function chaseSnap(){if(!menuZ.grab||state!=='menu')return;menuZ.grab=false;const f=menuZ.fade,c=renderer.domElement;f.width=c.width;f.height=c.height;f.getContext('2d').drawImage(c,0,0);menuZ.mix=1;f.style.opacity=1}
+/* [Z73] the start screen (Neron): one still, gloomy shot under a failing light. Your character waits by a lit vending machine
+   no zombies (Neron). The set is its own small room far outside every map, so it looks the same on all of them */
+const SHOT={x:600,z:0,lights:[],pool:null,fov:40};
+function shotSet(){
+  const g=new THREE.Group();g.position.set(SHOT.x,0,SHOT.z);scene.add(g);
+  const tex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t};
+  const rnd=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(7);
+  const add=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o};
+  const box=(w,h,d,c,x,y,z,p,edge=true)=>{const o=add(new THREE.BoxGeometry(w,h,d),toon(c),x,y,z,p);if(edge)o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry),new THREE.LineBasicMaterial({color:0x0d0b10})));return o};
+  const flat=(w,h,map,x,y,z,p=g,o={})=>add(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map,...o}),x,y,z,p);
+  // wall tiles and floor, stained
+  const tiles=(base,line,step,rx,ry)=>{const t=tex(256,256,(c,w)=>{c.fillStyle=base;c.fillRect(0,0,w,w);for(let y=0;y<w;y+=step)for(let x=0;x<w;x+=step){c.fillStyle='rgba(0,0,0,'+(rnd()*.22).toFixed(2)+')';c.fillRect(x,y,step,step)}
+      c.strokeStyle=line;c.lineWidth=3;for(let v=0;v<=w;v+=step){c.beginPath();c.moveTo(v,0);c.lineTo(v,w);c.moveTo(0,v);c.lineTo(w,v);c.stroke()}
+      for(let i=0;i<14;i++){const x=rnd()*w,y=rnd()*w,r=8+rnd()*30,q=c.createRadialGradient(x,y,0,x,y,r);q.addColorStop(0,'rgba(10,8,6,.45)');q.addColorStop(1,'rgba(10,8,6,0)');c.fillStyle=q;c.fillRect(x-r,y-r,r*2,r*2)}});
+    t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);return new THREE.MeshToonMaterial({map:t,gradientMap:grad})};
+  add(new THREE.PlaneGeometry(16,14),tiles('#5b5f66','#2c2e33',128,8,7),0,0,-2).rotation.x=-Math.PI/2;
+  add(new THREE.PlaneGeometry(16,5),tiles('#5d7370','#2b3937',64,8,2.5),0,2.5,-5.7);
+  box(16,.14,.1,0x2b2a30,0,.07,-5.65);box(16,.09,.06,0x8a3a32,0,1.12,-5.66);
+  // the vending machine
+  const v=new THREE.Group();v.position.set(1.5,0,-3.95);v.rotation.y=-.34;g.add(v);
+  box(1.3,2.2,.7,0x9a2f2c,0,1.13,0,v);box(1.36,.08,.74,0x3a1a1c,0,.04,0,v);box(1.36,.07,.74,0x3a1a1c,0,2.26,0,v);
+  flat(1.14,.34,tex(512,152,(c,w,h)=>{c.fillStyle='#f4efe2';c.fillRect(0,0,w,h);c.fillStyle='#d8323a';c.fillRect(0,h-26,w,26);c.font='900 100px Impact,"Arial Black",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#d8323a';c.fillText('SODA',w/2,62)}),0,1.99,.356,v,{fog:false,color:0xd8d4cc});
+  flat(.82,1.3,tex(256,408,(c,w,h)=>{const q=c.createLinearGradient(0,0,0,h);q.addColorStop(0,'#e8fbff');q.addColorStop(1,'#6fb7c9');c.fillStyle=q;c.fillRect(0,0,w,h);
+      const col=['#d8323a','#f2b134','#2f8f5b','#3767c4','#e8752f','#7a48a8'];
+      for(let r=0;r<5;r++){const y=14+r*78;for(let i=0;i<5;i++){if(rnd()<.14)continue;const x=12+i*48,k=col[(rnd()*col.length)|0];c.fillStyle=k;c.fillRect(x,y+8,36,54);c.fillStyle='#c9d2d6';c.fillRect(x+4,y+2,28,8);c.fillStyle='rgba(255,255,255,.55)';c.fillRect(x+5,y+10,7,50);c.fillStyle='#fff';c.fillRect(x,y+30,36,10)}
+        c.fillStyle='#24333a';c.fillRect(0,y+63,w,9)}
+      c.strokeStyle='rgba(255,255,255,.45)';c.lineWidth=16;c.beginPath();c.moveTo(30,h);c.lineTo(170,0);c.stroke()}),-.17,1.05,.356,v,{fog:false,color:0xc4d4d8});
+  box(.3,1.3,.03,0x2a2a31,.44,1.05,.36,v);for(let i=0;i<4;i++)for(let j=0;j<3;j++)box(.055,.055,.02,0xd8d4c8,.36+j*.08,1.34-i*.08,.385,v,false);
+  box(.16,.09,.02,0x0f1c14,.44,1.55,.385,v,false);box(.05,.14,.02,0xb9b9c2,.44,.86,.385,v,false);box(.82,.2,.04,0x141418,-.17,.27,.36,v);
+  // a bin, a poster, spilled cans
+  add(new THREE.CylinderGeometry(.24,.2,.7,14),toon(0x3d4650),.55,.35,-5.3);
+  const post=flat(.62,.84,tex(192,260,(c,w,h)=>{c.fillStyle='#d9cfb4';c.fillRect(0,0,w,h);c.fillStyle='#2b2320';c.textAlign='center';c.font='900 40px Impact,"Arial Black",sans-serif';c.fillText('MISSING',w/2,48);c.fillRect(46,70,100,110);c.fillStyle='#d9cfb4';c.beginPath();c.arc(96,108,24,0,7);c.fill();c.fillRect(64,134,64,46);
+      c.fillStyle='#2b2320';for(let i=0;i<4;i++)c.fillRect(30,196+i*13,132-(i%2)*30,5)}),1.02,1.85,-5.64,g,{color:0x77736a});post.rotation.z=.07;
+  for(const[x,z,a,k]of[[.55,-2.6,.6,0x8e2a30],[-.62,-2.9,2.2,0x29457c],[1.45,-2.75,1.2,0x23603f]]){const c=add(new THREE.CylinderGeometry(.055,.055,.17,10),toon(k),x,.055,z);c.rotation.set(Math.PI/2,0,a)}
+  // the failing tube above, and the light it throws
+  box(1.5,.08,.22,0x34363c,-.1,2.52,-3.3);const tube=add(new THREE.BoxGeometry(1.36,.05,.13),new THREE.MeshBasicMaterial({color:0xfff6da,fog:false}),-.1,2.46,-3.3);
+  for(const x of[-.66,.46])add(new THREE.CylinderGeometry(.008,.008,1.6,4),toon(0x222228),x,3.34,-3.3);
+  // the pool of light it leaves on the floor and wall
+  const glow=tex(128,128,(c,w)=>{const q=c.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'rgba(255,226,170,1)');q.addColorStop(.55,'rgba(255,216,150,.35)');q.addColorStop(1,'rgba(255,210,140,0)');c.fillStyle=q;c.fillRect(0,0,w,w)});
+  const pm=new THREE.MeshBasicMaterial({map:glow,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+  add(new THREE.PlaneGeometry(4.2,3),pm,0,.012,-3).rotation.x=-Math.PI/2;add(new THREE.PlaneGeometry(3.6,3.4),pm,-.1,1.9,-5.62);
+  SHOT.tube=tube;SHOT.group=g;SHOT.glow=pm;
+  // dark corners, and the whole picture drops with the tube
+  SHOT.shade=document.createElement('div');SHOT.shade.style.cssText='position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 78% at 62% 50%,rgba(3,4,10,0) 35%,rgba(3,4,10,.82) 100%)';
+  SHOT.dim=document.createElement('div');SHOT.dim.style.cssText='position:fixed;inset:0;pointer-events:none;background:#04050b;opacity:0';$('ov').before(SHOT.shade,SHOT.dim);
+  // the game keeps a few lamp lights that follow the camera; for this shot they are placed by hand just before drawing
+  SHOT.pool=scene.children.filter(o=>o.isPointLight&&o.decay===1.2);
+  const draw=renderer.render.bind(renderer);
+  renderer.render=function(sc,cam){if(sc!==scene||cam!==camera||!SHOT.on||state!=='menu')return draw(sc,cam);
+    const fog=scene.fog,bg=scene.background,had=[hemi.intensity,sun.intensity,torch.intensity,hemi.color.getHex()],f=[fog.color.getHex(),fog.near,fog.far],b=bg&&bg.isColor?bg.getHex():null,k=SHOT.flick;
+    const keep=SHOT.pool.map(l=>[l,l.position.clone(),l.color.getHex(),l.intensity,l.distance]);
+    // light: tube above, cold glow from the machine, a little red spill, a blue rim from behind, a soft fill on the face
+    const L=[[-.1,2.6,-2.4,0xffe6bc,1.15*k,7.5],[.9,1.3,-2.95,0xc4ecf6,.62,3.4],[2.5,2.1,-3.2,0xff7a66,.35,3],[-2.4,2.2,-4.6,0x6478d0,1.0,5],[-.7,1.7,-.7,0xd8d4e0,.42,4.5]];
+    SHOT.pool.forEach((l,i)=>{const q=L[i];if(!q){l.intensity=0;return}l.position.set(SHOT.x+q[0],q[1],SHOT.z+q[2]);l.color.setHex(q[3]);l.intensity=q[4];l.distance=q[5]});
+    hemi.intensity=.05+.11*k;hemi.color.setHex(0x8290b8);sun.intensity=.03;torch.intensity=.3+.65*k;fog.color.setHex(0x07070d);fog.near=4.6;fog.far=11.5;if(b!==null)bg.setHex(0x07070d);
+    draw(sc,cam);
+    hemi.intensity=had[0];sun.intensity=had[1];torch.intensity=had[2];hemi.color.setHex(had[3]);fog.color.setHex(f[0]);fog.near=f[1];fog.far=f[2];if(b!==null)bg.setHex(b);
+    for(const[l,p,c,n,d]of keep){l.position.copy(p);l.color.setHex(c);l.intensity=n;l.distance=d}};
+}
+// away from the start screen (playing, or dressing up) the shot is put away
+function chaseIdle(){if(menuZ.man)menuZ.man.root.visible=false;if(SHOT.on){SHOT.on=false;SHOT.group.visible=false;SHOT.shade.hidden=SHOT.dim.hidden=true;camera.fov=SET.fov;camera.clearViewOffset();camera.updateProjectionMatrix();SHOT.shift=0}}
+function chaseSnap(){}
 function chaseMan(){const look=LOOK.mine||LOOK.PRE[0][1],key=(SV?1:0)+(HEROES()?1:0)+LOOK.encode(look)+CLS.pick;if(menuZ.key===key)return menuZ.man;
   const old=menuZ.man,h=HUMAN({...look,cls:CLS.pick});if(old){scene.remove(old.root);old.free()}scene.add(h.root);menuZ.key=key;return menuZ.man=h}
+// the tube holds, stutters and drops out; fixed times so it never strobes fast
+function flicker(t){const c=t%7.3;return c<5.1?1-.04*Math.sin(t*31):c<5.22?.25:c<5.4?.95:c<5.52?.15:c<6.3?.85:c<6.75?.3:1}
 function updateMenu(now){
-  if(!menuZ.route)menuScene();const t=now/1000,dt=menuZ.last?Math.min(.05,t-menuZ.last):0;menuZ.last=t;
-  const R=menuZ.route,wide=innerWidth>900,c=Math.cos(R.a),s=Math.sin(R.a),turn=([x,z])=>[x*c+z*s,z*c-x*s],[dx,dz]=turn(CHASE.dir),yaw=Math.atan2(dx,dz),V=CHASE.speed;
-  torch.intensity=1.7;gun.visible=false;
-  menuZ.run+=dt*V;if(menuZ.run>=R.len){menuZ.run%=R.len}else if(menuZ.run+dt*V>=R.len)menuZ.grab=true;const d=menuZ.run,put=q=>{const[x,z]=turn(q);return[R.ox+x+dx*d,R.oz+z+dz*d]};
-  if(menuZ.mix>0&&!menuZ.grab){menuZ.mix=Math.max(0,menuZ.mix-dt/.45);const m=menuZ.mix;menuZ.fade.style.opacity=m*m*(3-2*m)}
-  const[cx,cz]=put(CHASE.cam),[lx,lz]=put([wide?.45:1,-4]);camera.position.set(cx+Math.sin(t*.25)*.06,1.55,cz);camera.lookAt(lx,1.05,lz);
-  // your character: one stride every CHASE.stride metres, so the feet keep pace with the floor
-  const h=chaseMan(),[px,pz]=put(CHASE.man);h.root.visible=true;h.root.rotation.y=yaw+.15;const y=runPose(h,d/CHASE.stride);h.root.position.set(px,y*h.size,pz);
-  // and the pack behind, gaining and falling back a little
-  menuZ.forEach((e,k)=>{const[,back,side]=CHASE.pack[k],[x,z]=put(CHASE.at(back+Math.sin(t*.8+k*2)*.25,side));e.x=x;e.z=z;e.g.position.set(x,0,z);e.g.rotation.y=yaw+(k-1.5)*.07;
-    e.t+=dt*(8+k*.4);const u=Math.sin(e.t);e.legs[0].rotation.x=u*.6;e.legs[1].rotation.x=-u*.6;e.arms[0].rotation.x=-1.4+Math.sin(e.t*.7)*.15;e.arms[1].rotation.x=-1.25-Math.sin(e.t*.8)*.15;e.body.rotation.set(.18,0,0)})}
+  if(!SHOT.group)shotSet();const t=now/1000,wide=innerWidth>900||innerWidth>innerHeight*1.4;
+  if(!SHOT.on){SHOT.on=true;SHOT.group.visible=true;SHOT.shade.hidden=SHOT.dim.hidden=false}
+  gun.visible=false;SHOT.flick=flicker(t);SHOT.tube.material.color.setHex(0xfff6da).multiplyScalar(.2+.8*SHOT.flick);SHOT.glow.opacity=.2*SHOT.flick;SHOT.dim.style.opacity=(1-SHOT.flick)*.55;
+  if(Math.abs(camera.fov-SHOT.fov)>.01){camera.fov=SHOT.fov;camera.updateProjectionMatrix()}
+  // the menu sits on the left, so the subjects are framed right of centre; on a tall screen they are centred and further off
+  const X=SHOT.x,Z=SHOT.z;camera.position.set(X+(wide?-.58:.65),1.36,Z+(wide?.95:2.4));camera.lookAt(X+(wide?-.38:.65),1.04,Z-3.6);
+  // a phone on its side has a wider menu, so the whole picture slides right until you clear the buttons
+  if(wide&&!$('ov').classList.contains('sub')){const m=$('modes').getBoundingClientRect(),r=m.width?m.right/innerWidth:0,s=clamp(r-.41,0,.22);SHOT.fov=r>.65?46:40;   // a small phone also steps back a little
+    if(Math.abs(s-(SHOT.shift||0))>.005){SHOT.shift=s;if(s)camera.setViewOffset(1000*camera.aspect,1000,-s*1000*camera.aspect,0,1000*camera.aspect,1000);else camera.clearViewOffset()}}
+  const h=chaseMan();h.root.visible=true;h.root.rotation.y=.32;h.root.position.set(X-.08,0,Z-2.35);
+  // standing easy: arms a little out from the sides, head turned to the machine
+  for(let i=0;i<2;i++){const s=i?1:-1;h.arms[i].rotation.set(-.06,0,s*.16);h.elbows[i].rotation.set(-.22,0,0)}h.head.rotation.set(.02,.12,0);h.legs[1].rotation.z=.04;h.legs[0].rotation.z=-.03}
+/* the dark wash behind the menu, so the shot stays gloomy and the title still reads */
+{const st=document.createElement('style');st.textContent='#ov.menu:not(.sub){background:linear-gradient(90deg,rgba(6,6,11,.92) 0,rgba(6,6,11,.66) 30%,rgba(6,6,11,0) 52%)!important}#ov.menu:not(.sub) h1#ov-title,#ov.menu:not(.sub) #pcount,#ov.menu:not(.sub) #ov-msg,#ov.menu:not(.sub) #meta,#ov.menu:not(.sub) #meta *,#ov.menu:not(.sub) #dev{color:#efe7d6!important}';document.head.appendChild(st)}
 function openSub(k,title){closeCtrl();if(k==='set'){showSet('visuals');showBinds(pad.on?'pad':'keys')}$('ov').classList.add('sub',k);ctrlTitle=$('ov-title').textContent;$('ov-title').textContent=title;$('ov').scrollTop=0}
 function closeCtrl(){if(!$('ov').classList.contains('sub'))return false;$('ov').classList.remove('sub','ctrl','set','maps','notes','mode','join','lobby');$('ov-title').textContent=ctrlTitle;waitBind=null;renderBinds();if(NET&&NET.lobby)netLeave();return true} // backing out of a lobby leaves the match
 let ctrlTitle='',waitBind=null;
