@@ -79,6 +79,6 @@ const sk=new THREE.Skeleton(bones,I),id=new THREE.Matrix4(),mk=(gg,m)=>{const x=
 HERO.make=make;
 // both characters load once; until then the older survivors stand in
 const pic=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const t=new THREE.Texture(i);t.anisotropy=8;t.needsUpdate=true;ok(t)};i.onerror=no;i.src=u});
-HERO.load=()=>HERO.wait||(HERO.wait=Promise.all(['m','f'].map(async(x,i)=>{const[d,t]=await Promise.all([fetch('models/hero-'+x+'.json').then(r=>{if(!r.ok)throw Error('hero '+r.status);return r.json()}),pic('models/hero-'+x+'.webp')]);PACK[i]=unpack(d,t)})).then(()=>{HERO.ready=true;SVON()}).catch(e=>console.warn('heroes not loaded, using the other survivors',e)));
+HERO.load=()=>HERO.wait||(HERO.wait=Promise.all(['m','f'].map(async(x,i)=>{const[d,t]=await Promise.all([fetch('models/hero-'+x+'.json?v=ac5a391670').then(r=>{if(!r.ok)throw Error('hero '+r.status);return r.json()}),pic('models/hero-'+x+'.webp?v=ac5a391670')]);PACK[i]=unpack(d,t)})).then(()=>{HERO.ready=true;SVON()}).catch(e=>console.warn('heroes not loaded, using the other survivors',e)));
 return HERO})();
 HERO.load();

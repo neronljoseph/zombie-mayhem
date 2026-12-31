@@ -1209,7 +1209,7 @@ const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q,o)=>{if(L.kit&&HEROES())try{return HERO.make(L)}catch(e){console.warn('hero',e)}if(SV)try{return SV.human(L,q,o)}catch(e){console.warn('survivor',e)}return ZM.human(L,q)};
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
 {const s=document.createElement('script');s.src='js/survivors.js?v=ac5a391670';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s);
- const h=document.createElement('script');h.src='js/heroes.js';h.onerror=()=>console.warn('heroes.js not loaded');document.head.appendChild(h)}
+ const h=document.createElement('script');h.src='js/heroes.js?v=ac5a391670';h.onerror=()=>console.warn('heroes.js not loaded');document.head.appendChild(h)}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
