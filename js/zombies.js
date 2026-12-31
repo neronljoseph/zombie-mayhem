@@ -488,7 +488,7 @@ function jumpThink(e,dt){const J=e.jmp;J.t+=dt;
   return[0,0,J.ry,0]}
 // every melee hit lands through here, on the frame the swing connects; FOREMAN_WIND is how long his swing takes to get there
 const FOREMAN_WIND=.6;
-function zHit(e){hurtTarget(zHurt(e.boss?40:e.tough?28:e.runner?10:14),e.x,e.z,!!e.boss)}
+function zMelee(e){hurtTarget(zHurt(e.boss?40:e.tough?28:e.runner?10:14),e.x,e.z,!!e.boss)}
 function zombieThink(e,dt,d,dx,dz){
   if(e.jmp)return jumpThink(e,dt);
   if(e.hound)return houndThink(e,dt,d,dx,dz);
@@ -503,7 +503,7 @@ function zombieThink(e,dt,d,dx,dz){
   if(e.bloat&&(e.fuse>0||d<2.4&&same&&!e.bar)){if(!(e.fuse>0))lightFuse(e);e.fuse=Math.min(1,(e.fuse||0)+dt/FUSE_T);e.atkT=0;e.rushT=e.windT=0;return[0,0,face,0]}   // [Z48]
   if(e.atkT>0){ // mid-swipe
     e.atkT-=dt;spd=.25;mx=dx/d;mz=dz/d;
-    if(e.atkT<=0){if(d<reach+.6&&same){zHit(e);if(TP===P)shake=Math.max(shake,.45);sfx('smack',{v:.7})}e.atkCd=e.tough?1.3:rr(.8,1.1)}
+    if(e.atkT<=0){if(d<reach+.6&&same){zMelee(e);if(TP===P)shake=Math.max(shake,.45);sfx('smack',{v:.7})}e.atkCd=e.tough?1.3:rr(.8,1.1)}
   }else if(d<reach&&same){
     e.atkCd-=dt;spd=.25;mx=dx/d;mz=dz/d;if(e.atkCd<=0)e.atkT=e.boss?FOREMAN_WIND:e.tough?.5:.35;
   }else{

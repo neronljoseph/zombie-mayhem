@@ -794,8 +794,8 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=6fde0d27c2');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=6fde0d27c2'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=9cac924558');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=9cac924558'});
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
       s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
@@ -1211,7 +1211,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=6fde0d27c2'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=9cac924558'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows

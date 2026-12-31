@@ -96,7 +96,7 @@ function climbThink(e,dt){const C=e.clb,was=C.p,T=climbT(e,C),pc=e.hound?2:CLK[C
   C.p=Math.min(1,C.p+dt*Math.min(1,.4+.6*(e.stagT>0?0:1))/T);
   if(C.cling&&C.p>=pc){C.p=pc;C.sw=Math.max(0,C.sw-dt);if(C.sw>0)e.atkT=.1;
     const dT=Math.hypot(TP.x-C.cx,TP.z-C.cz),up=TP.y>C.y1-.7;
-    if(C.sw>0){if(!C.hit&&C.sw<.2){C.hit=1;if(dT<1.25+.45*e.s&&Math.abs(TP.y-C.y1)<1){zHit(e);if(TP===P)shake=Math.max(shake,.4);sfx('smack',{v:.7})}}}
+    if(C.sw>0){if(!C.hit&&C.sw<.2){C.hit=1;if(dT<1.25+.45*e.s&&Math.abs(TP.y-C.y1)<1){zMelee(e);if(TP===P)shake=Math.max(shake,.4);sfx('smack',{v:.7})}}}
     else{C.cd-=dt;if(C.cd<=0&&up&&dT<1.25+.4*e.s){C.cd=e.tough?1.2:rr(.75,1.1);C.sw=.42;C.hit=0;C.hand=1-C.hand}}
     C.ck-=dt;if(C.ck<=0&&!(C.sw>0)){C.ck=.4;const d=climbSpot(e,C.b,C.cx,C.cz,C.n);if(d){C.cling=0;C.d1=d[0];C.lat=d[1]}else if(!up||dT>2.4||!boxes.includes(C.b)){climbDrop(e);return[0,0,C.ry,0]}}}
   if(e.hound&&C.cling&&was<.6&&C.p>=.6&&Math.hypot(TP.x-e.x,TP.z-e.z)<1.7&&TP.y-e.y<1.5){hurtTarget(zHurt(10),e.x,e.z);if(TP===P)shake=Math.max(shake,.3)}
