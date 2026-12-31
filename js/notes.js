@@ -4,6 +4,9 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-props',title:'New crates, barrels and shelves',date:'December 31, 2026',at:'2026-12-31T20:27Z',items:[
+  'Crates, barrels, warehouse shelves and cardboard boxes are rebuilt with real planks, rims, beams and tape.',
+  'They block bullets and explode just like before.']},
 {id:'2026-12-31-hands',title:'Better grip on every gun',date:'December 31, 2026',at:'2026-12-31T20:12Z',items:[
   'Aiming the Shotgun or Double Barrel now shows a hand around the stock instead of a big black glove.',
   'You can see your front hand when aiming the Burst Rifle.',

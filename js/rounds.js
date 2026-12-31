@@ -184,7 +184,7 @@ function buildZombieProps(){
   for(const[x,z,ax,w,cost,name,dy,zones,sides]of DEBRIS){   // sides: [name on the low x/z side, name on the high side], when each side of the door shows where it leads
     const grp=new THREE.Group();grp.position.set(x,dy,z);
     for(let k=0;k<6;k++){const p=deco(0,0,0,ax?w+.4:.14,.24,ax?.14:w+.4,pick(plankM),false);grp.add(p);p.position.set(ax?0:rr(-.15,.15),.35+k*.5,ax?rr(-.15,.15):0);if(ax)p.rotation.z=rr(-.35,.35);else p.rotation.x=rr(-.35,.35)}
-    for(let k=0;k<2;k++){const c=deco(0,0,0,.8,.8,.8,pick(crateMats),false);grp.add(c);c.position.set(ax?(k?.7:-.8):0,.4,ax?0:(k?.7:-.8));c.rotation.y=rr(-.4,.4)}
+    for(let k=0;k<2;k++){const c=PROPS.put('c'+crateMats.indexOf(pick(crateMats)),0,0,0,0,.8,.8,.8);grp.add(c);c.position.set(ax?(k?.7:-.8):0,.4,ax?0:(k?.7:-.8));c.rotation.y=rr(-.4,.4)}
     const mkT=name=>signTex(256,96,(g,W,H)=>{g.fillStyle='#ffd166';g.fillRect(0,0,W,H);g.fillStyle='#22223b';g.fillRect(0,0,W,10);g.fillRect(0,H-10,W,10);g.textAlign='center';g.font=FONT;g.fillText(name.toUpperCase(),W/2,44,W-16);g.fillText('$'+cost,W/2,76)});
     const tex=sides?0:mkT(name);for(const side of[-1,1]){const sg=new THREE.Mesh(new THREE.PlaneGeometry(1.1,.42),new THREE.MeshBasicMaterial({map:sides?mkT(sides[side<0?1:0]):tex}));sg.position.set(ax?0:side*.2,2.1,ax?side*.2:0);sg.rotation.y=ax?(side>0?0:Math.PI):(side>0?Math.PI/2:-Math.PI/2);grp.add(sg)}
     scene.add(grp);
