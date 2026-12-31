@@ -4,6 +4,10 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-guns',title:'New gun models',date:'December 31, 2026',at:'2026-12-31T19:32Z',items:[
+  'Eleven guns are rebuilt in much more detail, shaped after real ones: working slides, bolts, cylinders, sights and stocks.',
+  'You see them in your own hands and on your teammates. Damage, ammo and aiming are the same.',
+  'On Very High they are drawn even sharper.']},
 {id:'2026-12-31-textures',title:'Sharper textures for PC',date:'December 31, 2026',at:'2026-12-31T16:33Z',items:[
   'On Very High, floors, walls, signs, posters, zombies and teammates are drawn much sharper.',
   'Phones and the other graphics levels look and download the same as before.']},
