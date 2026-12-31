@@ -168,27 +168,27 @@ const LOOK=(()=>{
     ['sex','Gender','body',['Man','Woman']],['build','Build','body',['Slim','Athletic','Strong','Heavy']],['tall','Height','body',['Short','Average','Tall']],['skin','Skin','body','#',SKINS],
     ['hair','Hairstyle','hair',['Bald','Buzz cut','Crop','Slicked back','Quiff','Curtains','Spiky','Messy','Shaggy','Curls','Afro','Dreads','Mohawk','Pixie','Bob','Long','Ponytail','Twin tails','Bun','Braids']],['hairC','Hair colour','hair','#',HAIRS],['beard','Facial hair','hair',['None','Stubble','Moustache','Goatee','Full beard']],
     ['face','Expression','face',['Grin','Calm','Serious','Smirk','Shout']],['iris','Eye colour','face','#',EYES],['mark','Marks','face',['None','Plaster','Scar','Freckles','War paint']],['eyew','On the face','face',['Nothing','Glasses','Sunglasses','Goggles','Eye patch','Bandana']],
-    ['top','Top','clothes',['Work vest','Crop top','T-shirt','Shirt and tie','Flannel','Police shirt','Tank top','Striped tee','Hoodie','Leather jacket','Varsity jacket','Tactical vest','Cropped jacket','Blouse']],['topC','Main colour','clothes','#',CLOTH],['top2','Second colour','clothes','#',CLOTH],
-    ['leg','Bottoms','clothes',['Jeans','Cargo pants','Track pants','Shorts','Skirt','Leggings']],['pants','Bottoms colour','clothes','#',CLOTH],['shoe','Shoes','clothes',['Boots','High-tops']],['boot','Shoe colour','clothes','#',CLOTH],
+    ['top','Top','clothes',['Work vest','Crop top','T-shirt','Shirt and tie','Flannel','Police shirt','Tank top','Striped tee','Hoodie','Leather jacket','Varsity jacket','Tactical vest','Cropped jacket','Blouse','Hooded jacket']],['topC','Main colour','clothes','#',CLOTH],['top2','Second colour','clothes','#',CLOTH],
+    ['leg','Bottoms','clothes',['Jeans','Cargo pants','Track pants','Shorts','Skirt','Leggings','Strapped trousers']],['pants','Bottoms colour','clothes','#',CLOTH],['shoe','Shoes','clothes',['Boots','High-tops']],['boot','Shoe colour','clothes','#',CLOTH],
     ['hat','Headwear','gear',['None','Cap','Backwards cap','Beanie','Hard hat','Headband','Helmet']],['hatC','Headwear and bandana colour','gear','#',CLOTH],['glove','Gloves','gear',['None','Fingerless','Full']],['gloveC','Glove colour','gear','#',CLOTH],
-    ['gear','Gear','gear',['None','Backpack','Shoulder bag','Knee pads','Shoulder pads','Bandolier']],['gearC','Gear colour','gear','#',CLOTH],['kit','Character','body',['Custom','Hero']]],   // [V21] kit 1: the ready-made characters of heroes.js; everything but the gender is part of them
+    ['gear','Gear','gear',['None','Backpack','Shoulder bag','Knee pads','Shoulder pads','Bandolier']],['gearC','Gear colour','gear','#',CLOTH],['kit','Character','body',['Custom','Hero']]],   // [V25] no longer a choice, kept so that saved codes still read: 1 = the first two ready-made characters, now dressed from the wardrobe
     N=f=>f[3]==='#'?f[4].length:f[3].length,
     HAIR=['bald','buzz','crop','slick','quiff','curtain','spikes','mop','shaggy','curls','afro','dreads','mohawk','pixie','bob','long','pony','twin','bun','braids'],HAT=['','cap','bcap','beanie','hardhat','band','helmet'],
-    BUILD=[['t','m','hs','hf'],['f','fa','fs','ff']],LONG=[8,9,10,12];
+    BUILD=[['t','m','hs','hf'],['f','fa','fs','ff']],LONG=[8,9,10,12,14];
   // [V19] what changes along when the gender is switched: hairstyle, facial hair, top and bottoms. Uniforms, colours, gear and curly or afro hair stay
   const TO=[{hair:{13:2,14:5,15:8,16:4,17:6,18:3,19:11},top:{1:6,12:9,13:3},leg:{4:0,5:2}},{hair:{0:13,1:13,2:14,3:18,4:16,5:15,6:17,7:14,8:15,11:19,12:16},top:{2:1,3:13,4:12,6:1,8:12,9:12},leg:{0:4,1:5,2:5,3:4}}],SUIT=['hair','beard','top','leg'];
   function swap(L,sex,had){const n={...L,sex};if(sex===L.sex)return n;if(had){for(const k of SUIT)n[k]=had[k];return n}for(const k in TO[sex])if(TO[sex][k][L[k]]!==undefined)n[k]=TO[sex][k][L[k]];if(sex)n.beard=0;return n}
-  const clean=L=>{if(L.top===0)L.top=2;if(L.hat===5)L.hat=0;if(L.gear===1)L.gear=0;return L},mk=v=>{const L={};F.forEach((f,i)=>{L[f[0]]=v[i]|0});return clean(L)},
-    PRE=[['Red jacket',[0,1,1,1,7,0,0,2,7,0,0,9,15,3,1,3,1,0,0,2,1,3,0,3,1]],['White jacket',[1,1,1,1,16,3,0,2,2,0,0,12,0,3,1,3,1,0,0,2,1,3,0,3,1]],['Officer',[0,1,1,4,2,9,0,0,3,0,0,5,5,0,1,4,0,3,1,4,2,3,2,19]],['Builder',[0,1,1,2,2,3,1,0,2,0,3,0,13,12,1,5,0,19,4,12,2,19,0,3]],['Student',[0,0,1,1,6,1,0,0,1,0,0,4,15,4,1,2,0,19,0,6,2,19,1,9]],['Athlete',[1,0,1,6,16,0,0,1,0,0,0,1,8,0,1,4,0,14,0,6,2,14,3,3]]].map(([n,v])=>[n,mk(v)]);
+  const clean=L=>{if(L.kit===1){const p=L.sex?[1,1,1,1,16,10,0,1,2,0,0,14,0,3,6,3,1,0,0,2,1,3,0,3,0]:[0,1,1,1,7,0,0,2,7,0,0,14,15,3,6,3,1,0,0,2,1,3,0,3,0];F.forEach((f,i)=>{L[f[0]]=p[i]})}if(L.top===0)L.top=2;if(L.hat===5)L.hat=0;if(L.gear===1)L.gear=0;return L},mk=v=>{const L={};F.forEach((f,i)=>{L[f[0]]=v[i]|0});return clean(L)},
+    PRE=[['Red jacket',[0,1,1,1,7,0,0,2,7,0,0,14,15,3,6,3,1,0,0,2,1,3,0,3,0]],['White jacket',[1,1,1,1,16,10,0,1,2,0,0,14,0,3,6,3,1,0,0,2,1,3,0,3,0]],['Officer',[0,1,1,4,2,9,0,0,3,0,0,5,5,0,1,4,0,3,1,4,2,3,2,19]],['Builder',[0,1,1,2,2,3,1,0,2,0,3,0,13,12,1,5,0,19,4,12,2,19,0,3]],['Student',[0,0,1,1,6,1,0,0,1,0,0,4,15,4,1,2,0,19,0,6,2,19,1,9]],['Athlete',[1,0,1,6,16,0,0,1,0,0,0,1,8,0,1,4,0,14,0,6,2,14,3,3]]].map(([n,v])=>[n,mk(v)]);
   const encode=L=>'1'+F.map(f=>(L[f[0]]|0).toString(36)).join('');
   function decode(s){if(typeof s!=='string'||s[0]!=='1'||s.length<F.length||s.length>80)return null;return mk(F.map((f,i)=>{const v=parseInt(s[i+1],36);return v>=0&&v<N(f)?v:0}))}
   function random(){const L={},r=n=>Math.floor(Math.random()*n);for(const f of F)L[f[0]]=r(N(f));
-    if(L.sex||Math.random()<.5)L.beard=0;if(Math.random()<.5)L.mark=0;if(Math.random()<.55)L.eyew=0;if(Math.random()<.5)L.hat=0;if(Math.random()<.6)L.tall=1;if(L.hair===0&&Math.random()<.7)L.hair=1+r(19);if(Math.random()<.7)L.hairC=r(10);{const k0=TO[L.sex];for(const k in k0)if(k0[k][L[k]]!==undefined&&(!L.sex||k==='hair'||Math.random()<.6))L[k]=k0[k][L[k]]}while(L.top2===L.topC)L.top2=r(CLOTH.length);L.kit=1;while(L.pants===L.topC)L.pants=r(CLOTH.length);return clean(L)}
+    if(L.sex||Math.random()<.5)L.beard=0;if(Math.random()<.5)L.mark=0;if(Math.random()<.55)L.eyew=0;if(Math.random()<.5)L.hat=0;if(Math.random()<.6)L.tall=1;if(L.hair===0&&Math.random()<.7)L.hair=1+r(19);if(Math.random()<.7)L.hairC=r(10);{const k0=TO[L.sex];for(const k in k0)if(k0[k][L[k]]!==undefined&&(!L.sex||k==='hair'||Math.random()<.6))L[k]=k0[k][L[k]]}while(L.top2===L.topC)L.top2=r(CLOTH.length);L.kit=0;while(L.pants===L.topC)L.pants=r(CLOTH.length);return clean(L)}
   // what the model builder needs
   const spec=L=>({b:BUILD[L.sex][L.build],fem:!!L.sex,top:L.top,hair:HAIR[L.hair],hat0:HAT[L.hat],topC:CLOTH[L.topC],top2:CLOTH[L.top2],skin:SKINS[L.skin],hairC:HAIRS[L.hairC],pants:CLOTH[L.pants],boot:CLOTH[L.boot],hat:CLOTH[L.hatC],iris:EYES[L.iris],gloveC:CLOTH[L.gloveC],gearC:CLOTH[L.gearC],size:[.95,1,1.05][L.tall],long:LONG.includes(L.top),L});
   let mine=null;try{mine=decode(localStorage.getItem('wm-look'))}catch(e){}
   const on=[];
-  return{worn:L=>PRE[L&&L.sex?1:0][1],F,N,PRE,encode,decode,random,swap,spec,on,get mine(){return mine},get code(){return mine?encode(mine):undefined},
+  return{F,N,PRE,encode,decode,random,swap,spec,on,get mine(){return mine},get code(){return mine?encode(mine):undefined},
     set(L,quiet){mine=L?{...L}:null;try{if(mine)localStorage.setItem('wm-look',encode(mine));else localStorage.removeItem('wm-look')}catch(e){}for(const f of on)f(mine)}}
 })();
 /* ---------- [V2] zombie models: jointed, low-poly rebuild of Neron's "Anime zombie pair" (rounded shapes merged into one skin,
@@ -794,8 +794,8 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=08410e27f1');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=08410e27f1'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=7856955f6c');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=7856955f6c'});
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
       s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
@@ -1159,7 +1159,7 @@ const WA=(()=>{
   const CX=new THREE.Color(),mR=new THREE.Matrix4();
   // a spare right arm for things held without a gun (knife): parent sits under the camera, pose() is called every frame
   function arm(par){const H=mkH(1,'tight');par.add(H.h,H.a,H.b);const M=new THREE.Matrix4();return{H,show(v){H.h.visible=H.a.visible=H.b.visible=v},pose(p,r,kind='tight',sh=[.3,-.42,.1],el=[.75,-.6,.1]){M.identity();for(let o=par;o&&o!==camera;o=o.parent){o.updateMatrix();M.premultiply(o.matrix)}IM.copy(M).invert();const h=hi;hi=1;place(H,p,r,kind,1,[sh,el]);hi=h}}}
-  LOOK.on.push(L=>paint(LOOK.spec(LOOK.worn(L))));paint(LOOK.spec(LOOK.worn(LOOK.mine)));
+  LOOK.on.push(L=>paint(LOOK.spec(L||LOOK.PRE[0][1])));paint(LOOK.spec(LOOK.mine||LOOK.PRE[0][1]));
   return{arm,tick,SP,X,K,F,SW,RN,RUN,paint}
 })();
 /* ---------- [V13] teammates: the four survivor models over the old blocky one (its boxes stay, unseen, as the hit shapes) ---------- */
@@ -1209,9 +1209,9 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 /* ---------- [V14] the character menu: a paper panel with drawn pictures of every choice, and your survivor standing in the level beside it ---------- */
 // [V18] the new survivors live in their own file; the older bodies stand in until it has loaded, or if it can't
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
-let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
+let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=08410e27f1'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=7856955f6c'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
@@ -1222,7 +1222,7 @@ const DRESS=(()=>{
   // the panel
   const P=mk('div','',$('card'));P.id='lookp';
   const tabs=mk('div','ltabs',P);tabs.setAttribute('role','tablist');for(const[k,n]of TABS){const b=btn('ltab',tabs,n,()=>pick(k));b.dataset.t=k;b.setAttribute('role','tab')}
-  const list=mk('div','llist',P),pre=mk('section','lrow',list);pre.dataset.tab='body';mk('h3','',pre,'Start from');{const g=mk('div','lopts pic',pre);for(const[n,v]of LOOK.PRE.slice(0,2)){const b=btn('lopt',g,'',()=>{put({...v})});const i=mk('i','',b);mk('span','',b,n);tiles.push({k:'pre',b,i,cam:'full',v})}}
+  const list=mk('div','llist',P),pre=mk('section','lrow',list);pre.dataset.tab='body';mk('h3','',pre,'Start from');{const g=mk('div','lopts pic',pre);for(const[n,v]of LOOK.PRE){const b=btn('lopt',g,'',()=>{put({...v})});const i=mk('i','',b);mk('span','',b,n);tiles.push({k:'pre',b,i,cam:'full',v})}}
   const rows={};
   for(const[k,name,t,c,pal]of LOOK.F){const s=mk('section','lrow',list);s.dataset.tab=t;mk('h3','',s,name);rows[k]=s;const col=c==='#',g=mk('div',col?'lcols':'lopts'+(PIC[k]?' pic':''),s);
     (col?pal:c).forEach((v,i)=>{if(k==='top'&&i===0||k==='hat'&&i===5||k==='gear'&&i===1)return; // [C3] class items
@@ -1232,17 +1232,17 @@ const DRESS=(()=>{
   let goal=null;const first=LOOK.PRE[0][1],isNear=()=>zoom===null?tab==='hair'||tab==='face':zoom;
   function pick(k){tab=k;zoom=null;list.scrollTop=0;sync()}
   function sync(){for(const b of tabs.children){const on=b.dataset.t===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
-    const off={top2:[1,2,5,6].includes(L.top),hatC:!L.hat&&L.eyew!==5,gloveC:!L.glove,gearC:!L.gear,hairC:!L.hair&&!L.beard};for(const k in rows)if(k!=='sex')off[k]=true;if(tab!=='cls'&&tab!=='body'){pick('body');return}for(const b of tabs.children)b.style.display=b.dataset.t!=='cls'&&b.dataset.t!=='body'?'none':'';
+    const off={top2:[1,2,5,6].includes(L.top),hatC:!L.hat&&L.eyew!==5,gloveC:!L.glove,gearC:!L.gear,hairC:!L.hair&&!L.beard};off.kit=true;
     for(const s of list.children)s.style.display=s.dataset.tab===tab?'':'none';for(const k in off)if(off[k])rows[k].style.display='none';
     list.querySelectorAll('[data-k]').forEach(b=>{const on=L[b.dataset.k]==b.dataset.n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     due=performance.now()+(tiles.some(t=>!t.at&&t.b.offsetParent)?0:350)}
   // switching the gender brings a hairstyle and clothes that suit; switching back brings your own again
   const hooks={};let had=[];const other=i=>LOOK.swap(L,i,had[i]);function turnTo(i){if(i===L.sex)return;const n=other(i);had[L.sex]={...L};put(n)}
   function put(n,forget){L=n;LOOK.set(forget?null:n);build();sync();pop=1}
-  function build(){const o=doll;doll=HUMAN({...L,cls:CLS.pick});if(o){scene.remove(o.root);o.free()}scene.add(doll.root);if(++built>40){built=0;ZM.trim()}}
-  let built=0;
+  function build(){const o=doll;const d=doll=HUMAN({...L,cls:CLS.pick},'big');if(old&&o){scene.remove(o.root);o.free()}else if(o)old=o;scene.add(d.root);const drop=()=>{if(doll===d&&old){scene.remove(old.root);old.free();old=null}};if(d.when)d.when.then(drop);else drop();if(++built>40){built=0;ZM.trim()}}
+  let built=0,old=null;   // [V25] the last look stays until the new parts are there
   function show(){const open2=$('ov').classList.contains('look');back=LOOK.mine?{...LOOK.mine}:null;had=[];L=back?{...back}:{...first};openSub('look','Your character');open=true;yaw=.3;vy=0;goal=null;zoom=null;tab=open2?tab:'cls';if(hooks.show)hooks.show();build();sync();tabs.querySelector('.on').focus({preventScroll:true})}
-  function hide(){open=false;if(doll){scene.remove(doll.root);doll.free();doll=null}ZM.trim();camera.clearViewOffset();applySet()}
+  function hide(){open=false;if(doll){scene.remove(doll.root);doll.free();doll=null}if(old){scene.remove(old.root);old.free();old=null}ZM.trim();camera.clearViewOffset();applySet()}
   const cc=closeCtrl;closeCtrl=function(){const was=open,r=cc();if(was){$('ov').classList.remove('look');hide();go.focus({preventScroll:true})}return r};
   // turn by dragging anywhere beside the panel, scroll to go closer
   const ov=$('ov');let px=null;
@@ -1254,7 +1254,7 @@ const DRESS=(()=>{
   const ts=new THREE.Scene(),tc=new THREE.PerspectiveCamera(20,1,.1,20),N=176,M=88,CAM={full:[1.02,2.16,.3],head:[1.8,.66,.42],chest:[1.32,1.0,.3],legs:[.62,1.25,.35],feet:[.24,.62,.75],back:[1.2,1.55,.75]},CAMN={full:[.95,1.98,.3],head:[1.66,.60,.42],chest:[1.27,.86,.3],legs:[.55,1.15,.35],feet:[.13,.42,.75],back:[1.08,1.36,.75]},memo=new Map();let tr=null,buf=null,c1=null,c2=null;
   {const a=new THREE.DirectionalLight(0xfff4e0,.95);a.position.set(1.5,2,3);ts.add(a,new THREE.AmbientLight(0xffffff,.62))}
   function snap(cam,look){const key=cam+LOOK.encode(look);if(memo.has(key))return memo.get(key);
-    if(!tr){tr=new THREE.WebGLRenderTarget(N,N,{format:THREE.RGBAFormat});buf=new Uint8Array(N*N*4);c1=doc.createElement('canvas');c1.width=c1.height=N;c2=doc.createElement('canvas');c2.width=c2.height=M}
+    if(HEROES()&&!HERO.have(look)){HERO.want(look);return''}if(!tr){tr=new THREE.WebGLRenderTarget(N,N,{format:THREE.RGBAFormat});buf=new Uint8Array(N*N*4);c1=doc.createElement('canvas');c1.width=c1.height=N;c2=doc.createElement('canvas');c2.width=c2.height=M}
     const h=HUMAN(look,'pic'),[y,H,turnY]=(h.sv?CAMN:CAM)[cam];h.root.rotation.y=turnY;pose(h,0);ts.add(h.root);const oR=ZR.INKU.R.value.clone(),oW=ZR.INKU.W.value;ZR.INKU.R.value.set(N,N);ZR.INKU.W.value=.9;const yy=y*(cam==='full'?1:h.size)+(cam==='head'&&look.hair===12?.07:look.hair===4||look.hair===18||look.hair===10?.04:look.hair>13&&look.hair<20&&cam==='head'?-.03:0),d=H/2/Math.tan(tc.fov*Math.PI/360);tc.position.set(0,yy,d);tc.lookAt(0,yy,0);
     const cl=renderer.getClearColor(new THREE.Color()).clone(),al=renderer.getClearAlpha(),old=renderer.getRenderTarget(),sh=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;renderer.setClearColor(0,0);renderer.setRenderTarget(tr);renderer.clear();renderer.render(ts,tc);renderer.readRenderTargetPixels(tr,0,0,N,N,buf);renderer.setRenderTarget(old);renderer.setClearColor(cl,al);renderer.shadowMap.autoUpdate=sh;ZR.INKU.R.value.copy(oR);ZR.INKU.W.value=oW;ts.remove(h.root);h.free();
     const g=c1.getContext('2d'),im=g.createImageData(N,N);for(let r=0;r<N;r++)im.data.set(buf.subarray((N-1-r)*N*4,(N-r)*N*4),r*N*4);g.putImageData(im,0,0);
@@ -1266,7 +1266,7 @@ const DRESS=(()=>{
   const framed=(cam,v)=>{if(!HID[cam])return v;const n={...v};for(const k of HID[cam])n[k]=0;return n};
   // drawing a new one takes a moment: one at a time with a few smooth frames between, and none while the character is being turned
   function pictures(){const t0=performance.now(),still=px===null&&goal===null&&Math.abs(vy)<.2;let drawn=false;for(const t of tiles){if(!t.b.offsetParent)continue;let v=t.v||(t.k==='sex'?other(t.n):{...L,[t.k]:t.n});if(t.k==='eyew'||t.k==='mark'||t.k==='beard')v={...v,eyew:t.k==='eyew'?t.n:0};if(t.k==='hair')v={...v,hat:0,eyew:0};v=framed(t.cam,v);const at=t.cam+LOOK.encode(v);if(t.at===at)continue;
-    if(!memo.has(at)){if(drawn||!still||t0<due)continue;drawn=true}t.at=at;t.i.style.backgroundImage=snap(t.cam,v)}
+    if(!memo.has(at)){if(drawn||!still||t0<due||!SV)continue;const u=snap(t.cam,v);if(!u){t.i.style.backgroundImage='';continue}drawn=true}t.at=at;t.i.style.backgroundImage=memo.get(at)}
     if(drawn){const t1=performance.now();due=t1+Math.min(250,(t1-t0)*.8)}}
   // --- standing there: breathing, weight on one leg, a look around
   function pose(h,t){const b=Math.sin(t*1.7),w=Math.sin(t*.45);h.body.position.y=0;h.body.rotation.set(.0,0,w*.012);h.body.scale.y=1+b*.004;const wide=h.o.b==='hf'||h.o.b==='ff'?.14:h.o.b==='hs'||h.o.b==='fs'?.07:0;
@@ -1278,7 +1278,7 @@ const DRESS=(()=>{
   const um=updateMenu;let ln=0;updateMenu=function(now){um(now);const dt=Math.min(.05,(now-ln)/1000);ln=now;if(!open||!doll)return;T+=dt;pads(dt);
     for(const e of menuZ)e.g.visible=false;chaseIdle();const[bx,bz]=START,Z=bz-3.2;near+=((isNear()?1:0)-near)*(1-Math.exp(-dt*9));zb.textContent=isNear()?'Whole body':'Close up';
     if(goal!==null){yaw+=(goal-yaw)*(1-Math.exp(-dt*9));if(Math.abs(goal-yaw)<.01)goal=null}else if(px===null){yaw+=vy*dt;vy*=Math.exp(-dt*5)}
-    pop=Math.max(0,pop-dt*4.5);pose(doll,T);const k=Math.sin(pop*Math.PI)*.035,z=doll.size;doll.root.scale.set(z*(1+k),z*(1-k),z*(1+k));doll.root.position.set(bx,0,Z);doll.root.rotation.y=yaw;
+    pop=Math.max(0,pop-dt*4.5);pose(doll,T);const k=Math.sin(pop*Math.PI)*.035,z=doll.size;doll.root.scale.set(z*(1+k),z*(1-k),z*(1+k));doll.root.position.set(bx,0,Z);doll.root.rotation.y=yaw;if(old){pose(old,T);old.root.scale.copy(doll.root.scale);old.root.position.copy(doll.root.position);old.root.rotation.y=yaw}
     // frame the character in the free part of the screen
     const r=$('card').getBoundingClientRect(),tall=r.top>innerHeight*.25,fx=tall?1:Math.max(.2,1-r.right/innerWidth),fy=tall?Math.max(.2,r.top/innerHeight):1,D=3.2,H=2.5+(.92-2.5)*near,Y=(1.02+((doll.sv?1.64:1.8)*z-1.02)*near);
     let tv=H/2/D/fy;const asp=innerWidth/innerHeight,need=(1.35+(.8-1.35)*near)/2/D/fx/asp;tv=Math.max(tv,need);camera.fov=2*Math.atan(tv)*180/Math.PI;camera.updateProjectionMatrix();
