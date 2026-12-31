@@ -81,7 +81,7 @@ function devOpen(set){if(set!==undefined){devUnlocked=set;try{sessionStorage.set
   for(const el of[$('dev-round'),$('dev-cash')])el.addEventListener('keydown',ev=>ev.stopPropagation());})();
 /* ---------- update ---------- */
 function update(dt){
-  if(P.dead){mapHold(false);camera.position.set(P.x,P.y+2.6,P.z);P.yaw+=dt*.15;camera.rotation.set(-.45,P.yaw,0);updateArrows(dt);updateNades(dt);updateWorld(dt);return}
+  if(P.dead){mapHold(false);P.downK=0;if(!SPEC.cam(dt)){camera.position.set(P.x,P.y+2.6,P.z);P.yaw+=dt*.15;camera.rotation.set(-.45,P.yaw,0)}updateArrows(dt);updateNades(dt);updateWorld(dt);return}
   // look via arrows
   if(keys.ArrowLeft)P.yaw+=2*dt;if(keys.ArrowRight)P.yaw-=2*dt;
   if(keys.ArrowUp)P.pitch+=1.5*dt;if(keys.ArrowDown)P.pitch-=1.5*dt;
@@ -108,10 +108,11 @@ function update(dt){
    if(P.air&&P.j0!==undefined)for(const f of SLABS)if(f.y>P.j0+1.9&&f.y<P.y+1.75&&P.x>=f.x0&&P.x<=f.x1&&P.z>=f.z0&&P.z<=f.z1){P.y=f.y-1.75;P.vy=Math.min(0,P.vy)}   // [C4] a high jump stops under the floor above
   if(P.y<-25){[P.x,P.z]=START;P.y=0;P.vy=0;P.air=false}
   const spd=Math.hypot(P.vx,P.vz);if(!P.air)P.bob+=spd*dt*1.6;P.land=Math.max(0,P.land-dt*.9);
-  P.lift=(P.lift||0)*Math.exp(-dt*12);camera.position.set(P.x,P.y-P.lift+1.6-.62*P.crouch-P.land+Math.sin(P.bob)*.03*(1-.8*adsK)*Math.min(1,spd/7),P.z);
+  P.downK=(P.downK||0)+((P.down?1:0)-(P.downK||0))*Math.min(1,dt*5);
+  P.lift=(P.lift||0)*Math.exp(-dt*12);camera.position.set(P.x,P.y-P.lift+1.6-.62*P.crouch-.55*P.downK-P.land+Math.sin(P.bob)*.03*(1-.8*adsK)*Math.min(1,spd/7),P.z);
   if(shake>0){camera.position.x+=rr(-1,1)*shake*.18;camera.position.y+=rr(-1,1)*shake*.18;shake=Math.max(0,shake-dt*2.5)}
   P.roll+=((-fx*.022*(1-adsK))+(P.slideT>0?.05:0)-P.roll)*Math.min(1,dt*8);
-  camera.rotation.set(P.pitch,P.yaw,P.roll);
+  camera.rotation.set(P.pitch,P.yaw,P.roll+.2*P.downK);
   P.sprintK+=((sprinting&&spd>6?1:0)-P.sprintK)*Math.min(1,dt*6);
   // gun
   CLS.tick(dt);if(CLS.burst>0)P.regenT=0;const rdt=dt*(CLS.burst>0?1.5:1);

@@ -4,6 +4,12 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-teamfixes',title:'Spectating, downed teammates and windows',date:'December 31, 2026',at:'2026-12-31T04:37Z',items:[
+  'Bled out in co-op? Watch your teammates until the next round. Click or tap to switch.',
+  'Downed players now lie on the ground and reach for help.',
+  'Zombies step through windows. Only the runners still dive.',
+  'The Foreman\u2019s pole now leaves you on 1 health in one hit.',
+  'Fixed a floating tile in the gym and a see-through ceiling in the school restrooms.']},
 {id:'2026-12-31-phonehud',title:'A clearer view on phones',date:'December 31, 2026',at:'2026-12-31T04:35Z',items:[
   'Messages, timers and the Foreman\u2019s health bar are smaller and no longer pile on top of each other.',
   'Your health bar moved to the top left, and the quest text takes less room.']},

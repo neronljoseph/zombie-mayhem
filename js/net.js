@@ -46,7 +46,7 @@ function pickTarget(e){
 }
 function spawnTarget(){const a=alivePlayers();return a.length?pick(a):P}
 function netFields(){if(!NET||!NET.coop)return;for(const r of rps.values())if(!r.down&&!r.dead&&r.lt)computeField(r)}
-function hurtTarget(n,sx,sz){if(TP&&typeof DECOYS!=='undefined'&&DECOYS.includes(TP))return;if(TP&&TP===obj.rt)return;if(TP===P||!TP||!TP.peer){damage(n,sx,sz);P.slowT=1.4}else netSend({t:'dmg',to:TP.peer,n:Math.round(n),sx:R1(sx),sz:R1(sz)})}
+function hurtTarget(n,sx,sz,pole){if(TP&&typeof DECOYS!=='undefined'&&DECOYS.includes(TP))return;if(TP&&TP===obj.rt)return;if(TP===P||!TP||!TP.peer){damage(n,sx,sz,undefined,pole);P.slowT=1.4}else netSend({t:'dmg',to:TP.peer,n:Math.round(n),sx:R1(sx),sz:R1(sz),p:pole?1:0})}
 
 /* --- remote players (avatars) --- */
 function nameTag(name,col){const t=signTex(256,64,(g,W,H)=>{g.font='bold 34px Fredoka, sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=7;g.strokeStyle='#22223b';g.strokeText(name,W/2,H/2);g.fillStyle=col;g.fillText(name,W/2,H/2)});
@@ -189,7 +189,7 @@ function netHandle(x,from,rp){
     case 'eh':if(NET.host){const e=enemyById(x.id|0);if(e){if(x.m&&rp){const dx=e.x-rp.x,dz=e.z-rp.z,d=Math.hypot(dx,dz)||1;e.kb=[dx/d*1.6,dz/d*1.6];e.stagT=.6;e.atkT=0;e.atkCd=.6}
       gunHit(e,new THREE.Vector3(e.x,e.y+1.2,e.z),!!x.h,clamp(+x.d||1,0,400),from,Number.isInteger(x.w)?x.w:-1,clamp(+x.s||1,0,20))}}break;
     case 'kill':if(!NET.host){const e=enemyById(x.id|0);if(e)killEnemy(e,String(x.how||'shot'),String(x.by||'~'))}break;
-    case 'dmg':if(x.to===NET.me){damage(clamp(+x.n||0,0,100),+x.sx,+x.sz);if(mode==='zombie')P.slowT=1.4}break;
+    case 'dmg':if(x.to===NET.me){damage(clamp(+x.n||0,0,100),+x.sx,+x.sz,undefined,!!x.p);if(mode==='zombie')P.slowT=1.4}break;
     case 'tr':if(Array.isArray(x.a)&&Array.isArray(x.b)){tracer(V3(x.a),V3(x.b),.08);gunAt('rifle',+x.a[0],+x.a[2],.8)}break;
     case 'ac':if(Array.isArray(x.a)&&Array.isArray(x.b))spitAcid(x.a.map(v=>+v||0),x.b.map(v=>+v||0));break;
     case 'sl':startSlam(+x.x||0,+x.y||0,+x.z||0);break;
@@ -300,7 +300,7 @@ function downMsg(still){
   const el=$('downmsg');let t='';
   if(still&&!NET.host)t=(rps.get(NET.hostPeer)||{name:'The host'}).name+' paused the match';
   else if(NET&&P.down)t='DOWN — a teammate can revive you (hold E) · '+Math.ceil(P.bleed||0)+'s';
-  else if(NET&&P.dead)t=NET.mode==='dm'?'Respawning in '+Math.max(0,Math.ceil(P.respT||0))+'…':'You bled out — you’ll respawn next '+(mode==='zombie'?'round':'wave');
+  else if(NET&&P.dead)t=NET.mode==='dm'?'Respawning in '+Math.max(0,Math.ceil(P.respT||0))+'…':'You bled out — you’ll respawn next '+(mode==='zombie'?'round':'wave')+SPEC.label();
   if(el.textContent!==t)el.textContent=t;el.style.display=t?'block':'none';
 }
 

@@ -237,7 +237,8 @@ function pickBarrier(){
 function barrierSpawn(b){const V=viewers(),ok=b.spawns.filter(sp=>!V.some(v=>seenBy(v,sp[0],b.fy,sp[1])));const sp=pick(ok.length?ok:b.spawns);return[sp[0]+rr(-.3,.3),sp[1]+rr(-.3,.3),b.fy]}
 // zombies arriving at a window: walk up, tear boards one by one, climb through
 const CLIMB=2.3,SLOTS=[[-1.45,1.25],[1.45,1.25],[0,2.65],[-1.45,2.65],[1.45,2.65]];
-const winBig=e=>!!(e.tough||e.bloat),winTime=e=>winBig(e)?WINT:e.kind==='crawl'?CRAWLT:CLIMB,winClear=e=>winBig(e)?.7:e.kind==='crawl'?.75:.34;   // [Z43] big ones step through (climb.js)
+// [Z43] everyone but runners (who dive) and crawlers (who haul over) steps through on foot (climb.js); big ones take longer
+const winBig=e=>!e.runner&&!e.hound&&e.kind!=='crawl',winTime=e=>winBig(e)?(e.tough||e.bloat||e.boss?WINT:2.5):e.kind==='crawl'?CRAWLT:CLIMB,winClear=e=>winBig(e)?(e.tough||e.bloat||e.boss?.7:.62):e.kind==='crawl'?.75:.34;
 function winPos(b,u,lat){return[b.wx+b.nx*u+b.ax*lat,b.wz+b.nz*u+b.az*lat]} // u: distance inward from wall center
 const ease=t=>t*t*(3-2*t);
 // [Z16] window entry, keyframed over CLIMB seconds: step back + crouch, dive head-first through the opening,
@@ -286,7 +287,7 @@ function windowThink(e,dt,d,dx,dz){
   e.x+=(b.ox-e.x)*Math.min(1,dt*8);e.z+=(b.oz-e.z)*Math.min(1,dt*8);e.y=b.fy;
   const reach=.8*e.s+1.1;
   if(b.boards>0&&d<reach+.3&&Math.abs(TP.y-e.y)<1.3){ // a player right at the window gets clawed through it
-    if(e.atkT>0){e.atkT-=dt;if(e.atkT<=0){if(d<reach+.6)hurtTarget(e.tough?28:e.runner?10:14,e.x,e.z);e.atkCd=rr(.9,1.2)}}
+    if(e.atkT>0){e.atkT-=dt;if(e.atkT<=0){if(d<reach+.6)hurtTarget(e.boss?40:e.tough?28:e.runner?10:14,e.x,e.z,!!e.boss);e.atkCd=rr(.9,1.2)}}
     else{e.atkCd-=dt;if(e.atkCd<=0)e.atkT=.4}
     return[0,0,Math.atan2(dx,dz),0]}
   e.atkT=Math.max(0,e.atkT-dt);e.tearT-=dt;

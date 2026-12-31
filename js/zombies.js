@@ -176,12 +176,13 @@ function hitEnemy(e,p,head,dmg=1,by){
   else if(head||w>=0&&WEAPONS[w].wipe)e.hp=0;else e.hp-=d0;
   if(e.hp<=0)killEnemy(e,head?'head':(mine&&meleeT>0)?'melee':'shot',by);else{if(!e.zombie&&e.state!=='cover'&&Math.random()<.3)e.forceCover=true;hud()}
 }
-function damage(n,sx,sz,by){
+function damage(n,sx,sz,by,pole){
   if(!(n>0)||(NET&&NET.teams&&by&&by!==NET.me&&rps.get(by)&&rps.get(by).tm===NET.tm))return;
   if((state!=='play'&&!(NET&&(state==='paused'||state==='draft')))||invulnT>0||P.down||P.dead)return;
   if(sx!==undefined&&sx===sx&&Math.hypot(sx-P.x,sz-P.z)>.3)showDir(sx,sz);
   if(devGod())return;                                                                        // [Z52] developer mode: no damage
   P.regenT=MOD.regenDelay;waveHurt=true;
+  if(pole&&P.hp>1.5)n=P.hp-1; // the Foreman's pole: straight to 1 health; a hit on someone already there is a normal one
   P.hp-=n;const v=$('vig');v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.remove('on')));
   sfx('hurt',{v:clamp(.5+n/45,.5,1.1),gap:.15,dry:true});hud();
   if(P.hp<=0){
@@ -485,6 +486,9 @@ function jumpThink(e,dt){const J=e.jmp;J.t+=dt;
   if(!e.hound){e.clp=jumpChannels(p);e.crawl=.001;e.g.rotation.x=0;e.y=J.y1-e.clp.dip*e.s}
   if(p>=2){e.jmp=null;e.y=J.y1;if(!e.hound){climbDone(e);e.crawl=0}}
   return[0,0,J.ry,0]}
+// every melee hit lands through here, on the frame the swing connects; FOREMAN_WIND is how long his swing takes to get there
+const FOREMAN_WIND=.6;
+function zHit(e){hurtTarget(zHurt(e.boss?40:e.tough?28:e.runner?10:14),e.x,e.z,!!e.boss)}
 function zombieThink(e,dt,d,dx,dz){
   if(e.jmp)return jumpThink(e,dt);
   if(e.hound)return houndThink(e,dt,d,dx,dz);
@@ -499,9 +503,9 @@ function zombieThink(e,dt,d,dx,dz){
   if(e.bloat&&(e.fuse>0||d<2.4&&same&&!e.bar)){if(!(e.fuse>0))lightFuse(e);e.fuse=Math.min(1,(e.fuse||0)+dt/FUSE_T);e.atkT=0;e.rushT=e.windT=0;return[0,0,face,0]}   // [Z48]
   if(e.atkT>0){ // mid-swipe
     e.atkT-=dt;spd=.25;mx=dx/d;mz=dz/d;
-    if(e.atkT<=0){if(d<reach+.6&&same){hurtTarget(zHurt(e.boss?40:e.tough?28:e.runner?10:14),e.x,e.z);if(TP===P)shake=Math.max(shake,.45);sfx('smack',{v:.7})}e.atkCd=e.tough?1.3:rr(.8,1.1)}
+    if(e.atkT<=0){if(d<reach+.6&&same){zHit(e);if(TP===P)shake=Math.max(shake,.45);sfx('smack',{v:.7})}e.atkCd=e.tough?1.3:rr(.8,1.1)}
   }else if(d<reach&&same){
-    e.atkCd-=dt;spd=.25;mx=dx/d;mz=dz/d;if(e.atkCd<=0)e.atkT=e.tough?.5:.35;
+    e.atkCd-=dt;spd=.25;mx=dx/d;mz=dz/d;if(e.atkCd<=0)e.atkT=e.boss?FOREMAN_WIND:e.tough?.5:.35;
   }else{
     e.atkCd=Math.min(e.atkCd,.15);
     const open=same&&!(e.slim>0)&&!walkBlocked(e.x,e.z,TP.x,TP.z,e.y,TP.y);if(e.slim>0)e.rushT=e.windT=0;   // jammed: follow the path grid, not the straight line
