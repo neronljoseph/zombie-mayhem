@@ -180,7 +180,7 @@ const menuZ=[];
 const SHOT={x:600,z:0,lights:[],pool:null,fov:40};
 function shotSet(){
   const g=new THREE.Group();g.position.set(SHOT.x,0,SHOT.z);scene.add(g);
-  const tex=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t};
+  const tex=(w,h,fn)=>{return drawnTex(w,h,fn,4)};
   const rnd=(n=>()=>(n=(n*16807)%2147483647)/2147483647)(7);
   const add=(geo,m,x,y,z,p=g)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);p.add(o);return o};
   const box=(w,h,d,c,x,y,z,p,edge=true)=>{const o=add(new THREE.BoxGeometry(w,h,d),toon(c),x,y,z,p);if(edge)o.add(new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry),new THREE.LineBasicMaterial({color:0x0d0b10})));return o};

@@ -19,7 +19,7 @@ const IT={},JSN=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return
 function open(d,im){const raw=Uint8Array.from(atob(d.b),c=>c.charCodeAt(0)).buffer,n=d.n;let o=0;const take=(T,k)=>{const l=k*T.BYTES_PER_ELEMENT,a=new T(raw,o,k);o+=l;return a};
  return{n,p:take(Int16Array,n*3),uv:take(Uint16Array,n*2),l:d.l.map(k=>take(Uint16Array,k)),nr:take(Int8Array,n*6),s:take(Uint8Array,n*9),d:(d.sc||[]).map(k=>({k,a:take(Int8Array,n*3)})),cov:d.cov?Uint8Array.from(atob(d.cov),c=>c.charCodeAt(0)):null,meta:d.meta||{},im,px:new Map()}}
 const NOPIC=/^(hair|head|beard)/;
-const get=n=>{let t=IT[n];if(!t){t=IT[n]={};t.w=Promise.all([again(()=>JSN('models/w-'+n+'.json?v=62e0851e7d')),NOPIC.test(n)?null:again(()=>pic('models/w-'+n+'.webp?v=62e0851e7d'))]).then(([d,im])=>{t.v=open(d,im);return t.v})}return t};
+const get=n=>{let t=IT[n];if(!t){t=IT[n]={};t.w=Promise.all([again(()=>JSN('models/w-'+n+'.json?v=cc651cb629')),NOPIC.test(n)?null:again(()=>pic('models/w-'+n+'.webp?v=cc651cb629'))]).then(([d,im])=>{t.v=open(d,im);return t.v})}return t};
 // what a look is made of: [item, place in the picture, colour 1, 2, 3]
 const lum=c=>((c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11)/255,sat=c=>{const a=[c>>16&255,c>>8&255,c&255];return(Math.max(...a)-Math.min(...a))/255};
 function parts(L){const s=LOOK.spec(L),K=[],cls=L.cls,hat=L.hat|0,tr=sat(s.topC)>.30?s.topC:C3[0],trim=lum(s.topC)>.62||sat(s.topC)<.12?C3[0]:C3[1];
@@ -167,9 +167,10 @@ h.stab=rp=>{const z=rp.arm2.position.z,f=Math.max(0,z)/.32;grab(1,rp.knfG,-.005,
 const bones=[body,h.waist,h.head,...h.legs,...h.knees,...h.arms,...h.elbows,...h.ank,...HB],I=[T([0,0,0]),T([0,1.04,0]),T(J.head),...J.hip.map(T),...J.knee.map(T),...[0,1].map(i=>bone(J.arm[i],J.arm[i],J.elbow[i])),...[0,1].map(i=>bone(J.elbow[i],J.elbow[i],J.wrist[i])),...J.ankle.map(T),...HI];
 const sk=new THREE.Skeleton(bones,I),id=new THREE.Matrix4(),mk=(gg,m)=>{const x=new THREE.SkinnedMesh(gg,m);x.bind(sk,id);x.raycast=()=>{};root.add(x);return x};h.skin=mk(NG,mat);h.skin.castShadow=h.skin.receiveShadow=true;h.inkM=mk(NG,ZR.ink);h.inkM.castShadow=false;h.skin.visible=h.inkM.visible=false;let lv=0,gone=false;
 // dressed once every item is here; q: 'pic' for the menu's little pictures, 'big' for the character you are looking at in the menu
-const put=()=>{if(gone||all)return;all=build(L,PT);h.tex=picture(L,PT,q==='pic'?512:q==='big'?2048:1024);mat.map=h.tex;mat.needsUpdate=true;h.skin.geometry=all[lv].g;h.inkM.geometry=all[lv].ig;h.skin.visible=h.inkM.visible=true;h.full=true};
+let S=0;const size=()=>q==='pic'?512:q==='big'||ULTRA()?2048:1024;   // [V28] Very High: teammates get the full-size picture
+const put=()=>{if(gone||all)return;all=build(L,PT);h.tex=picture(L,PT,S=size());mat.map=h.tex;mat.needsUpdate=true;h.skin.geometry=all[lv].g;h.inkM.geometry=all[lv].ig;h.skin.visible=h.inkM.visible=true;h.full=true};
 if(ask.every(t=>t.v))put();h.when=h.full?Promise.resolve():Promise.all(ask.map(t=>t.w)).then(put);
-h.far=d=>{const l=d<(lv<1?5.5:5)?0:d<(lv<2?14:13)?1:2;if(l!==lv){lv=l;if(all){h.skin.geometry=all[l].g;h.inkM.geometry=all[l].ig}}};h.free=()=>{gone=true;mat.dispose();sk.dispose();if(h.tex)h.tex.dispose();if(all)for(const a of all){a.g.dispose();a.ig.dispose()}};h.team=c=>{const u=mat.userData.U;u.uTk.value=c?1:0;if(c)u.uTeam.value.copy(c)};h.relax(0);h.relax(1);return h}
+h.far=d=>{if(all&&!gone&&size()>S&&d<30){const o=h.tex;h.tex=picture(L,PT,S=size());mat.map=h.tex;o.dispose()}const l=d<(lv<1?5.5:5)?0:d<(lv<2?14:13)?1:2;if(l!==lv){lv=l;if(all){h.skin.geometry=all[l].g;h.inkM.geometry=all[l].ig}}};h.free=()=>{gone=true;mat.dispose();sk.dispose();if(h.tex)h.tex.dispose();if(all)for(const a of all){a.g.dispose();a.ig.dispose()}};h.team=c=>{const u=mat.userData.U;u.uTk.value=c?1:0;if(c)u.uTeam.value.copy(c)};h.relax(0);h.relax(1);return h}
 
 const ONE=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1,THREE.RGBAFormat);ONE.needsUpdate=true;
 HERO.make=make;HERO.have=L=>{const K=parts(L).K.map(k=>get(k[0]));return K.every(t=>t.v)};HERO.want=L=>Promise.all(parts(L).K.map(k=>get(k[0]).w));

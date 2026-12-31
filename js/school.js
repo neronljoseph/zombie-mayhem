@@ -122,9 +122,9 @@ const matC={},M=c=>typeof c==='number'?(matC[c]||(matC[c]=toon(c))):c;          
 /* ---------- signs: all words share a few pictures ---------- */
 let atl=null;
 function label(txt,bg,fg,w,h,x,y,z,ry,rx=0){
-  if(!atl||atl.n===64){const c=document.createElement('canvas');c.width=1024;c.height=1024;const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();atl={n:0,g:c.getContext('2d'),t,k:{},m:new THREE.MeshBasicMaterial({map:t})}}
-  const key=txt+bg+fg;let i=atl.k[key];const g=atl.g;
-  if(i===undefined){i=atl.k[key]=atl.n++;const cx=(i%4)*256,cy=(i>>2)*64;g.fillStyle=bg;g.fillRect(cx,cy,256,64);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let px=40;do{g.font='bold '+px+'px Fredoka, system-ui, sans-serif';px-=2}while(g.measureText(txt).width>236&&px>10);g.fillText(txt,cx+128,cy+34);atl.t.needsUpdate=true}
+  if(!atl||atl.n===64){const d=[],t=drawnTex(1024,1024,g=>{for(const f of d)f(g)});t.d=d;atl={n:0,t,k:{},m:new THREE.MeshBasicMaterial({map:t})}}
+  const key=txt+bg+fg;let i=atl.k[key];
+  if(i===undefined){i=atl.k[key]=atl.n++;const cx=(i%4)*256,cy=(i>>2)*64;const one=g=>{g.fillStyle=bg;g.fillRect(cx,cy,256,64);g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';let px=40;do{g.font='bold '+px+'px Fredoka, system-ui, sans-serif';px-=2}while(g.measureText(txt).width>236&&px>10);g.fillText(txt,cx+128,cy+34)};atl.t.d.push(one);one(atl.t.ctx);atl.t.needsUpdate=true}
   const geo=new THREE.PlaneGeometry(w,h),uv=geo.attributes.uv;for(let k=0;k<4;k++)uv.setXY(k,((i%4)*256+2+uv.getX(k)*252)/1024,1-((i>>2)*64+2+(1-uv.getY(k))*60)/1024);
   const m=new THREE.Mesh(geo,atl.m);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');scene.add(m);return m}
 const flat=(mat,w,h,x,y,z,ry=0,rx=0)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.position.set(x,y,z);m.rotation.set(rx,ry,0,'YXZ');scene.add(m);return m};
@@ -305,7 +305,9 @@ for(const y of[4,11,18])for(const x of[5,11,19,25])tube('g',x,y,4.5);
 for(let i=0;i<5;i++){const y=3+i*2.6;bx('g',33.2,y-.06,34.7,y+.06,2,0x7fa7b5,.15);if(i<4){dc('g',34.2,.35,y+1.3,.6,.7,.5,0xf4f6f8,true);dc('g',34.55,.85,y+1.3,.2,.5,.6,0xf4f6f8,true);dc('g',33.24,1.15,y+.62,.06,1.9,1.1,0x9cc0cc,true);solidBack(X(34.3),Z(y+1.3),.7,.7,0,1.1);solidBack(X(33.24),Z(y+.62),.06,1.1,0,2.1)}}
 for(let i=0;i<4;i++){if(clear('g',29.3,3+i*2,30,4.2+i*2)){dc('g',29.62,.85,3.6+i*2,.6,.18,.8,0xf4f6f8,true);solidBack(X(29.62),Z(3.6+i*2),.6,.8,0,.94);flat(paneM,1,1.1,X(29.33),1.75,Z(3.6+i*2),Math.PI/2)}}for(const y of[4,12,20])tube('g',32,y,4.5,false);
 /* ---------- auditorium ---------- */
-{const h=1.1;addBox(X(4.2),Z(73.5),7.4,h,17,FL.stage,0);for(let i=0;i<2;i++)for(const y of[64.4,82.6])bx('g',8.1+i*.5,y-1,8.6+i*.5,y+1,.74-i*.37,WOODD);
+{const h=1.1;addBox(X(4.2),Z(73.5),7.4,h,21,FL.stage,0); // wall to wall: the slots behind it let big zombies stop short
+ // two sealed spaces under the stairs: filled, so nobody can drop or jump in where no zombie can follow
+ collider(23.5,19.43,4.4,4.98,2.54,0);collider(-27.5,14.43,4.4,4.47,2.54,-4.5);for(let i=0;i<2;i++)for(const y of[64.4,82.6])bx('g',8.1+i*.5,y-1,8.6+i*.5,y+1,.74-i*.37,WOODD);
  for(const y of[65.4,81.6])for(let k=0;k<3;k++)dc('g',7.6-k*.35,4.6,y+(y<70?k*.6:-k*.6),.18,7,1,0x9c2f3f,true);dc('g',7.7,8,73.5,.3,1.2,18.5,0x9c2f3f,true);for(let y=65;y<82.5;y+=1.6)dc('g',7.85,7.35,y,.1,.2,.9,0xe0b23c);
  lab('g','SCHOOL PLAY: THE UNDEAD','#22223b','#ffd166',7.4,1,.37,4.7,73.5,Math.PI/2);cyl('g',5.8,1.75,73.5,.03,.03,1.3,DKM,0,6);ball('g',5.8,2.45,73.5,.09,DKM,0);dc('g',5.4,1.7,69,.6,1.2,.6,WOODD,true);
  for(let i=0;i<6;i++)for(const[a,b]of[[66.4,72.2],[74.8,80.6]]){const x=11.6+i*2.7;if(!ok('g',x-.4,a,x+.4,b,'seats'))continue;addBox(X(x),Z((a+b)/2),.7,.48,b-a,M(0xa83a4a),0);dc('g',x+.36,.8,(a+b)/2,.12,.75,b-a,0x8a2c3b,true);solidBack(X(x+.36),Z((a+b)/2),.12,b-a,0,1.17);for(let y=a+.7;y<b;y+=.72)dc('g',x,.55,y,.66,.18,.07,0x5c1f2a)}

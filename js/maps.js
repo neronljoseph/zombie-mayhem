@@ -1,5 +1,12 @@
 /* maps.js: the warehouse and the mall: geometry, textures, windows, doors, colliders. */
-function signTex(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();return t}
+/* ---------- [V28] every drawn picture (floors, walls, signs, posters, marks) can be drawn again, up to four times finer, for the Very High graphics level.
+   Same drawing, bigger paper: fn always works in its own w by h units, so nothing extra is downloaded. ---------- */
+const drawnTex=(()=>{let L=[],K=1;const ref=t=>typeof WeakRef==='function'?new WeakRef(t):{deref:()=>t};
+  const paint=(t,w,h,fn)=>{const k=K>1?Math.max(1,Math.min(K,Math.floor(2048/Math.max(w,h)))):1,c=document.createElement('canvas');c.width=w*k;c.height=h*k;const g=c.getContext('2d');if(k>1)g.scale(k,k);fn(g,w,h);t.ctx=g;t.image=c;t.needsUpdate=true};
+  const f=(w,h,fn,an)=>{const t=new THREE.CanvasTexture(null);t.anisotropy=an||renderer.capabilities.getMaxAnisotropy();paint(t,w,h,fn);L.push([ref(t),w,h,fn]);return t};
+  f.fine=on=>{const k=on?4:1;if(k===K)return;K=k;L=L.filter(([r,w,h,fn])=>{const t=r.deref();if(!t)return false;if(Math.max(w,h)<=1024)try{paint(t,w,h,fn)}catch(e){console.warn('picture',e)}return true})};
+  return f})();
+function signTex(w,h,fn){return drawnTex(w,h,fn)}
 /* ---------- world: 3-floor warehouse + basement + sewer + yard ---------- */
 const ARENA=24,CEIL=10,LOFT=5,BASE=-4.5;
 const MAP=(()=>{try{const m=localStorage.getItem('wm-map');return m==='mall'||m==='city'?'mall':m==='school'?m:'warehouse'}catch(e){return'warehouse'}})(); // [Z14]
@@ -20,7 +27,7 @@ function cut(a,b,doors){let sg=[[a,b]];for(const[c,w]of doors){const n=[];for(co
 const WH=5,DH=3.2,WT=.6;
 function wallX(z,x1,x2,doors,c,y0=0,H=WH){for(const[p,q]of cut(x1,x2,doors))addBox((p+q)/2,z,q-p,H,WT,c,y0);if(H>DH+.05)for(const[cx,w]of doors)deco(cx,y0+(DH+H)/2,z,w,H-DH,WT,c)}
 function wallZ(x,z1,z2,doors,c,y0=0,H=WH){for(const[p,q]of cut(z1,z2,doors))addBox(x,(p+q)/2,WT,H,q-p,c,y0);if(H>DH+.05)for(const[cz,w]of doors)deco(x,y0+(DH+H)/2,cz,WT,H-DH,w,c)}
-function canvasTex(sz,fn){const c=document.createElement('canvas');c.width=c.height=sz;fn(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.anisotropy=renderer.capabilities.getMaxAnisotropy();t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+function canvasTex(sz,fn){const t=drawnTex(sz,sz,fn);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
 function tiles(a,b,line){return canvasTex(128,f=>{f.fillStyle=a;f.fillRect(0,0,128,128);f.fillStyle=b;f.fillRect(0,0,64,64);f.fillRect(64,64,64,64);
   f.strokeStyle=line;f.lineWidth=2;f.strokeRect(1,1,126,126);f.beginPath();f.moveTo(64,0);f.lineTo(64,128);f.moveTo(0,64);f.lineTo(128,64);f.stroke()})}
 // floor materials (one tile = 4m)

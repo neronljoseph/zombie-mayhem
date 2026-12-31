@@ -4,6 +4,11 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-textures',title:'Sharper textures for PC',date:'December 31, 2026',at:'2026-12-31T16:33Z',items:[
+  'On Very High, floors, walls, signs, posters, zombies and teammates are drawn much sharper.',
+  'Phones and the other graphics levels look and download the same as before.']},
+{id:'2026-12-31-schoolcorners',title:'No more school safe spots',date:'December 31, 2026',at:'2026-12-31T16:26Z',items:[
+  'The auditorium stage now reaches both walls, and two gaps under the stairs are closed.']},
 {id:'2026-12-31-veryhigh',title:'Very High graphics for PC',date:'December 31, 2026',at:'2026-12-31T16:03Z',items:[
   'New Very High choice under Settings, Graphics quality, for strong PCs: a sharper picture with smoother lines.',
   'Lamps cast real shadows, and zombies and teammates keep their full detail far away.',

@@ -23,7 +23,19 @@ const VIS=(()=>{
    float st=vn(wq*.55)*.55+vn(wq*1.7+9.)*.3+vn(wq*5.)*.15;aF*=.96+.07*smoothstep(.50,.515,st)-.07*smoothstep(.395,.38,st);
    #ifdef WALLW
     if(aN.y<.5){float fy=wP.y<-.2?wP.y+4.5:wP.y<4.95?wP.y:wP.y-5.;aF*=1.-.24*smoothstep(.55,.53,fy+st*.55);
-     float bm=smoothstep(.635,.645,vn(wq*.33+3.)*.7+vn(wq*1.9)*.3);aF=mix(aF,aF*vec3(.90,.74,.70),bm);aF=mix(aF,vec3(.09,.08,.16),brick(wq)*bm*.7);}
+     float bv=vn(wq*.33+3.)*.7+vn(wq*1.9)*.3,bm=smoothstep(.635,.645,bv);aF=mix(aF,aF*vec3(.90,.74,.70),bm);
+     #ifdef FINEW
+      {float fd=1.-smoothstep(7.,20.,vD);vec2 bq=wq*vec2(1.7,4.2);bq.x+=mod(floor(bq.y),2.)*.5;vec2 bf=fract(bq);float bh=vh(floor(bq));
+       aF*=mix(1.,.86+.24*bh,bm*fd);aF*=1.+.13*bm*fd*smoothstep(.80,.84,bf.y)*step(bf.y,.95);aF*=1.-.15*bm*fd*step(.05,bf.y)*smoothstep(.20,.16,bf.y);
+       aF*=1.-.30*fd*smoothstep(.612,.622,bv)*(1.-bm);
+       float sk=vn(vec2(wq.x*4.2,wq.y*.33+7.));aF*=1.-.07*fd*(1.-bm)*smoothstep(.66,.70,sk);}
+     #endif
+     aF=mix(aF,vec3(.09,.08,.16),brick(wq)*bm*.7);}
+   #endif
+   #ifdef FINEW
+    {float fd=1.-smoothstep(5.,15.,vD);vec2 fc=wq*6.5,fi=floor(fc),fp=fract(fc)-.5;float fr=vh(fi+3.);fp-=(vec2(vh(fi+9.),vh(fi+17.))-.5)*.6;
+     float fl=length(fp*vec2(1.,1.5)),fk=1.-smoothstep(.06+.09*fract(fr*41.),.09+.09*fract(fr*41.),fl);aF*=1.+fd*fk*(fr>.86?-.15:fr<.08?.09:0.);   // a few chips and flecks
+     aF*=1.+fd*.022*(vn(wq*vec2(7.,9.))-.5);}
    #endif
    vec2 q1=wq*92.*exp2(-l0),q2=q1*.5;float lf=lv-l0;
    #define HT(d) mix(pen(q1,d),pen(q2,d),smoothstep(.55,1.,lf))
@@ -156,9 +168,11 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
       vec2 r=vec2((d+e)-(a+b),(a+d)-(b+e));float q=max((a+b+d+e)*.03,.008),s=1./(min(abs(r.x),abs(r.y))+q);r=clamp(r*s,-8.,8.)*px;
       vec3 A=.5*(texture2D(c,v+r*(1./3.-.5)).rgb+texture2D(c,v+r*(2./3.-.5)).rgb),B=A*.5+.25*(texture2D(c,v-r*.5).rgb+texture2D(c,v+r*.5).rgb);float L=l(B);
       gl_FragColor=vec4(L<lo||L>hi?A:B,1.);}`);
+  // [V28] Very High: finer paint on walls and floors (FINEW above), drawn pictures at four times the size, and the larger zombie pictures
+  let fineOn=false;function fine(on){if(on===fineOn)return;fineOn=on;drawnTex.fine(on);ZR.fine(on);const S=new Set();scene.traverse(o=>{const a=o.material;if(a&&!Array.isArray(a)&&a.defines&&'STATICW'in a.defines)S.add(a)});for(const m of S){if(on)m.defines.FINEW='';else delete m.defines.FINEW;m.needsUpdate=true}}
   let tier=-1,slow=0,cut=0,frames=0;
   function setTier(){if(GQ.q!==SET.q){GQ.q=SET.q;cut=0;slow=frames=0;tier=-1}GQ.cut=cut;const U=ULTRA(),base=SET.q==='low'?0:SET.q==='medium'?1:SET.q==='ultra'&&(U||cut)?3:2,t=Math.max(0,base-cut);if((U||t!==tier)&&Math.abs(renderer.getPixelRatio()-pixRatio())>.01)renderer.setPixelRatio(pixRatio());if(t===tier)return;tier=t;
-    LS.visible=U;FX.clutter(U);
+    LS.visible=U;FX.clutter(U);fine(U);
     torch.castShadow=t>0;torch.shadow.mapSize.setScalar(t>2?2048:t>1?1024:512);if(torch.shadow.map){torch.shadow.map.dispose();torch.shadow.map=null}
     pl.forEach((p,i)=>p.l.visible=i<(t>1?5:t?3:2));post.uniforms.q1.value=t>1?1:0}
   // drop detail by itself if the computer can't keep up (never changes the player's setting)
@@ -498,7 +512,7 @@ const ZM=(()=>{
 })();
 /* ---------- [V3] drawn effects: explosions, muzzle flash, blood, bullet holes; [V4] posters, graffiti, cracks and pipes ---------- */
 const FXN={walls:0,pipes:0};const FX=(()=>{
-  const cv=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t};
+  const cv=(w,h,fn)=>{return drawnTex(w,h,fn,4)};
   let sd=7;const sr=()=>{sd=(sd*16807)%2147483647;return sd/2147483647},sR=(a,b)=>a+sr()*(b-a),INKC='#14141f';
   const star=(g,x,y,n,r1,r2,jit=.25)=>{g.beginPath();for(let i=0;i<n*2;i++){const a=i/(n*2)*Math.PI*2,r=(i%2?r2:r1)*(1-jit*sr());g.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath()};
   const puffP=(g,x,y,r,n=8)=>{g.beginPath();for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,b=(i-.5)/n*Math.PI*2;if(!i)g.moveTo(x+Math.cos(a)*r,y+Math.sin(a)*r);else g.quadraticCurveTo(x+Math.cos(b)*r*1.42,y+Math.sin(b)*r*1.42,x+Math.cos(a)*r,y+Math.sin(a)*r)}g.closePath()};
@@ -828,8 +842,11 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=62e0851e7d');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=62e0851e7d'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=cc651cb629');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=cc651cb629'});
+  // [V28] pictures of twice the size, fetched only while the Very High level is on
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=cc651cb629'};
+  const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
       s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
@@ -868,11 +885,11 @@ const ZR=(()=>{
     if(list===enemies)tidy();renderer.getDrawingBufferSize(vv);INKU.R.value.copy(vv);INKU.W.value=Math.max(1,vv.y/800);for(const e of list){if(!e.zr){if(e.hound&&!e.za)dressDog(e);else if(e.zm&&!e.za)dress(e);if(!e.zr)continue}if(e.bloat)fuse(e);const z=e.zr,d=Math.hypot(e.g.position.x-cp.x,e.g.position.z-cp.z),U=ULTRA(),l=d<(z.lod<1?7.6:7)*(U?5:1)?0:d<(z.lod<2?17.5:16)*(U?4:1)?1:2,cs=d<(U?32:16);if(z.a.castShadow!==cs)z.a.castShadow=cs;if(l!==z.lod||z.b.visible!==(l===0)){z.lod=l;z.a.geometry=z.m.geo[l];z.b.visible=l===0}}}
   // [V24] nobody sees the older bodies: until the new ones are here a zombie is not drawn and none are sent in; a dropped download is tried again
   const again=async f=>{for(let i=0;;i++)try{return await f()}catch(e){if(i===2)console.warn('zombie models: still trying',e);await new Promise(r=>setTimeout(r,Math.min(10000,1500*(i+1))))}},hush=e=>{if(e&&e.g&&!e.zr&&(e.zm||e.hound))e.g.traverse(o=>o.layers.set(31))},unhush=e=>e.g.traverse(o=>o.layers.set(0));let said=0;
-  const done=(async()=>{try{parse(await again(()=>shapes('zombies')));await Promise.all(Object.values(M).map(m=>again(()=>picture(m))));ready=ZR_ON=true;for(const e of menuZ)dress(e)}catch(e){console.warn('zombie models',e)}})();
+  const done=(async()=>{try{parse(await again(()=>shapes('zombies')));await Promise.all(Object.values(M).map(m=>again(()=>picture(m))));ready=ZR_ON=true;if(fineZ)fine(true);for(const e of menuZ)dress(e)}catch(e){console.warn('zombie models',e)}})();
   (async()=>{try{const d=parse(await again(()=>shapes('dogs')))[0];delete M.dog;const L=[0,1,2].map(i=>({...d,pic:'dog'+i}));await Promise.all(L.map(m=>again(()=>picture(m))));dogs=L}catch(e){console.warn('dog models not loaded, using the older ones')}})();
   const sh=spawnHound;spawnHound=function(o){const n=enemies.length,r=sh(o);if(enemies.length>n){const e=enemies[enemies.length-1];if(e.hound){dressDog(e);hush(e)}}return r};
   const sz=spawnZombie;spawnZombie=function(o,mk){if(!o&&!(ready&&dogs)){const t=performance.now();if(t-said>5000){said=t;banner('Loading the zombies...')}return false}const n=enemies.length,r=sz(o,mk);if(enemies.length>n){const e=enemies[enemies.length-1];dress(e);hush(e)}return r};
-  return{tick,dress,M,done,weigh,ink,INKU,get ready(){return ready}}
+  return{tick,dress,M,done,weigh,ink,INKU,fine,get ready(){return ready}}
 })();
 /* ---------- [V7] weapon animation: hands, reloads you can follow, and a flash, kick, casing and tracer of its own for every gun.
    Only drawing changes: reload times, damage, spread and where the sights sit stay with the game code. ---------- */
@@ -992,7 +1009,7 @@ const WA=(()=>{
     if(s.mg&&guns[i].userData.mag){fit('m'+i,i,s.mg[1],s.mg[2],true,[guns[i].userData.mag],{win:[-.7,.7,-.8,.8]})}});
   fit('b6',6,[-.034,-.09,-.03],[0,.1,0],true,[X.box],{win:[-.9,.9,-1.2,1.2],wo:.1});
   // ---------- drawn flashes, one sheet per gun type: a full frame, then a breaking-up frame
-  const INKC='#14141f',cvs=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t};let sd=91;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+  const INKC='#14141f',cvs=(w,h,fn)=>{return drawnTex(w,h,fn,4)};let sd=91;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
   const poly=(g,P,f,lw=5)=>{g.beginPath();P.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath();g.fillStyle=f;g.fill();if(lw){g.lineWidth=lw;g.lineJoin='round';g.strokeStyle=INKC;g.stroke()}};
   const star=(n,r1,r2,j=.2,a0=0,sx=1,sy=1)=>{const P=[];for(let i=0;i<n*2;i++){const a=a0+i/(n*2)*PI*2,r=(i%2?r2:r1)*(1-j*R());P.push([128+Math.cos(a)*r*sx,128+Math.sin(a)*r*sy])}return P};
   const petals=(g,A,len,wd,c1,c2)=>{for(const[f,s,lw]of[[c1,1,6],[c2,.58,0]])for(const a of A){const c=Math.cos(a),q=Math.sin(a),l=len*s*(.9+.2*R()),w=wd*s;poly(g,[[128-q*w*.5,128+c*w*.5],[128+c*l*.45-q*w,128+q*l*.45+c*w],[128+c*l,128+q*l],[128+c*l*.45+q*w,128+q*l*.45-c*w],[128+q*w*.5,128-c*w*.5]],f,lw)}};
@@ -1245,7 +1262,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=62e0851e7d'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=cc651cb629'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
