@@ -278,8 +278,8 @@ fountain('g','nhall','s',49);fountain('g','whall','e',41);fountain('u','ehall','
 sign('g','nhall','s',72,'GO HORNETS!','#e0b23c','#22223b',3.4,.8,3.6);sign('u','shall','n',58,'READ MORE. RUN FASTER.','#2f7f86','#fdf6e3',4,.7,3.3);
 /* ---------- lobby ---------- */
 for(const x of[51.75,64.25])for(const y of[72.8,75.6])pew('g',x,y,false);
-{if(bx('g',55,79.6,61,80.6,1.1,WOODD))dc('g',58,1.13,80.1,6.2,.07,1.2,WOODC,true);lab('g','WELCOME TO','#b23a48','#fdf6e3',3,.5,58,.62,79.58,Math.PI);
- sign('g','lobby','s',58,'MAYHEM HIGH SCHOOL','#7d2430','#ffe9a3',7,.9,3.9);sign('g','lobby','w',72,'HOME OF THE HORNETS','#e0b23c','#22223b',4.4,.8,3.4);sign('g','lobby','e',76,'HONOR ROLL','#22223b','#ffd166',2.6,.5,3.0);
+{if(bx('g',55,79.6,61,80.6,1.1,WOODD))dc('g',58,1.13,80.1,6.2,.07,1.2,WOODC,true);lab('g','MAYHEM HIGH SCHOOL','#b23a48','#fdf6e3',4.6,.55,58,.62,79.58,Math.PI);
+ sign('g','lobby','s',58,'WELCOME TO','#7d2430','#ffe9a3',5,.9,3.9);sign('g','lobby','w',72,'HOME OF THE HORNETS','#e0b23c','#22223b',4.4,.8,3.4);sign('g','lobby','e',76,'HONOR ROLL','#22223b','#ffd166',2.6,.5,3.0);
  for(const x of[56.6,59.4]){dc('g',x,1.35,83.62,2.6,2.7,.14,0x7d2430,true);flat(paneM,1.9,1.5,X(x),1.7,Z(83.54),Math.PI)}for(const y of[1.0,1.7,2.4]){const m=dc('g',58,y,83.45,5.4,.22,.08,0x9c6644,true);m.rotation.z=.05*(y-1.7)}
  for(const x of[49.5,66.5])for(const y of[70])tree('g',x,y,.62);for(const x of[53,58,63])for(const y of[67,73,79])tube('g',x,y,4.5)}
 /* ---------- offices ---------- */
@@ -292,7 +292,7 @@ for(const x of[51.75,64.25])for(const y of[72.8,75.6])pew('g',x,y,false);
 /* ---------- classrooms ---------- */
 const SUB={g:['MATH','ENGLISH','HISTORY','GEOGRAPHY'],u:['SPANISH','HEALTH','DRAMA','ECONOMICS']},TXT={MATH:'2 + 2 = BRAINS',ENGLISH:'TO BITE OR NOT',HISTORY:'THE END, PART 2',GEOGRAPHY:'EXIT: UNKNOWN',SPANISH:'CORRE, CORRE!',HEALTH:'WASH THE BITE',DRAMA:'ACT NATURAL',ECONOMICS:'BUY AMMO'};
 for(const f of['g','u'])[[0,28],[15,28],[0,43],[15,43]].forEach(([x,y],i)=>{const id='c'+(f==='g'?1:2)+'0'+(i+1),top=i<2,hd=top?1:-1,yy=v=>top?y+15-v:y+v;     // the board hangs on the far wall from the hallway
-  const wall=top?'s':'n',bxp=x+(i===0||i===2?10.6:4);board(f,id,wall,bxp,TXT[SUB[f][i]],4.6);teacher(f,x+(i%2?6.8:7.6),yy(2.6));
+  const wall=top?'s':'n',own=id==='c204',bxp=x+(own?5.5:i===0||i===2?10.6:4);board(f,id,wall,bxp,TXT[SUB[f][i]],own?3.6:4.6);teacher(f,x+(i%2?6.8:7.6),yy(2.6));
   for(const dy of[5.3,7.8,10.3])for(const dx of[3,6,9,12])desk(f,x+dx,yy(dy));
   shelf(f,x+(i%2?14.1:.35),y+5,x+(i%2?14.65:.9),y+8.4,1.5);
   for(const dx of[4,11])for(const dy of[4,11])tube(f,x+dx,y+dy,f==='g'?4.5:3.9)});

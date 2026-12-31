@@ -80,6 +80,6 @@ HERO.make=make;
 // both characters load once; a dropped download is tried again until it works, there are no older survivors to stand in
 const pic=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const t=new THREE.Texture(i);t.anisotropy=8;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error(u));i.src=u});
 const again=async f=>{for(let i=0;;i++)try{return await f()}catch(e){if(i===2)console.warn('characters: still trying',e);await new Promise(r=>setTimeout(r,Math.min(10000,1500*(i+1))))}};
-HERO.load=()=>HERO.wait||(HERO.wait=Promise.all(['m','f'].map(async(x,i)=>{const[d,t]=await Promise.all([again(()=>fetch('models/hero-'+x+'.json?v=9cac924558').then(r=>{if(!r.ok)throw Error('hero '+r.status);return r.json()})),again(()=>pic('models/hero-'+x+'.webp?v=9cac924558'))]);PACK[i]=unpack(d,t)})).then(()=>{HERO.ready=true;SVON()}).catch(e=>console.warn('heroes',e)));
+HERO.load=()=>HERO.wait||(HERO.wait=Promise.all(['m','f'].map(async(x,i)=>{const[d,t]=await Promise.all([again(()=>fetch('models/hero-'+x+'.json?v=08410e27f1').then(r=>{if(!r.ok)throw Error('hero '+r.status);return r.json()})),again(()=>pic('models/hero-'+x+'.webp?v=08410e27f1'))]);PACK[i]=unpack(d,t)})).then(()=>{HERO.ready=true;SVON()}).catch(e=>console.warn('heroes',e)));
 return HERO})();
 HERO.load();

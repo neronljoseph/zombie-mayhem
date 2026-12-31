@@ -388,7 +388,7 @@ function houndAnim(e,amt){const w=Math.sin(e.t);const L=e.hlegs;
   L[0].rotation.x=w*.9*amt;L[3].rotation.x=w*.9*amt;L[1].rotation.x=-w*.9*amt;L[2].rotation.x=-w*.9*amt;
   e.body.rotation.x=Math.sin(e.t*2)*.06*amt-(e.atkT>0?.25:0);e.tail.rotation.y=Math.sin(e.t*1.5)*.5;e.head.rotation.x=e.atkT>0?-.35:Math.sin(e.t*2)*.05}
 const HOUND_DASH=16; // m/s during a flash-step (0.8 m max per frame at the 0.05 s dt cap, so it can't tunnel through walls)
-const streakM=new THREE.MeshBasicMaterial({color:0x5ee7ff,transparent:true,opacity:.8,fog:false,depthWrite:false,blending:THREE.AdditiveBlending});
+const streakM=new THREE.MeshBasicMaterial({color:0x5ee7ff,transparent:true,opacity:.8,fog:false,depthWrite:false}); // plain blending: added light washed out to white on bright floors
 function houndStreak(e,bx,bz,dist){
   if(!e.g.visible)return;
   const m=new THREE.Mesh(new THREE.BoxGeometry(.32,.42,dist+.9),streakM.clone());const a=Math.atan2(bx,bz);
@@ -486,6 +486,9 @@ function jumpThink(e,dt){const J=e.jmp;J.t+=dt;
   if(!e.hound){e.clp=jumpChannels(p);e.crawl=.001;e.g.rotation.x=0;e.y=J.y1-e.clp.dip*e.s}
   if(p>=2){e.jmp=null;e.y=J.y1;if(!e.hound){climbDone(e);e.crawl=0}}
   return[0,0,J.ry,0]}
+// a barrel they cannot squeeze past: reach over it, so it is no safe spot
+function barrelBetween(e){const dx=TP.x-e.x,dz=TP.z-e.z,l=dx*dx+dz*dz;if(l>16||l<.01)return false;
+  return barrels.some(b=>{if(!b.alive)return false;const k=((b.m.position.x-e.x)*dx+(b.m.position.z-e.z)*dz)/l;return k>0&&k<1&&Math.abs(e.y-TP.y)<1&&Math.hypot(e.x+dx*k-b.m.position.x,e.z+dz*k-b.m.position.z)<.7})}
 // every melee hit lands through here, on the frame the swing connects; FOREMAN_WIND is how long his swing takes to get there
 const FOREMAN_WIND=.6;
 function zMelee(e){hurtTarget(zHurt(e.boss?40:e.tough?28:e.runner?10:14),e.x,e.z,!!e.boss)}
@@ -498,7 +501,7 @@ function zombieThink(e,dt,d,dx,dz){
     if(e.downT<=0){e.crawl=0;e.g.rotation.x=0}return[0,0,e.g.rotation.y,0]}
   if(e.boss){e.slamCd-=dt;if(e.slamT>0){e.slamT-=dt;return[0,0,e.g.rotation.y,0]}
     if(e.slamCd<=0&&d<7&&Math.abs(TP.y-e.y)<1.5&&!(e.rushT>0&&d>3)){e.slamCd=rr(6,9);e.slamT=1.1;e.atkT=e.rushT=0;startSlam(e.x,e.y,e.z);if(NET)netSend({t:'sl',x:R1(e.x),y:R1(e.y),z:R1(e.z)});return[0,0,Math.atan2(dx,dz),0]}}
-  const reach=.8*e.s+.5+.5,same=TP.y-e.y<(e.kind==='crawl'?.9:2)&&e.y-TP.y<1.3;let mx=0,mz=0,spd=1;const face=Math.atan2(dx,dz);
+  const base=.8*e.s+.5+.5,reach=barrelBetween(e)?base+.7:base,same=TP.y-e.y<(e.kind==='crawl'?.9:2)&&e.y-TP.y<1.3;let mx=0,mz=0,spd=1;const face=Math.atan2(dx,dz);
   // [Z31] voices live in soundTick()
   if(e.bloat&&(e.fuse>0||d<2.4&&same&&!e.bar)){if(!(e.fuse>0))lightFuse(e);e.fuse=Math.min(1,(e.fuse||0)+dt/FUSE_T);e.atkT=0;e.rushT=e.windT=0;return[0,0,face,0]}   // [Z48]
   if(e.atkT>0){ // mid-swipe

@@ -53,6 +53,10 @@ buildDrops();dropsReady=true;
 function computeField(T=P){
   const ND=T.ND;ND.fill(-1);const[pi,pj]=cellOf(T.x,T.z),pk=pj*GW+pi;let h=0,t=0;
   for(let L=0;L<NL;L++){const s=surfaceFor(L,cellX(pk),cellZ(pk));if(s===s&&s<=T.y+.6&&T.y-s<3){ND[L*GN+pk]=0;NQ[t++]=L*GN+pk}}
+  // in a corner or against a prop your own square is off the grid and can lead nowhere: start from the free squares beside you too
+  for(let L=0;L<NL;L++){const own=L*GN+pk;if(ND[own]===0&&WALK[own])continue;const[ci,cj]=cellOf(T.x,T.z);
+    for(const wall of[walkBlocked,blockedLine]){const t0=t;for(let j=Math.max(0,cj-2);j<=Math.min(GH-1,cj+2);j++)for(let i=Math.max(0,ci-2);i<=Math.min(GW-1,ci+2);i++){const n=L*GN+j*GW+i;
+      if(!WALK[n]||ND[n]>=0||Math.abs(SY[n]-T.y)>1.2||wall(cellX(j*GW+i),cellZ(j*GW+i),T.x,T.z,T.y,T.y))continue;ND[n]=1;NQ[t++]=n}if(t>t0)break}}
   if((T.prop=propOf(T))){const{b,h:ph}=T.prop,ya=T.y;                       // [Z38] on a prop: every free cell around its foot leads there
     for(let r=1.7;r<4;r+=.8){const n0=t,[i0,j0]=cellOf(b.x-b.hx-r,b.z-b.hz-r),[i1,j1]=cellOf(b.x+b.hx+r,b.z+b.hz+r);
       for(let L=0;L<NL;L++)for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const n=L*GN+j*GW+i,dy=ph-SY[n];if(!WALK[n]||ND[n]>=0||dy<.55||dy>CLIMB_MAX)continue;

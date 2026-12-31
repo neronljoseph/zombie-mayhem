@@ -251,6 +251,7 @@ addBox(48.5,13.7,9,5.6,.3,SWALL,BASE);addBox(48.5,18.3,9,5.6,.3,SWALL,BASE);addB
 deco(48.5,1.17,13.7,9,.12,.4,0xffd166,false);deco(48.5,1.17,18.3,9,.12,.4,0xffd166,false);
 
 /* ===== THE YARD (y 0) outdoors, east of the warehouse ===== */
+slab(24,24.9,-1.5,1.5,0,0,ASPHALT);                                      // the floor of the yard doorway
 slab(24.9,70,-20,13.7,0,0,ASPHALT);slab(24.9,70,18.3,30,0,0,ASPHALT);slab(24.9,44,13.7,18.3,0,0,ASPHALT);slab(53,70,13.7,18.3,0,0,ASPHALT);
 {const gm=new THREE.MeshToonMaterial({gradientMap:grad,color:0x4f8f4a});for(const[x0,x1,z0,z1]of[[-80,180,-140,-20],[-80,180,30,150],[70,180,-20,30],[-80,-24.9,-20,30]]){const m=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0,z1-z0),gm);m.rotation.x=-Math.PI/2;m.position.set((x0+x1)/2,-.03,(z0+z1)/2);scene.add(m)}}
 for(let x=30;x<70;x+=8){deco(x,.012,-3,.15,.02,5,new THREE.MeshBasicMaterial({color:0xffffff}),false,false);deco(x,.012,7,.15,.02,5,new THREE.MeshBasicMaterial({color:0xffffff}),false,false)}
@@ -498,7 +499,7 @@ function buildMall(){
    const m=new THREE.Mesh(new THREE.BoxGeometry(1,2.4,.12),toon(0x22223b));m.position.set(0,1.3,1);fk.add(m);for(const s of[-.3,.3]){const f=new THREE.Mesh(new THREE.BoxGeometry(.12,.06,1.1),toon(0x868e96));f.position.set(s,.2,1.6);fk.add(f)}boxes.push({x:55,z:8,hx:1,hz:1.2,y0:0,y1:2})}
   plane(signMat('MAYHEM MALL','#22223b','#ff5d73',1024,192,true),12,2.2,34.32,U+2.1,3,Math.PI/2);
   plane(signMat('DELIVERIES','#ffd166','#22223b',512,128),3,.75,34.32,3.6,-16.2,Math.PI/2);
-  addBarrel(66,-6,RED);addBarrel(46.4,28.4,RED);addBarrel(66.6,25,0x4d96ff);
+  addBarrel(66,-6,RED);addBarrel(48.4,28.4,RED);addBarrel(66.6,25,0x4d96ff);
   for(const[x,z,dx,dz]of[[42,-23.9,0,1],[56,-23.9,0,1],[67.9,-2,-1,0],[67.9,18,-1,0],[50,29.9,0,-1],[62,29.9,0,-1]])streetLamp(x,z,dx,dz);
   // ======================= SURROUNDINGS: city at night =======================
   {const rect=(o,x0,x1,z0,z1)=>{o.moveTo(x0-22,3-z0);o.lineTo(x1-22,3-z0);o.lineTo(x1-22,3-z1);o.lineTo(x0-22,3-z1);o.closePath();return o};

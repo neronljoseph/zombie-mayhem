@@ -7,7 +7,7 @@ let ROOM=null,roomState='wait',NET=null,NID=0,TP=P;
 const PCOL=['#ff5d73','#4dabf7','#06d6a0','#ffd166','#b197fc','#ff922b','#f783ac','#74c0fc'];
 const MODE_NAME={zombie:'Co-op zombies',tdm:'Team deathmatch',dm:'Deathmatch'},MAP_NAME={warehouse:'Warehouse',mall:'Mayhem Mall',school:'Mayhem High'},TEAM_COL=['#ff5d73','#4dabf7'],TEAM_NAME=['Red','Blue'],TDM_GOAL=30;
 const DM_GOAL=15,PVP=[20,55,16,25,14,48,24,38,26,90,11,40,0,0]; // shotgun: per pellet, with distance falloff
-const DM_SPAWNS=SCHOOL?SCHOOL.DM:MAP==='mall'?[[17,10,0],[2,-8,0],[32,-8,0],[-20,3,0],[-4,13,0],[-20,26,0],[14,23,0],[31,26,0],[46,-20,BASE],[62,18,BASE],[38,6,BASE],[52,-8,0],[48,18,0],[-20,-14,LOFT],[28,-14,LOFT],[-9,3,LOFT],[2,10,LOFT],[32,8,LOFT]]:[[-4,16,0],[18,-8,0],[-18,-19,5],[-20,15,5],[0,8,-4.5],[18,20,-4.5],[60,0,0],[35,24,0],[-20,-6,0],[12,-19,0],[0,-19,5],[14,10,0],[48,-10,0],[30,-5,0]];
+const DM_SPAWNS=SCHOOL?SCHOOL.DM:MAP==='mall'?[[17,10,0],[2,-8,0],[32,-8,0],[-20,3,0],[-4,13,0],[-20,26,0],[14,23,0],[31,26,0],[46,-20,BASE],[62,18,BASE],[38,6,BASE],[52,-8,0],[48,18,0],[-20,-14,LOFT],[28,-14,LOFT],[-9,3,LOFT],[2,10,LOFT],[32,8,LOFT]]:[[-4,16,0],[18,-8,0],[-18,-19,5],[-20,15,5],[0,8,-4.5],[18,20,-4.5],[60,0,0],[33,24,0],[-20,-6,0],[12,-19,0],[0,-19,5],[14,10,0],[48,-10,0],[30,-5,0]];
 const PRESET={gl:{pKill:0,pHurt:4.5,pMin:8,pMax:55,eKill:3,eHurt:4.8,eDmg:4,bonus:0,chain:3},zap:{pKill:0,pHurt:2.2,pMin:3,pMax:12,eKill:0,eHurt:3,eDmg:16,bonus:0,chain:2,late:0},nade:{pKill:1.2,pHurt:5,pMin:10,pMax:60,eKill:3.6,eHurt:5.5,eDmg:4,bonus:0,chain:4},bolt:{pKill:0,pHurt:3.5,pMin:8,pMax:45,eKill:2.2,eHurt:4,eDmg:3,bonus:25,chain:2.5}};
 const rps=new Map(),rproj=[];
 const R1=v=>Math.round((+v||0)*10)/10,V3=a=>new THREE.Vector3(+a[0]||0,+a[1]||0,+a[2]||0);
@@ -101,7 +101,7 @@ function doorMask(){let m=0;DOBJ.forEach((o,i)=>{if(o.open)m|=1<<i});return m}
 function barrelMask(){let m=0;barrels.forEach((b,i)=>{if(b.alive)m|=1<<i});return m}
 function netSnapshot(){
   return{bx:ZB?ZB.site:-1,hr:houndRound?1:0,nh:nextHound,ob:[obj.step,obj.mask,Math.ceil(obj.t),...obj.picks,POWER?1:0,Math.round(obj.hp),obj.idle,obj.vt>0?[Math.ceil(obj.vt),...obj.cand]:0,obj.champ],wv:wave,ts:toSpawn,wt:waveTotal,dn:doorMask(),bm:barrelMask(),
-    e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0)|(e.fuse>0?4:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e),e.bar?e.bar.idx*4+(e.wph==='tear'?2:e.wph==='climb'?3:1):0]),
+    e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0)|(e.fuse>0?4:0)|(e.hound&&e.dashT>0?8:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e),e.bar?e.bar.idx*4+(e.wph==='tear'?2:e.wph==='climb'?3:1):0]),
     dr:drops.map(d=>[d.id,PU.indexOf(d.p),R1(d.x),R1(d.y),R1(d.z)]),bb:mode==='zombie'?BARS.map(b=>b.boards):null};
 }
 function removeBarrelQuiet(b){if(!b.alive)return;b.alive=false;b.deadAt=performance.now();scene.remove(b.m);shootables.splice(shootables.indexOf(b.m),1);boxes.splice(boxes.indexOf(b.box),1);buildNav(b.box)}
@@ -123,7 +123,7 @@ function applyWorld(W){
   const ids=new Set();
   for(const a of list){if(!Array.isArray(a))continue;const id=a[0]|0,ty=a[1]|0;ids.add(id);let e=enemyById(id);
     if(!e){if((mode==='zombie')!==(ty>=10))continue;spawnEnemy({id,ty,x:a[2]/10,y:a[3]/10,z:a[4]/10});e=enemyById(id);if(!e)continue;e.sp=.2}
-    e.nt=[a[2]/10,a[3]/10,a[4]/10,a[5]/100];e.hp=a[6]/10;if(e.boss)e.maxHp=Math.max(e.maxHp,e.hp);e.nfl=a[7]|0;e.ncr=(a[8]|0)/100;{const f9=a[9]|0;e.nct=f9>0&&f9<500?(f9-1)/100:-1;e.njp=f9>=500?(f9-500)/100:-1}e.ncb=a[10]||0;e.nwb=a[11]|0;e.missN=0}
+    e.pnt=e.nt;e.nt=[a[2]/10,a[3]/10,a[4]/10,a[5]/100];e.hp=a[6]/10;if(e.boss)e.maxHp=Math.max(e.maxHp,e.hp);e.nfl=a[7]|0;e.ncr=(a[8]|0)/100;{const f9=a[9]|0;e.nct=f9>0&&f9<500?(f9-1)/100:-1;e.njp=f9>=500?(f9-500)/100:-1}e.ncb=a[10]||0;e.nwb=a[11]|0;e.missN=0}
   for(const e of enemies.slice())if(!ids.has(e.id)){e.missN=(e.missN||0)+1;if(e.missN>8)killEnemy(e,'nuke','~')}
   if(wave>0&&toSpawn+list.length===0&&!waveDone){waveDone=true;onWaveCleared()}
   // power-up drops
@@ -139,6 +139,10 @@ function netWaveStarted(){
   if(P.dead&&NET&&NET.coop){const a=[...rps.values()].filter(r=>!r.down&&!r.dead&&r.lt);const t=a.length?pick(a):null;
     P.dead=false;P.down=false;P.hp=MOD.maxHp;invulnT=2;if(t){P.x=t.x+1;P.z=t.z+1;P.y=t.y}else{[P.x,P.z]=START;P.y=0}P.vy=0;callout('BACK IN THE FIGHT','#06d6a0')}
 }
+// joined players: draw the host's flash-step once it lands, from where it set off
+function houndFlash(e){const on=e.nfl&8;
+  if(on){if(!e.dFrom)e.dFrom=e.pnt||e.nt;return}
+  const f=e.dFrom;if(!f)return;e.dFrom=null;const dx=e.nt[0]-f[0],dz=e.nt[2]-f[2],d=Math.hypot(dx,dz);if(d>.3&&d<8)houndStreak({g:e.g,x:f[0],y:e.nt[1],z:f[2]},dx/d,dz/d,d)}
 function netClientEnemies(dt){
   const k=1-Math.exp(-dt*12);
   for(const e of enemies){
@@ -148,7 +152,7 @@ function netClientEnemies(dt){
     let da=e.nt[3]-e.g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));e.g.rotation.y+=da*k;
     const amt=Math.min(1,Math.hypot(e.x-px,e.z-pz)/Math.max(dt,1e-3)/2.5);e.t+=KINDS[e.kind]?KINDS[e.kind].cad*(e.clp?0:Math.min(1,Math.hypot(e.x-px,e.z-pz))):dt*(e.hound?13:e.runner?11:6)*amt;const w=Math.sin(e.t)*amt;
     e.legs[0].rotation.x=w*.7;e.legs[1].rotation.x=-w*.7;
-    if(e.hound){if(e.arriveT>0){e.arriveT-=dt;if(e.arriveT<=0)e.g.visible=true}houndAnim(e,amt)}else if(e.zombie){const lift=e.nfl&2?.9:0;e.arms[0].rotation.x=-1.4-lift+Math.sin(e.t*.7)*.12;e.arms[1].rotation.x=-1.4-lift-Math.sin(e.t*.7)*.12}else e.arms[0].rotation.x=-w*.6;
+    if(e.hound){if(e.arriveT>0){e.arriveT-=dt;if(e.arriveT<=0)e.g.visible=true}houndAnim(e,amt);houndFlash(e)}else if(e.zombie){const lift=e.nfl&2?.9:0;e.arms[0].rotation.x=-1.4-lift+Math.sin(e.t*.7)*.12;e.arms[1].rotation.x=-1.4-lift-Math.sin(e.t*.7)*.12}else e.arms[0].rotation.x=-w*.6;
     if(e.nfl&4){if(!(e.fuse>0))lightFuse(e);e.fuse=Math.min(1,(e.fuse||0)+dt/FUSE_T)}else e.fuse=0;
     if(e.zombie&&climbClient(e,dt)){}else if(e.zombie&&e.knees&&e.njp>=0){                                   // [Z18] same drop-down jump as the host
       e.clp=jumpChannels(e.njp);e.crawl=.001;e.g.rotation.x=e.clp.th;crawlLimbs(e,e.crawl);
