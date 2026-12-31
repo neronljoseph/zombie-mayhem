@@ -4,6 +4,10 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-hands',title:'Better grip on every gun',date:'December 31, 2026',at:'2026-12-31T20:12Z',items:[
+  'Aiming the Shotgun or Double Barrel now shows a hand around the stock instead of a big black glove.',
+  'You can see your front hand when aiming the Burst Rifle.',
+  'Teammates close their front hand around the gun.']},
 {id:'2026-12-31-guns',title:'New gun models',date:'December 31, 2026',at:'2026-12-31T19:32Z',items:[
   'Eleven guns are rebuilt in much more detail, shaped after real ones: working slides, bolts, cylinders, sights and stocks.',
   'You see them in your own hands and on your teammates. Damage, ammo and aiming are the same.',
