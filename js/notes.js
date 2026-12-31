@@ -4,6 +4,13 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-trees',title:'New trees, trucks and cars',date:'December 31, 2026',at:'2026-12-31T23:05Z',items:[
+  'Leafy trees, palms, hedges and flower planters, plus a new mall fountain.',
+  'New containers, trucks, dumpsters, parked cars and a forklift.',
+  'New shop counters with tills and food. The popcorn stand is back upstairs in the cinema.']},
+{id:'2026-12-31-furniture',title:'New furniture on the maps',date:'December 31, 2026',at:'2026-12-31T20:41Z',items:[
+  'Lockers, school desks, teachers\' desks and bookshelves full of books at Mayhem High.',
+  'New benches, bins and pallets at the mall.']},
 {id:'2026-12-31-props',title:'New crates, barrels and shelves',date:'December 31, 2026',at:'2026-12-31T20:27Z',items:[
   'Crates, barrels, warehouse shelves and cardboard boxes are rebuilt with real planks, rims, beams and tape.',
   'They block bullets and explode just like before.']},

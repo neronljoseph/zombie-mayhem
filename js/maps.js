@@ -150,8 +150,12 @@ function fence(x0,z0,x1,z1){const L=Math.hypot(x1-x0,z1-z0),cx=(x0+x1)/2,cz=(z0+
   boxes.push({x:cx,z:cz,hx:alongX?L/2:.1,hz:alongX?.1:L/2,y0:0,y1:3,see:true});
   for(let t=0;t<=L;t+=4){const px=alongX?x0+Math.sign(x1-x0)*t:x0,pz=alongX?z0:z0+Math.sign(z1-z0)*t;deco(px,1.6,pz,.14,3.2,.14,0x868e96,false,false)}
   deco(cx,3.1,cz,alongX?L:.08,.08,alongX?.08:L,0x868e96,false,false)}
-const ribTex=c=>canvasTex(64,g=>{g.fillStyle=c;g.fillRect(0,0,64,64);g.fillStyle='rgba(0,0,0,.18)';for(let x=0;x<64;x+=8)g.fillRect(x,0,3,64)});
-function container(x,z,alongX,col,y0=0){const m=new THREE.MeshToonMaterial({gradientMap:grad,map:ribTex(col)});addBox(x,z,alongX?6.1:2.5,2.6,alongX?2.5:6.1,m,y0)}
+// shipping container: two long sides, the door end and the plain end; the invisible box takes the bullets
+function container(x,z,alongX,col,y0=0){const c=new THREE.Color(col).getHex(),r=alongX?0:Math.PI/2;collider(x,z,alongX?6.1:2.5,2.6,alongX?2.5:6.1,y0);
+  for(const q of[0,Math.PI])PROPS.put('cs',4,x,y0,z,1,1,1,r+q,c);PROPS.put('cd',4,x,y0,z,1,1,1,r,c);PROPS.put('ce',4,x,y0,z,1,1,1,r+Math.PI,c)}
+// lorry trailer: l long, h high box on wheels, back doors on the +x side (turn it with ry)
+function lorryBox(x,z,y0,l,h,ry){PROPS.put('tv',4,x,y0+.9,z,l/9,h/3.4,1,ry);PROPS.put('tc',4,x,y0,z,1,1,1,ry)}
+function dumpster(x,z,col,w=2.6,ry=0){collider(x,z,w,1.6,1.8);PROPS.put('du',4,x,0,z,w/2.6,1,1,ry,col)}
 const glowTex=canvasTex(64,g=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,214,140,1)');r.addColorStop(.25,'rgba(255,190,100,.55)');r.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
 const glowM=new THREE.SpriteMaterial({map:glowTex,fog:false,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending});
 const streetPoolM=new THREE.MeshBasicMaterial({color:0xffc56b,transparent:true,opacity:.3,depthWrite:false}),sodiumM=new THREE.MeshBasicMaterial({color:0xffd48a,fog:false});
@@ -269,9 +273,8 @@ fence(25.5,-20,70,-20);fence(25.5,30,70,30);winWall('z',70.5,-20,30,1,0,3.2,0xb5
 // shipping containers, truck, dumpster, pallets
 container(34,-13,true,'#e76f51');container(34,-13,true,'#2a9d8f',2.6);container(40,-6,false,'#457b9d');container(57,-14,true,'#f4a261');
 container(63,-3,false,'#e63946');container(38,25,true,'#2a9d8f');container(58,24,true,'#8338ec');container(46,4,true,'#e9c46a');
-addBox(59,10,8,3.2,2.6,0xf1faee);addBox(54,10,2.4,2.6,2.6,0xe63946);deco(54.2,2.2,10,1.6,.9,2.4,new THREE.MeshBasicMaterial({color:0x9ad7ff}),false);
-for(const[x,z]of[[56,8.6],[56,11.4],[61,8.6],[61,11.4],[53.6,8.6],[53.6,11.4]]){const w=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,.4,12),toon(0x22223b)),.05);w.rotation.x=Math.PI/2;w.position.set(x,.5,z);scene.add(w)}
-addBox(30.5,-17.5,3,1.6,1.8,0x2b8a3e);
+collider(59,10,8,3.2,2.6);collider(54,10,2.4,2.85,2.6);lorryBox(59.05,10,0,8,2.35,0);PROPS.put('cb1',4,53.95,0,10,1,1,1);
+dumpster(30.5,-17.5,0x3d9150,3);
 addCrate(44,-15,1.4,2);addCrate(66,14,1.4,1);addCrate(50,26,1.4,2);addCrate(30,8,1.2,1);addCrate(65,25,1.4,1);
 addBarrel(45,-2.5,RED);addBarrel(60,20,RED);addBarrel(66,-16,RED);addBarrel(31,21,RED);addBarrel(42,9,0x4d96ff);
 for(const[x,z]of[[33,0],[62,6],[48,22]]){deco(x,3,z,.25,6,.25,0x495057,false);deco(x+.6,6,z,1.4,.2,.4,0x495057,false);const b=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),bulbM);b.position.set(x+1,5.85,z);scene.add(b)}
@@ -282,10 +285,7 @@ streetLamp(26.2,-15,1,0);streetLamp(26.2,24,1,0);
 for(const[x,z]of[[33,0],[62,6],[48,22]]){const p=new THREE.Mesh(new THREE.CircleGeometry(3.6,24),streetPoolM);p.rotation.x=-Math.PI/2;p.position.set(x+1,.02,z);scene.add(p);const g=new THREE.Sprite(glowM);g.position.set(x+1,5.85,z);g.scale.setScalar(2.2);scene.add(g)}
 // skyline, trees and clouds for the outdoors
 for(let i=0;i<10;i++){const h=rr(10,26);deco(rr(85,130),h/2,rr(-60,70),rr(8,16),h,rr(8,16),pick([0x8d99ae,0xa5a58d,0xb7b7a4,0x6d6875]),false)}
-for(let i=0;i<22;i++){const g=new THREE.Group(),x=rr(74,110),z=rr(-40,60);
-  const tr=new THREE.Mesh(new THREE.CylinderGeometry(.4,.5,2,6),toon(0xa9744f));tr.position.y=1;
-  const top=outlined(new THREE.Mesh(new THREE.ConeGeometry(2.2,5,7),toon(pick([0x2fbf71,0x38d98a,0x1f9e60]))));top.position.y=4.5;
-  g.add(tr,top);g.position.set(x,0,z);g.scale.setScalar(rr(.9,1.7));scene.add(g)}
+for(let i=0;i<22;i++){const k=rr(.9,1.7);PROPS.put('pi',3,rr(74,110),0,rr(-40,60),k,k*rr(.9,1.15),k,rr(0,6.28),pick([0xffffff,0xd8f0d0,0xc4dcd4]))}
 
 
 } else if(MAP==='mall')buildMall();
@@ -330,14 +330,14 @@ function buildMall(){
     deco(x+nx*.15,y0+.06,z+nz*.15,Math.abs(sx)*w+Math.abs(nx)*.22,.12,Math.abs(sz)*w+Math.abs(nz)*.22,TRIM,false,false);
     if(shut>0){const h=2.8*shut;const r=deco(x+nx*.2,y0+3.05-h/2,z+nz*.2,Math.abs(sx)*(w-.3)+Math.abs(nx)*.06,h,Math.abs(sz)*(w-.3)+Math.abs(nz)*.06,rollM,false,false)}
   }
-  function planter(x,z,y0=0,big=1){addBox(x,z,1.3*big,.7,1.3*big,0x6d6875,y0);deco(x,y0+.71,z,1.15*big,.04,1.15*big,0x5c4033,false,false);
-    const tr=new THREE.Mesh(new THREE.CylinderGeometry(.08,.11,1.6*big,6),toon(0x8d6e63));tr.position.set(x,y0+1.4*big,z);scene.add(tr);
-    for(let i=0;i<3;i++){const f=outlined(new THREE.Mesh(new THREE.SphereGeometry(rr(.45,.6)*big,10,8),toon(pick([0x2fbf71,0x38a169,0x52b788]))),.06);f.position.set(x+rr(-.3,.3),y0+(2+i*.35)*big,z+rr(-.3,.3));scene.add(f)}}
-  function bench(x,z,ax,y0=0,tipped=false){const w=ax?2.2:.6,d=ax?.6:2.2;addBox(x,z,w,.45,d,0x8d6e63,y0);if(!tipped){deco(x+(ax?0:-.25),y0+.75,z+(ax?-.25:0),ax?2.2:.1,.5,ax?.1:2.2,0x8d6e63,false,true);solidBack(x+(ax?0:-.3),z+(ax?-.3:0),ax?2.2:.1,ax?.1:2.2,y0,1.12)}}
+  function planter(x,z,y0=0,big=1,palm=false){const a=(x*7+z*3)%6;collider(x,z,1.3*big,.7,1.3*big,y0);PROPS.put('sp',3,x,y0,z,big,big,big,Math.round(a)*Math.PI/2);PROPS.put(palm?'pa':'tr',3,x,y0+.655*big,z,...(palm?[1.15*big,1.15*big,1.15*big]:[.55*big,.55*big,.55*big]),a)}
+  // counter w wide and d deep, till or trays on top: things = [along, shape, turn]
+  function counter(x,z,w,d,col,things=[],y0=0){const n=Math.max(1,Math.round(w/1.15)),b=w/n;collider(x,z,w,1.1,d,y0);for(let i=0;i<n;i++){const q=x-w/2+b*(i+.5);PROPS.put('cc',4,q,y0,z,b,1,d/1.2,0,col);PROPS.put('ct',4,q,y0+1.09,z,b,1,d/1.2)}for(const[u,k,r]of things)PROPS.put(k,4,x+u,y0+1.15,z,1,1,1,r)}
+  function bench(x,z,ax,y0=0,tipped=false){const w=ax?2.2:.6,d=ax?.6:2.2;collider(x,z,w,.45,d,y0);PROPS.put(tipped?'bt':'be',2,x,y0,z,1,1,1,ax?0:Math.PI/2);if(!tipped){solidBack(x+(ax?0:-.3),z+(ax?-.3:0),ax?2.2:.1,ax?.1:2.2,y0,1.12)}}
   function table(x,z,y0=0,col=0xf1faee){const t=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.6,.6,.06,14),toon(col)),.06);t.position.set(x,y0+.78,z);scene.add(t);
     deco(x,y0+.39,z,.1,.78,.1,MET,false,false);boxes.push({x,z,hx:.5,hz:.5,y0,y1:y0+.8,see:true});
     for(let i=0;i<4;i++){const a=i*Math.PI/2+rr(-.3,.3),cx=x+Math.sin(a)*.95,cz=z+Math.cos(a)*.95;deco(cx,y0+.25,cz,.42,.5,.42,pick([0xff5d73,0x4dabf7,0xffd166]),false,false)}}
-  function bin(x,z,y0=0){const b=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.32,.28,.9,10),toon(0x2a9d8f)),.06);b.position.set(x,y0+.45,z);scene.add(b);boxes.push({x,z,hx:.3,hz:.3,y0,y1:y0+.9})}
+  function bin(x,z,y0=0){PROPS.put('bn',2,x,y0,z,1,1,1);boxes.push({x,z,hx:.3,hz:.3,y0,y1:y0+.9})}
   function column(x,z,y0,h,col=0xf1ead2){addBox(x,z,.8,h,.8,col,y0);deco(x,y0+.15,z,1,.3,1,TRIM,false,false);deco(x,y0+h-.15,z,1,.3,1,TRIM,false,false)}
   // glass balustrade with a steel handrail; ch = collision height
   function glassRail(x0,z0,x1,z1,y0,ch=1.1){const L=Math.hypot(x1-x0,z1-z0),cx=(x0+x1)/2,cz=(z0+z1)/2,ax=Math.abs(x1-x0)>Math.abs(z1-z0);
@@ -345,18 +345,11 @@ function buildMall(){
     for(let t=0;t<=L+.01;t+=2){const px=ax?Math.min(x0,x1)+t:x0,pz=ax?z0:Math.min(z0,z1)+t;deco(px,y0+.55,pz,.06,1.1,.06,0xadb5bd,false,false)}
     boxes.push({x:cx,z:cz,hx:ax?L/2:.08,hz:ax?.08:L/2,y0,y1:y0+ch,see:true})}
   function exitSign(x,y,z,ry){plane(signMat('EXIT','#0b3d20','#7dffb0',256,96,true),.7,.26,x,y,z,ry)}
-  function niceCar(x,z,ax,col,y0=0){const L=4.3,W=1.9,ry=ax?0:Math.PI/2,g=new THREE.Group();g.position.set(x,y0,z);g.rotation.y=ry;scene.add(g);
-    const body=outlined(new THREE.Mesh(new THREE.BoxGeometry(W,.75,L),toon(col)),.03);body.position.y=.62;g.add(body);
-    const cab=outlined(new THREE.Mesh(new THREE.BoxGeometry(W*.9,.62,L*.5),toon(col)),.03);cab.position.set(0,1.3,-.2);g.add(cab);
-    for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(L*.42,.46),darkGlassM);w.position.set(s*W*.452,1.32,-.2);w.rotation.y=s*Math.PI/2;g.add(w)}
-    for(const s of[-1,1]){const w=new THREE.Mesh(new THREE.PlaneGeometry(W*.8,.46),darkGlassM);w.position.set(0,1.32,-.2+s*L*.252);w.rotation.y=s>0?0:Math.PI;g.add(w)}
-    for(const a of[-1,1])for(const b of[-1,1]){const wh=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,.28,14),toon(0x22223b)),.04);wh.rotation.z=Math.PI/2;wh.position.set(a*W*.48,.36,b*L*.32);g.add(wh)}
-    for(const s of[-1,1]){const h=new THREE.Mesh(new THREE.PlaneGeometry(.32,.14),new THREE.MeshBasicMaterial({color:0xfff3b0}));h.position.set(s*.62,.7,L/2+.01);g.add(h);const t=new THREE.Mesh(new THREE.PlaneGeometry(.32,.12),new THREE.MeshBasicMaterial({color:0xff3b3b}));t.position.set(s*.62,.72,-L/2-.01);t.rotation.y=Math.PI;g.add(t)}
-    shootables.push(body,cab);boxes.push({x,z,hx:ax?W/2:L/2,hz:ax?L/2:W/2,y0,y1:y0+1.65})}
-  function trailer(x,z,col,y0=0){addBox(x,z,9,3.4,2.6,0xf1f3f5,y0+.9);deco(x,y0+2.6,z,9.02,.5,2.62,col,false,false);deco(x,y0+.5,z,8,.4,2.4,MET,false,false);
-    for(const a of[-3.4,-2.4,3])for(const s of[-1,1]){const wh=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.36,14),toon(0x22223b)),.04);wh.rotation.x=Math.PI/2;wh.position.set(x+a,y0+.48,z+s*1.15);scene.add(wh)}
-    plane(signMat('MAYHEM FREIGHT','#f1f3f5','#e63946',512,96),6,.9,x,y0+2,z+1.31,0);plane(signMat('MAYHEM FREIGHT','#f1f3f5','#e63946',512,96),6,.9,x,y0+2,z-1.31,Math.PI)}
-  function pallet(x,z,y0=0,load=true){addBox(x,z,1.2,.15,1.2,0xc49a6c,y0);if(load){const h=rr(.6,1.2);addBox(x,z,1.05,h,1.05,pick(cardMats),y0+.15)}}
+  function niceCar(x,z,ax,col,y0=0){const W=1.9,ry=(ax?0:Math.PI/2)+(Math.round(x)%2?Math.PI:0);PROPS.put('ca',4,x,y0,z,1,1,1,ry,col);PROPS.put('cg',4,x,y0,z,1,1,1,ry);
+    const L=4.3,s=Math.round(x)%2?1:-1;for(const[w,h,l,y,o]of[[W,.92,L,0,0],[1.6,.55,2.2,.92,.4]]){const m=new THREE.Mesh(new THREE.BoxGeometry(ax?w:l,h,ax?l:w),hitMat);m.position.set(x+(ax?0:o*s),y0+y+h/2,z+(ax?o*s:0));scene.add(m);shootables.push(m)}boxes.push({x,z,hx:ax?W/2:L/2,hz:ax?L/2:W/2,y0,y1:y0+1.65})}
+  function trailer(x,z,col,y0=0){collider(x,z,9,3.4,2.6,y0+.9);lorryBox(x,z,y0,9,3.4,Math.PI);deco(x,y0+3.55,z,8.9,.34,2.612,col,false,false);
+    plane(signMat('MAYHEM FREIGHT','#f1f3f5','#e63946',512,96),6,.9,x,y0+2.6,z+1.325,0);plane(signMat('MAYHEM FREIGHT','#f1f3f5','#e63946',512,96),6,.9,x,y0+2.6,z-1.325,Math.PI)}
+  function pallet(x,z,y0=0,load=true){collider(x,z,1.2,.15,1.2,y0);PROPS.put('pl',2,x,y0,z,1,1,1);if(load){const h=rr(.6,1.2);collider(x,z,1.05,h,1.05,y0+.15);PROPS.put('cb',1,x,y0+.15+h/2,z,1.05,h,1.05)}}
   function seatRow(x,z0,z1,y0){const L=z1-z0,cz=(z0+z1)/2;addBox(x,cz,.75,.5,L,0x9d0208,y0);solidBack(x+.34,cz,.12,L,y0,1.2);deco(x+.34,y0+.85,cz,.12,.7,L,0x9d0208,false,true);   // backs away from the screen, which is on the west wall
 
     for(let z=z0+.55;z<z1;z+=.55)deco(x,y0+.52,z,.7,.05,.06,0x6a040f,false,false)}
@@ -415,14 +408,14 @@ function buildMall(){
   for(const[x,z]of[[4,-6],[30,-6],[4,12],[30,12],[17,-6],[17,12]])column(x,z,0,U);
   for(const[x,z]of[[-12,3],[-12,-4]])column(x,z,0,U,0xf6d6a8);
   // ======================= CENTER COURT (start) =======================
-  {const bm=outlined(new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.6,.7,24),toon(0xd8d2c4)),.04);bm.position.set(17,.35,3);scene.add(bm);shootables.push(bm);collider(17,3,4.6,.75,4.6);
-   const water=new THREE.Mesh(new THREE.CircleGeometry(2.2,24),new THREE.MeshBasicMaterial({color:0x4dabf7,transparent:true,opacity:.75}));water.rotation.x=-Math.PI/2;water.position.set(17,.62,3);scene.add(water);
-   const pil=outlined(new THREE.Mesh(new THREE.CylinderGeometry(.25,.35,1.6,12),toon(0xd8d2c4)),.05);pil.position.set(17,1.3,3);scene.add(pil);
-   const bowl=outlined(new THREE.Mesh(new THREE.CylinderGeometry(1,.4,.3,16),toon(0xd8d2c4)),.05);bowl.position.set(17,2.1,3);scene.add(bowl);
-   const jet=new THREE.Mesh(new THREE.ConeGeometry(.35,.9,10,1,true),new THREE.MeshBasicMaterial({color:0xbde0fe,transparent:true,opacity:.45,depthWrite:false}));jet.position.set(17,2.7,3);scene.add(jet)}
-  for(const[x,z]of[[11,9.5],[23,-3.5],[23,9.5],[11,-3.5]])planter(x,z);
+  {collider(17,3,4.6,.75,4.6);PROPS.put('fo',3,17,0,3,1,1,1);{const m=new THREE.Mesh(new THREE.CylinderGeometry(.3,.6,2,8),hitMat);m.position.set(17,1.7,3);scene.add(m);shootables.push(m)}
+   const wm=new THREE.MeshBasicMaterial({color:0x4dabf7,transparent:true,opacity:.6,depthWrite:false}),fm=new THREE.MeshBasicMaterial({color:0xd0ebff,transparent:true,opacity:.32,depthWrite:false,side:THREE.DoubleSide});
+   for(const[r,y]of[[2.2,.58],[.93,1.9],[.47,2.58]]){const w=new THREE.Mesh(new THREE.CircleGeometry(r,24),wm);w.rotation.x=-Math.PI/2;w.position.set(17,y,3);scene.add(w)}
+   for(const[a,b,y,h]of[[.56,.72,2.24,.7],[1.09,1.3,1.27,1.34]]){const w=new THREE.Mesh(new THREE.CylinderGeometry(a,b,h,20,1,true),fm);w.position.set(17,y,3);scene.add(w)}
+   const jet=new THREE.Mesh(new THREE.ConeGeometry(.16,.6,10,1,true),fm);jet.position.set(17,3.1,3);scene.add(jet)}
+  for(const[x,z]of[[11,9.5],[23,-3.5],[23,9.5],[11,-3.5]])planter(x,z,0,1,true);
   bench(17,-1.5,true);bench(17,7.5,true);bench(13,3,false);bench(21,3,false,0,true);
-  {addBox(26.5,3,2.4,1.1,1.6,0xff8fab);deco(26.5,2.6,3,2.6,.15,1.8,0xff8fab,false,true);for(const s of[-1,1])deco(26.5+s*1.1,1.85,3+s*.7,.08,1.5,.08,TRIM,false,false);
+  {counter(26.5,3,2.4,1.6,0xff8fab,[[-.6,'rg',0],[.55,'ty',.3]]);deco(26.5,2.6,3,2.6,.15,1.8,0xff8fab,false,true);for(const s of[-1,1])deco(26.5+s*1.1,1.85,3+s*.7,.08,1.5,.08,TRIM,false,false);
    plane(signMat('CINNABUNZ','#ff8fab','#ffffff',512,96),2.2,.4,26.5,2.25,3.91,0);plane(signMat('CINNABUNZ','#ff8fab','#ffffff',512,96),2.2,.4,26.5,2.25,2.09,Math.PI)}  // kiosk
   {const dir=signMat('MALL DIRECTORY','#22223b','#ffd166',512,128);addBox(31.5,-2,1.6,2.2,.3,0x22223b);plane(dir,1.4,.4,31.5,2,-1.84,0);
    plane(new THREE.MeshBasicMaterial({map:ctex(f=>{f.fillStyle='#e9ecef';f.fillRect(0,0,128,128);const cs=['#ff8fab','#ffd166','#4dabf7','#b5e48c','#cdb4db','#f4a261'];for(let i=0;i<6;i++){f.fillStyle=cs[i];f.fillRect(8+(i%3)*40,10+Math.floor(i/3)*56,34,48)}f.fillStyle='#e63946';f.beginPath();f.arc(64,64,6,0,7);f.fill()})}),1.3,1.3,31.5,1.1,-1.84,0)}
@@ -435,10 +428,9 @@ function buildMall(){
   for(const[x,z]of[[10,-8],[24,-8],[10,14],[24,14],[2,3],[32,3]])lamp(x,z,U-.25,.35,0,1);
   // ======================= FOOD COURT =======================
   for(const[x,name,col,tc]of[[-14,'BURGER BARN','#e63946','#ffd166'],[-8.5,'PIZZA PLANET','#2a9d8f','#ffffff'],[-3,'WOK & ROLL','#f4a261','#22223b']]){
-    addBox(x,-8.6,4.6,1.1,1.2,new THREE.Color(col).getHex());deco(x,1.13,-8.6,4.8,.06,1.4,0xf1faee,false,false);
+    counter(x,-8.6,4.6,1.2,new THREE.Color(col).getHex(),[[0,'rg',0],[-1.4,'ty',.25],[1.5,'ty',-.4]]);
     deco(x,2.8,-9.25,4.8,3.2,.1,0x22223b,false,false);plane(signMat(name,col,tc,512,96,true),4.4,.7,x,3.85,-9.18,0);
-    plane(new THREE.MeshBasicMaterial({map:ctex(f=>{f.fillStyle='#22223b';f.fillRect(0,0,128,128);f.fillStyle='#f1faee';for(let i=0;i<7;i++){f.fillRect(10,14+i*15,60,5);f.fillRect(96,14+i*15,22,5)}})}),3.6,1.3,x,2.55,-9.18,0);
-    for(const s of[-1.4,0,1.4]){const p=new THREE.Mesh(new THREE.CylinderGeometry(.12,.1,.25,8),toon(pick([0xffd166,0xff5d73,0xf1faee])));p.position.set(x+s,1.28,-8.4);scene.add(p)}}
+    plane(new THREE.MeshBasicMaterial({map:ctex(f=>{f.fillStyle='#22223b';f.fillRect(0,0,128,128);f.fillStyle='#f1faee';for(let i=0;i<7;i++){f.fillRect(10,14+i*15,60,5);f.fillRect(96,14+i*15,22,5)}})}),3.6,1.3,x,2.55,-9.18,0);}
   for(const[x,z]of[[-19,-1],[-13,-1],[-7,-1],[-19,5],[-13,5],[-7,5],[-19,11],[-7,11]])table(x,z,0,pick([0xf1faee,0xffd166,0xbde0fe]));
   for(const[x,z]of[[-2,-2],[-2,12],[-22.6,13.5]])bin(x,z);
   addBox(-20.5,-9.2,1.2,1.9,.8,0x22223b);plane(signMat('SODA','#e63946','#ffffff',256,96,true),.9,.3,-20.5,1.6,-8.79,0);   // vending machine
@@ -456,7 +448,7 @@ function buildMall(){
     const hd=outlined(new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),toon(0xf1ead2)),.05);hd.position.y=1.85;g.add(hd);
     const leg=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.85,6),toon(0xadb5bd));leg.position.y=.42;g.add(leg);
     const dr=new THREE.Mesh(new THREE.CylinderGeometry(.24,.32,.5,10),toon(pick([0xe63946,0x4dabf7,0x8338ec])));dr.position.y=1.1;g.add(dr);boxes.push({x,z,hx:.3,hz:.3,y0:0,y1:2,see:true})}
-  addBox(27,28.6,4,1.1,1.2,0x22223b);deco(27,1.13,28.6,4.2,.06,1.4,0xf1faee,false,false);addBox(27,29.6,4,2.4,.5,0x8d6e63);   // cash wrap
+  counter(27,28.6,4,1.2,0x5c6482,[[-1,'rg',Math.PI],[1,'rg',Math.PI]]);addBox(27,29.6,4,2.4,.5,0x8d6e63);   // cash wrap
   addBarrel(31.8,18,RED);addCrate(-22,28.4,1.2,2);addCrate(30,18.6,1.2,1);
   for(const[x,z]of[[-18,20],[-18,27],[-6,20],[-6,27],[6,20],[6,27],[18,23],[28,21]])lamp(x,z,WH-.05,.4,0,0);
   exitSign(33.69,3.6,24,-Math.PI/2);plane(signMat('PARKING','#1864ab','#ffffff',512,128,true),1.6,.4,33.69,3.4,21.6,-Math.PI/2);
@@ -473,7 +465,7 @@ function buildMall(){
    const beam=new THREE.Mesh(new THREE.ConeGeometry(4,22,4,1,true),new THREE.MeshBasicMaterial({color:0xcfe8ff,transparent:true,opacity:.05,depthWrite:false,side:THREE.DoubleSide}));beam.rotation.z=-Math.PI/2;beam.position.set(-12.5,U+3,3);scene.add(beam)}
   for(const x of[-19,-16,-13,-10,-7])for(const[z0,z1]of[[-7,1],[5,13]])seatRow(x,z0,z1,U);
   plane(signMat('NOW SHOWING: NIGHT OF THE MALL','#22223b','#ffd166',1024,128,true),6,.75,-12,U+3.2,-9.69,0);
-  addBox(-3,-7,2.6,1.1,1.2,0xe63946);plane(signMat('POPCORN','#e63946','#ffd166',512,128,true),2,.5,-3,U+2.2,-7.61,Math.PI);
+  counter(-3,-7,2.6,1.2,0xe63946,[[.6,'rg',Math.PI],[-.5,'ty',Math.PI-.3]],U);plane(signMat('POPCORN','#e63946','#ffd166',512,128,true),2,.5,-3,U+2.2,-7.61,Math.PI);
   for(const z of[-6,12])lamp(-4,z,U+UH-.05,.3,U,1);for(const z of[-4,10])lamp(-15,z,U+UH-.05,.3,U,1);
   addBarrel(-1.5,14.5,RED,U);
   // ======================= MEZZANINE (upper) =======================
@@ -502,10 +494,9 @@ function buildMall(){
   rail(61.85,-15,.15,10,0,1.1,2.6);rail(65.15,-15,.15,10,0,1.1,2.6);rail(63.5,-9.85,3.3,.15,0,1.1,2.6); // stair opening
   for(const z of[-12,-4,4,12]){deco(34.32,1.9,z,.06,3.8,4,rollM,false,false);deco(36,.6,z,4,1.2,4.4,0x5c5f6b,false,false);boxes.push({x:36,z,hx:2,hz:2.2,y0:0,y1:1.2});deco(34.4,4.05,z,.2,.3,4.4,0xffd166,false,false)}
   trailer(43,-4,0xe63946);trailer(43,12,0x1864ab);
-  {addBox(52,-14,2.6,1.6,1.8,0x2b8a3e);addBox(55,-14,2.6,1.6,1.8,0x1864ab)}                       // dumpsters
+  dumpster(52,-14,0x3d9150);dumpster(55,-14,0x3f86d0);                       // dumpsters
   container(60,22,false,'#e76f51');for(const[x,z]of[[50,4],[51.4,5.4],[50,20],[56,-2],[57.4,-2],[48,-20]])pallet(x,z);
-  {const fk=new THREE.Group();fk.position.set(55,0,8);fk.rotation.y=.7;scene.add(fk);const b=outlined(new THREE.Mesh(new THREE.BoxGeometry(1.2,1.2,1.8),toon(0xffd166)),.04);b.position.y=.8;fk.add(b);
-   const m=new THREE.Mesh(new THREE.BoxGeometry(1,2.4,.12),toon(0x22223b));m.position.set(0,1.3,1);fk.add(m);for(const s of[-.3,.3]){const f=new THREE.Mesh(new THREE.BoxGeometry(.12,.06,1.1),toon(0x868e96));f.position.set(s,.2,1.6);fk.add(f)}boxes.push({x:55,z:8,hx:1,hz:1.2,y0:0,y1:2})}
+  {PROPS.put('fk',4,55,0,8,1,1,1,.7);{const m=new THREE.Mesh(new THREE.BoxGeometry(1.05,1,1.9),hitMat);m.position.set(55,.5,8);m.rotation.y=.7;scene.add(m);shootables.push(m)}boxes.push({x:55,z:8,hx:1,hz:1.2,y0:0,y1:2})}
   plane(signMat('MAYHEM MALL','#22223b','#ff5d73',1024,192,true),12,2.2,34.32,U+2.1,3,Math.PI/2);
   plane(signMat('DELIVERIES','#ffd166','#22223b',512,128),3,.75,34.32,3.6,-16.2,Math.PI/2);
   addBarrel(66,-6,RED);addBarrel(48.4,28.4,RED);addBarrel(66.6,25,0x4d96ff);
