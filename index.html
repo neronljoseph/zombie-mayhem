@@ -8,9 +8,9 @@
 <title>Warehouse Mayhem</title>
 <meta name="claude:search" content="Warehouse Mayhem, shown in game as Zombie Mayhem, is a multiplayer 3D first-person zombie shooter with a hand-drawn anime look, inked outlines and painted colours. Survive rounds solo or in co-op on three multi-level maps, a warehouse, an abandoned mall and a high school, buy and upgrade guns, open a mystery box, fight a boss every ten rounds, and fix a radio to escape. It also has team deathmatch and free-for-all deathmatch. Also known as a round-based zombies FPS.">
 <link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/hud.css?v=69573e456b">
-<link rel="stylesheet" href="css/weapons.css?v=69573e456b">
-<link rel="stylesheet" href="css/menu.css?v=69573e456b">
+<link rel="stylesheet" href="css/hud.css?v=8140236c11">
+<link rel="stylesheet" href="css/weapons.css?v=8140236c11">
+<link rel="stylesheet" href="css/menu.css?v=8140236c11">
 <script>addEventListener('error',e=>{const s=e.target;if(s&&s.tagName==='SCRIPT'){const m=document.getElementById('ov-msg');if(m)m.textContent='Part of the game did not load. Please reload the page.'}},true)</script>
 </head>
 <body>
@@ -78,7 +78,7 @@
     <div id="setp">
       <h3>Sound</h3><div class="srow"><label for="s-vol">Master volume</label><input type="range" id="s-vol" min="0" max="100" step="5"><output></output></div><div class="srow"><label for="s-mus">Music</label><input type="range" id="s-mus" min="0" max="100" step="5"><output></output></div>
       <h3>Visuals</h3><div class="srow"><label for="s-fov">Field of view</label><input type="range" id="s-fov" min="60" max="100" step="1"><output></output></div><div class="srow"><label for="s-afov">FOV scale when aiming</label><input type="range" id="s-afov" min="70" max="130" step="5"><output></output></div><div class="srow" id="s-full-row"><label for="s-full">Full screen during a round</label><input type="checkbox" id="s-full"></div><div class="srow"><label for="s-q">Graphics quality</label><select id="s-q"><option value="low">Low (fastest)</option><option value="medium">Medium</option><option value="high">High</option></select></div>
-      <h3>Aiming</h3><div class="srow"><label for="sens">Look sensitivity</label><input type="range" id="sens" min="1" max="10" step="0.5" value="5"><output id="sensv">5</output></div><div class="srow"><label for="s-inv">Invert up and down</label><input type="checkbox" id="s-inv"></div>
+      <h3>Aiming</h3><div class="srow"><label for="sens">Look sensitivity</label><input type="range" id="sens" min="1" max="10" step="0.5" value="5"><output id="sensv">5</output></div><div class="srow"><label for="s-inv">Invert up and down</label><input type="checkbox" id="s-inv"></div><div class="srow"><label for="s-aa">Controller aim assist</label><input type="checkbox" id="s-aa"></div><div class="srow"><label for="s-aas">Aim assist strength</label><input type="range" id="s-aas" min="25" max="150" step="5"><output></output></div>
       <h3>Keys</h3><div id="binds"></div>
       <button class="btn" data-back>Back</button><button class="btn alt" id="s-reset">Reset keys</button></div>
   </div>
@@ -86,27 +86,27 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <!-- The game code. The files share one scope and load in this order; start.js stays last. History and licence notes: CHANGELOG.md -->
-<script src="js/p2p.js?v=69573e456b"></script>
-<script src="js/core.js?v=69573e456b"></script>
-<script src="js/maps.js?v=69573e456b"></script>
-<script src="js/school.js?v=69573e456b"></script>
-<script src="js/nav.js?v=69573e456b"></script>
-<script src="js/sound.js?v=69573e456b"></script>
-<script src="js/weapons.js?v=69573e456b"></script>
-<script src="js/state.js?v=69573e456b"></script>
-<script src="js/zombies.js?v=69573e456b"></script>
-<script src="js/rounds.js?v=69573e456b"></script>
-<script src="js/net.js?v=69573e456b"></script>
-<script src="js/game.js?v=69573e456b"></script>
-<script src="js/arsenal.js?v=69573e456b"></script>
-<script src="js/climb.js?v=69573e456b"></script>
-<script src="js/thumbs.js?v=69573e456b"></script>
-<script src="js/notes.js?v=69573e456b"></script>
-<script src="js/menus.js?v=69573e456b"></script>
-<script src="js/visuals.js?v=69573e456b"></script>
-<script src="js/nadeaim.js?v=69573e456b"></script>
-<script src="js/profile.js?v=69573e456b"></script><script src="js/classes.js?v=69573e456b"></script>
-<script src="js/account.js?v=69573e456b"></script>
-<script src="js/start.js?v=69573e456b"></script>
+<script src="js/p2p.js?v=8140236c11"></script>
+<script src="js/core.js?v=8140236c11"></script>
+<script src="js/maps.js?v=8140236c11"></script>
+<script src="js/school.js?v=8140236c11"></script>
+<script src="js/nav.js?v=8140236c11"></script>
+<script src="js/sound.js?v=8140236c11"></script>
+<script src="js/weapons.js?v=8140236c11"></script>
+<script src="js/state.js?v=8140236c11"></script>
+<script src="js/zombies.js?v=8140236c11"></script>
+<script src="js/rounds.js?v=8140236c11"></script>
+<script src="js/net.js?v=8140236c11"></script>
+<script src="js/game.js?v=8140236c11"></script>
+<script src="js/arsenal.js?v=8140236c11"></script>
+<script src="js/climb.js?v=8140236c11"></script>
+<script src="js/thumbs.js?v=8140236c11"></script>
+<script src="js/notes.js?v=8140236c11"></script>
+<script src="js/menus.js?v=8140236c11"></script>
+<script src="js/visuals.js?v=8140236c11"></script>
+<script src="js/nadeaim.js?v=8140236c11"></script>
+<script src="js/profile.js?v=8140236c11"></script><script src="js/classes.js?v=8140236c11"></script>
+<script src="js/account.js?v=8140236c11"></script>
+<script src="js/start.js?v=8140236c11"></script>
 </body>
 </html>

@@ -7,9 +7,9 @@ const rr=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 /* ---------- [Z25] settings: volume, music, FOV, quality, key bindings ---------- */
-const SET={vol:80,mus:50,fov:75,afov:100,q:'high',inv:false,full:true,binds:{}};
+const SET={vol:80,mus:50,fov:75,afov:100,q:'high',inv:false,full:true,aa:true,aas:100,binds:{}};
 try{const v=JSON.parse(localStorage.getItem('wm-set')||'{}');for(const k in SET)if(typeof v[k]===typeof SET[k]&&v[k]!==null)SET[k]=v[k]}catch(e){}
-SET.vol=clamp(SET.vol,0,100);SET.mus=clamp(SET.mus,0,100);SET.fov=clamp(SET.fov,60,100);SET.afov=clamp(SET.afov,70,130);if(!['low','medium','high'].includes(SET.q))SET.q='high';
+SET.vol=clamp(SET.vol,0,100);SET.mus=clamp(SET.mus,0,100);SET.fov=clamp(SET.fov,60,100);SET.afov=clamp(SET.afov,70,130);SET.aas=clamp(SET.aas,25,150);if(!['low','medium','high'].includes(SET.q))SET.q='high';
 const saveSet=()=>{try{localStorage.setItem('wm-set',JSON.stringify(SET))}catch(e){}};
 const pixRatio=()=>{const d=devicePixelRatio||1;return SET.q==='low'?Math.min(d,1)*.65:SET.q==='medium'?Math.min(d,1):Math.min(d,1.5)};
 const BINDS=[['Forward','KeyW'],['Back','KeyS'],['Left','KeyA'],['Right','KeyD'],['Sprint','ShiftLeft'],['Jump','Space'],['Crouch','KeyC'],['Reload','KeyR'],['Use / buy','KeyE'],['Map (Student)','Digit3'],['Grenade','KeyG'],['Monkey Bomb','KeyT'],['Melee','KeyV'],['Last weapon / hold for wheel','KeyX'],['Flashlight','KeyZ'],['Fire mode','KeyB'],['Mute','KeyM'],['Pause','KeyP']];

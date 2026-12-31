@@ -9,6 +9,37 @@ const padBtn=c=>c in padSet?padSet[c]:PADBINDS.find(b=>b[1]===c)[2],padName=c=>{
 function buildPad(){PADKEYS={};for(const[,c]of PADBINDS)if(c.length>4||c.startsWith('Key'))if(padBtn(c)>=0)PADKEYS[padBtn(c)]=c}
 buildPad();
 const pad={on:false,b:[],x:0,y:0,foc:0},padAt=c=>padBtn(c),touch={on:false,mx:0,my:0};
+/* [Z71] controller aim assist, zombies only (never in deathmatch): the look stick slows on or near a zombie, the aim
+   follows a moving one a little while a stick is in use, and pressing aim nudges toward the chest. Within 25 m and only with
+   a clear line from the eye. SET.aa turns it off; SET.aas (25 to 150 %) is how strong it is */
+const AA={e:null,yaw:0,pitch:0,ads:false,los:0,clear:false,ray:new THREE.Raycaster(),v:new THREE.Vector3(),d:new THREE.Vector3()};
+const aaWrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function aaPoint(e){                                  // the chest: between the feet and the head, wherever the head is (crawlers, dogs)
+  const h=AA.head;h.set(e.x,e.y+1.2,e.z);const m=(e.hits||[]).find(p=>p.userData.head);if(m){m.getWorldPosition(h);h.set(e.x+(h.x-e.x)*.6,e.y+(h.y-e.y)*.72,e.z+(h.z-e.z)*.6)}return h}
+AA.head=new THREE.Vector3();
+function aaFind(){                                    // the zombie nearest the crosshair: angles to it, and how wide it looks
+  let best=null,bs=1e9;const c=camera.position;
+  for(const e of enemies){if(!e.zombie||e.dead||e.hp<=0)continue;const p=aaPoint(e),dx=p.x-c.x,dy=p.y-c.y,dz=p.z-c.z,d=Math.hypot(dx,dy,dz);if(d>25||d<.3)continue;
+    const yaw=Math.atan2(-dx,-dz),pitch=Math.asin(dy/d),ox=aaWrap(yaw-P.yaw),oy=pitch-P.pitch,off=Math.hypot(ox,oy),size=Math.atan(.55/d);
+    if(off>size+.1||off-size>=bs)continue;bs=off-size;best={e,yaw,pitch,off,size,d}}
+  return best}
+function aaClear(t){AA.d.copy(aaPoint(t.e)).sub(camera.position);const L=AA.d.length();AA.ray.set(camera.position,AA.d.divideScalar(L));AA.ray.far=L;return !AA.ray.intersectObjects(shootables,false).length}
+// lx, ly: the look stick; moving: the move stick is in use. Gives back the factor for the look speed
+function aimAssist(dt,lx,ly,moving){
+  const press=adsHeld&&!AA.ads;AA.ads=adsHeld;
+  const off=!SET.aa||!document.body.classList.contains('padding')||mode!=='zombie'||(NET&&NET.mode!=='zombie')||P.dead||P.down||WHL.open||netFrozen();
+  const t=off?null:aaFind();
+  if(!t){AA.e=null;return 1}
+  AA.los-=dt;if(t.e!==AA.e||AA.los<=0||press){AA.los=.1;AA.clear=aaClear(t)}
+  if(!AA.clear){AA.e=null;return 1}
+  const s=SET.aas/100,using=lx||ly||moving;
+  if(t.e===AA.e&&using){                             // follow: part of how far the zombie itself moved across the view
+    const dy=aaWrap(t.yaw-AA.yaw),dp=t.pitch-AA.pitch,k=Math.min(.75,.5*s);
+    if(Math.abs(dy)<.08&&Math.abs(dp)<.08&&t.off<t.size+.05){P.yaw+=dy*k;P.pitch=clamp(P.pitch+dp*k,-1.45,1.45)}}
+  if(press){                                          // aim snap: toward the chest, 4 degrees at most
+    const ox=aaWrap(t.yaw-P.yaw),oy=t.pitch-P.pitch,o=Math.hypot(ox,oy),max=4*Math.PI/180*Math.min(1,s);if(o>0){const k=Math.min(o,max)/o;P.yaw+=ox*k;P.pitch=clamp(P.pitch+oy*k,-1.45,1.45)}}
+  AA.e=t.e;AA.yaw=t.yaw;AA.pitch=t.pitch;
+  return t.off<t.size+.05?1-Math.min(.65,.4*s):1}
 function pollPad(dt){
   let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected)}catch(e){}
   if(!gp){if(pad.on){pad.on=false;pad.x=pad.y=0;document.body.classList.remove('padding');for(const k in PADKEYS)if(pad.b[k])release(PADKEYS[k]);pad.b=[];adsHeld=false}return}
@@ -16,7 +47,7 @@ function pollPad(dt){
   if(now.some(Boolean)||ax.some(v=>Math.abs(v)>.3))document.body.classList.add('padding');
   if(state==='play')padChoose(now,hit);
   if(padWait){const i=now.findIndex((v,k)=>v&&!pad.b[k]);if(state!=='play'&&$('ov').classList.contains('set')){if(i>=0)setPad(padWait,i===9?null:i);pad.b=now;return}padWait=null}
-  if(state==='play'){pad.x=dz(ax[0]||0);pad.y=dz(ax[1]||0);const k=(3.4*SENS/5)*(camera.fov/75)*dt,lx=dz(ax[2]||0),ly=dz(ax[3]||0);if(WHL.open){if(Math.hypot(lx,ly)>.4)wheelPoint(lx,ly)}else P.yaw-=lx*Math.abs(lx)*k;if(!WHL.open)P.pitch=clamp(P.pitch-ly*Math.abs(ly)*k*.75*(SET.inv?-1:1),-1.45,1.45);
+  if(state==='play'){pad.x=dz(ax[0]||0);pad.y=dz(ax[1]||0);const lx=dz(ax[2]||0),ly=dz(ax[3]||0),k=(3.4*SENS/5)*(camera.fov/75)*dt*aimAssist(dt,lx,ly,pad.x||pad.y);if(WHL.open){if(Math.hypot(lx,ly)>.4)wheelPoint(lx,ly)}else P.yaw-=lx*Math.abs(lx)*k;if(!WHL.open)P.pitch=clamp(P.pitch-ly*Math.abs(ly)*k*.75*(SET.inv?-1:1),-1.45,1.45);
     for(const i in PADKEYS){if(now[i]&&!pad.b[i])press(PADKEYS[i],false);else if(!now[i]&&pad.b[i])release(PADKEYS[i])}
     const a=padAt('ads'),nx=padAt('next'),pv=padAt('prev');if(a>=0&&now[a]!==pad.b[a])adsHeld=!!now[a];if(nx>=0&&hit(nx))switchTo(cw,1);if(pv>=0&&hit(pv))switchTo(cw,-1);if(hit(9))press('KeyP',false)}
   else{pad.x=pad.y=0;const sy=dz(ax[3]||0);if(sy){const a=$('acc'),c=$('ov').classList;     // the right stick scrolls whatever is long
@@ -242,7 +273,7 @@ function showSet(k){waitBind=padWait=null;renderBinds();renderPad();for(const p 
   for(const b of setTabs.children){const on=b.dataset.set===k;b.classList.toggle('alt',!on);b.setAttribute('aria-pressed',on)}}
 showSet('visuals');
 function applySet(){if(master)master.gain.value=muted?0:SET.vol/100;renderer.setPixelRatio(pixRatio());if(state!=='play'){camera.fov=SET.fov;camera.updateProjectionMatrix()}}
-for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
+for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%'],['s-aas','aas','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
 $('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});/* [Z70] full screen during a round (a setting, on by default). Browsers only allow it from a click, tap or key, never from
    a controller button, so any of those during a match brings it back. iPhone browsers have no full screen for web pages */
 function goFull(){const d=document,el=d.documentElement;if(!SET.full||d.fullscreenElement||!el.requestFullscreen)return;
@@ -252,7 +283,7 @@ if(!document.documentElement.requestFullscreen)$('s-full-row').style.display='no
 $('s-full').checked=SET.full;$('s-full').addEventListener('change',()=>{SET.full=$('s-full').checked;saveSet();if(!SET.full&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})});
 // Android with only a controller: say that one tap is needed
 LOADED.then(()=>{let told=false;setInterval(()=>{if(told||!MOBILE||state!=='play'||!SET.full||document.fullscreenElement||!document.documentElement.requestFullscreen||!document.body.classList.contains('padding'))return;told=true;popup('Tap the screen once for full screen','#fff')},1000)});
-$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});
+$('s-aa').checked=SET.aa;$('s-aa').addEventListener('change',()=>{SET.aa=$('s-aa').checked;saveSet()});$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});
 applySet();
 document.addEventListener('pointerlockerror',()=>{fallback=true;tip()});
 document.addEventListener('pointerlockchange',()=>{
