@@ -4,6 +4,9 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-onlynew',title:'Only the new characters',date:'December 31, 2026',at:'2026-12-31T14:02Z',items:[
+  'The old character and zombie models are gone, on the main menu and in every match.',
+  'Pick the red or white jacket survivor for now. Hair, clothes and colours for the new characters are being made next, and your saved look is kept.']},
 {id:'2026-12-31-newzombies',title:'New zombies and a bigger Foreman',date:'December 31, 2026',at:'2026-12-31T12:48Z',items:[
   'Every zombie has been rebuilt with new faces, hair, torn clothes and wounds.',
   'The Foreman is now a giant who swings his pole like a baseball bat. Stay out of reach!',

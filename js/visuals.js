@@ -183,12 +183,12 @@ const LOOK=(()=>{
   const encode=L=>'1'+F.map(f=>(L[f[0]]|0).toString(36)).join('');
   function decode(s){if(typeof s!=='string'||s[0]!=='1'||s.length<F.length||s.length>80)return null;return mk(F.map((f,i)=>{const v=parseInt(s[i+1],36);return v>=0&&v<N(f)?v:0}))}
   function random(){const L={},r=n=>Math.floor(Math.random()*n);for(const f of F)L[f[0]]=r(N(f));
-    if(L.sex||Math.random()<.5)L.beard=0;if(Math.random()<.5)L.mark=0;if(Math.random()<.55)L.eyew=0;if(Math.random()<.5)L.hat=0;if(Math.random()<.6)L.tall=1;if(L.hair===0&&Math.random()<.7)L.hair=1+r(19);if(Math.random()<.7)L.hairC=r(10);{const k0=TO[L.sex];for(const k in k0)if(k0[k][L[k]]!==undefined&&(!L.sex||k==='hair'||Math.random()<.6))L[k]=k0[k][L[k]]}while(L.top2===L.topC)L.top2=r(CLOTH.length);L.kit=0;while(L.pants===L.topC)L.pants=r(CLOTH.length);return clean(L)}
+    if(L.sex||Math.random()<.5)L.beard=0;if(Math.random()<.5)L.mark=0;if(Math.random()<.55)L.eyew=0;if(Math.random()<.5)L.hat=0;if(Math.random()<.6)L.tall=1;if(L.hair===0&&Math.random()<.7)L.hair=1+r(19);if(Math.random()<.7)L.hairC=r(10);{const k0=TO[L.sex];for(const k in k0)if(k0[k][L[k]]!==undefined&&(!L.sex||k==='hair'||Math.random()<.6))L[k]=k0[k][L[k]]}while(L.top2===L.topC)L.top2=r(CLOTH.length);L.kit=1;while(L.pants===L.topC)L.pants=r(CLOTH.length);return clean(L)}
   // what the model builder needs
   const spec=L=>({b:BUILD[L.sex][L.build],fem:!!L.sex,top:L.top,hair:HAIR[L.hair],hat0:HAT[L.hat],topC:CLOTH[L.topC],top2:CLOTH[L.top2],skin:SKINS[L.skin],hairC:HAIRS[L.hairC],pants:CLOTH[L.pants],boot:CLOTH[L.boot],hat:CLOTH[L.hatC],iris:EYES[L.iris],gloveC:CLOTH[L.gloveC],gearC:CLOTH[L.gearC],size:[.95,1,1.05][L.tall],long:LONG.includes(L.top),L});
   let mine=null;try{mine=decode(localStorage.getItem('wm-look'))}catch(e){}
   const on=[];
-  return{F,N,PRE,encode,decode,random,swap,spec,on,get mine(){return mine},get code(){return mine?encode(mine):undefined},
+  return{worn:L=>PRE[L&&L.sex?1:0][1],F,N,PRE,encode,decode,random,swap,spec,on,get mine(){return mine},get code(){return mine?encode(mine):undefined},
     set(L,quiet){mine=L?{...L}:null;try{if(mine)localStorage.setItem('wm-look',encode(mine));else localStorage.removeItem('wm-look')}catch(e){}for(const f of on)f(mine)}}
 })();
 /* ---------- [V2] zombie models: jointed, low-poly rebuild of Neron's "Anime zombie pair" (rounded shapes merged into one skin,
@@ -794,8 +794,8 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=ac5a391670');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=ac5a391670'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=6fde0d27c2');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=6fde0d27c2'});
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
       s.fragmentShader='varying vec3 vT;\n'+s.fragmentShader.replace('#include <map_fragment>','vec4 tx=texture2D(map,vUv);diffuseColor.rgb*=tx.rgb;float zg=clamp((1.-tx.a)*2.,0.,1.);').replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=diffuseColor.rgb*zg*.7;diffuseColor.rgb*=1.-zg*.8;').replace('#include <aomap_fragment>','reflectedLight.indirectDiffuse*=mix(vT*1.45,vec3(1.),zg);')};
@@ -807,7 +807,7 @@ const ZR=(()=>{
     for(let i=0;i<P.count;i++){let w=0;for(let k=0;k<n;k++)if(I.array[i*n+k]===2)w+=A[i*n+k];if(w<one*.5)continue;[P.getX(i),P.getY(i),P.getZ(i)].forEach((v,j)=>{v-=m.J.head[j];lo[j]=Math.min(lo[j],v);hi[j]=Math.max(hi[j],v)})}
     return m.hb={c:lo.map((v,j)=>(v+hi[j])/2),r:lo.map((v,j)=>(hi[j]-v)/2*1.05)}}
   // put the new body on a zombie the game has already set up
-  function dress(e){if(e.zr||!e.zm||!ready)return;const m=M[pick(e)];if(!m)return;const J=m.J,z=e.zm,kill=[];
+  function dress(e){if(e.zr||!e.zm||!ready)return;const m=M[pick(e)];if(!m)return;unhush(e);const J=m.J,z=e.zm,kill=[];
     e.g.traverse(q=>{if(q.isMesh&&!(q.material&&(q===e.shd||q.userData.pipe||(q.parent&&q.parent.userData.pipe)))&&!e.hits.includes(q))kill.push(q)});for(const q of kill)if(q.parent)q.parent.remove(q);
     const wr=J.wrist?J.wrist.map((w,i)=>{const o=new THREE.Object3D(),E=J.elbow[i];o.position.set(w[0]-E[0],w[1]-E[1],w[2]-E[2]);e.elbows[i].add(o);return o}):[];e.wrists=wr;if(J.fist){const L=[];e.g.traverse(q=>{if(q.isMesh&&(q.userData.pipe||(q.parent&&q.parent.userData.pipe)))L.push(q)});for(const q of L)if(q.parent)q.parent.remove(q)}
     const waist=new THREE.Object3D();waist.position.y=WY;e.body.add(waist);z.head.position.set(...J.head);z.head.scale.setScalar(1);
@@ -822,7 +822,7 @@ const ZR=(()=>{
   // free what a zombie used once its body has left the scene
   const worn=[];let n=0;function tidy(){if(++n%90)return;for(let i=worn.length-1;i>=0;i--){const e=worn[i];if(e.g.parent)continue;worn.splice(i,1);e.zr.a.skeleton.dispose();for(const m of e.mats)m.dispose()}}
   // the dogs: same game joints, plus a bend in the lower legs
-  let dogs=null;function dressDog(e){if(e.zr||!dogs)return;const m=dogs[Math.abs(e.id|0)%3],kill=[];
+  let dogs=null;function dressDog(e){if(e.zr||!dogs)return;unhush(e);const m=dogs[Math.abs(e.id|0)%3],kill=[];
     e.g.traverse(q=>{if(!q.isMesh||q===e.shd)return;if(e.hits.includes(q)){for(const c of q.children)kill.push(c)}else kill.push(q)});for(const q of kill)if(q.parent)q.parent.remove(q);
     const tail=new THREE.Object3D();tail.position.set(0,.74*DS,-.5*DS);e.body.add(tail);e.tail=tail;
     e.hknee=e.hlegs.map((l,i)=>{const k=new THREE.Object3D();k.position.set(...DK[i].map((v,j)=>(v-DL[i][j])*DS));l.add(k);return k});
@@ -830,11 +830,14 @@ const ZR=(()=>{
     const mk=(g,t)=>{const q=new THREE.SkinnedMesh(g,t);q.bind(sk,id);q.raycast=()=>{};e.g.add(q);return q},a=mk(m.geo[1],mat),b=mk(m.geo[0],ink);a.castShadow=a.receiveShadow=true;b.visible=false;
     e.mat=mat;e.mats=[mat];e.zr={m,a,b,lod:1};e.zmh=1;worn.push(e)}
   const vv=new THREE.Vector2();
-  function tick(list,cp){if(!ready)return;if(list===enemies)tidy();renderer.getDrawingBufferSize(vv);INKU.R.value.copy(vv);INKU.W.value=Math.max(1,vv.y/800);for(const e of list){if(!e.zr){if(e.hound&&!e.za)dressDog(e);else if(e.zm&&!e.za)dress(e);if(!e.zr)continue}if(e.bloat)fuse(e);const z=e.zr,d=Math.hypot(e.g.position.x-cp.x,e.g.position.z-cp.z),l=d<(z.lod<1?7.6:7)?0:d<(z.lod<2?17.5:16)?1:2,cs=d<16;if(z.a.castShadow!==cs)z.a.castShadow=cs;if(l!==z.lod||z.b.visible!==(l===0)){z.lod=l;z.a.geometry=z.m.geo[l];z.b.visible=l===0}}}
-  const done=(async()=>{try{parse(await shapes('zombies'));await Promise.all(Object.values(M).map(picture));ready=ZR_ON=true;for(const e of menuZ)dress(e)}catch(e){console.warn('zombie models not loaded, using the older ones')}})();
-  (async()=>{try{const d=parse(await shapes('dogs'))[0];delete M.dog;const L=[0,1,2].map(i=>({...d,pic:'dog'+i}));await Promise.all(L.map(picture));dogs=L}catch(e){console.warn('dog models not loaded, using the older ones')}})();
-  const sh=spawnHound;spawnHound=function(o){const n=enemies.length,r=sh(o);if(enemies.length>n){const e=enemies[enemies.length-1];if(e.hound)dressDog(e)}return r};
-  const sz=spawnZombie;spawnZombie=function(o,mk){const n=enemies.length,r=sz(o,mk);if(enemies.length>n)dress(enemies[enemies.length-1]);return r};
+  function tick(list,cp){if(!ready){for(const e of list)hush(e);return}
+    if(list===enemies)tidy();renderer.getDrawingBufferSize(vv);INKU.R.value.copy(vv);INKU.W.value=Math.max(1,vv.y/800);for(const e of list){if(!e.zr){if(e.hound&&!e.za)dressDog(e);else if(e.zm&&!e.za)dress(e);if(!e.zr)continue}if(e.bloat)fuse(e);const z=e.zr,d=Math.hypot(e.g.position.x-cp.x,e.g.position.z-cp.z),l=d<(z.lod<1?7.6:7)?0:d<(z.lod<2?17.5:16)?1:2,cs=d<16;if(z.a.castShadow!==cs)z.a.castShadow=cs;if(l!==z.lod||z.b.visible!==(l===0)){z.lod=l;z.a.geometry=z.m.geo[l];z.b.visible=l===0}}}
+  // [V24] nobody sees the older bodies: until the new ones are here a zombie is not drawn and none are sent in; a dropped download is tried again
+  const again=async f=>{for(let i=0;;i++)try{return await f()}catch(e){if(i===2)console.warn('zombie models: still trying',e);await new Promise(r=>setTimeout(r,Math.min(10000,1500*(i+1))))}},hush=e=>{if(e&&e.g&&!e.zr&&(e.zm||e.hound))e.g.traverse(o=>o.layers.set(31))},unhush=e=>e.g.traverse(o=>o.layers.set(0));let said=0;
+  const done=(async()=>{try{parse(await again(()=>shapes('zombies')));await Promise.all(Object.values(M).map(m=>again(()=>picture(m))));ready=ZR_ON=true;for(const e of menuZ)dress(e)}catch(e){console.warn('zombie models',e)}})();
+  (async()=>{try{const d=parse(await again(()=>shapes('dogs')))[0];delete M.dog;const L=[0,1,2].map(i=>({...d,pic:'dog'+i}));await Promise.all(L.map(m=>again(()=>picture(m))));dogs=L}catch(e){console.warn('dog models not loaded, using the older ones')}})();
+  const sh=spawnHound;spawnHound=function(o){const n=enemies.length,r=sh(o);if(enemies.length>n){const e=enemies[enemies.length-1];if(e.hound){dressDog(e);hush(e)}}return r};
+  const sz=spawnZombie;spawnZombie=function(o,mk){if(!o&&!(ready&&dogs)){const t=performance.now();if(t-said>5000){said=t;banner('Loading the zombies...')}return false}const n=enemies.length,r=sz(o,mk);if(enemies.length>n){const e=enemies[enemies.length-1];dress(e);hush(e)}return r};
   return{tick,dress,M,done,weigh,ink,INKU,get ready(){return ready}}
 })();
 /* ---------- [V7] weapon animation: hands, reloads you can follow, and a flash, kick, casing and tracer of its own for every gun.
@@ -1156,7 +1159,7 @@ const WA=(()=>{
   const CX=new THREE.Color(),mR=new THREE.Matrix4();
   // a spare right arm for things held without a gun (knife): parent sits under the camera, pose() is called every frame
   function arm(par){const H=mkH(1,'tight');par.add(H.h,H.a,H.b);const M=new THREE.Matrix4();return{H,show(v){H.h.visible=H.a.visible=H.b.visible=v},pose(p,r,kind='tight',sh=[.3,-.42,.1],el=[.75,-.6,.1]){M.identity();for(let o=par;o&&o!==camera;o=o.parent){o.updateMatrix();M.premultiply(o.matrix)}IM.copy(M).invert();const h=hi;hi=1;place(H,p,r,kind,1,[sh,el]);hi=h}}}
-  LOOK.on.push(L=>paint(L&&LOOK.spec(L)));if(LOOK.mine)paint(LOOK.spec(LOOK.mine));
+  LOOK.on.push(L=>paint(LOOK.spec(LOOK.worn(L))));paint(LOOK.spec(LOOK.worn(LOOK.mine)));
   return{arm,tick,SP,X,K,F,SW,RN,RUN,paint}
 })();
 /* ---------- [V13] teammates: the four survivor models over the old blocky one (its boxes stay, unseen, as the hit shapes) ---------- */
@@ -1197,7 +1200,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
   // the new bodies bend their knees to crouch (the old ones were squashed), lean into a run and bob with the steps
   function stance(h,rp,spd){const c=rp.down?0:rp.crouch,z=h.size,k=1-.28*c;h.lean=.24*c+.10*spd;const bob=.022*spd*Math.abs(Math.sin(rp.t)),dr=.35*c+bob;h.root.scale.set(z,z/k,z);h.body.position.y=-dr;h.body.position.z=-.10*c;h.body.rotation.x=h.lean;h.head.rotation.x=.06-h.lean*.8;h.head.rotation.x-=clamp(rp.pitch,-.6,.6)*.6;
     for(let i=0;i<2;i++){const l=h.legs[i],n=h.knees[i];if(h.hy===undefined)h.hy=l.position.y;l.position.y=h.hy-dr;l.position.z=-.10*c;l.rotation.x=l.rotation.x*(1-.45*c)-1.02*c-(i?-.12:.12)*c;n.rotation.x=n.rotation.x*(1-.5*c)+1.80*c}}
-  LATER=()=>{for(const rp of rps.values())if(rp.hu&&(!rp.hu.sv||rp.hu.o.L.kit&&!rp.hu.hero&&HEROES()))dress(rp,rp.hu.code)};
+  LATER=()=>{for(const rp of rps.values())if(rp.hu&&!rp.hu.hero&&HEROES())dress(rp,rp.hu.code)};
   const mk0=makeRP;makeRP=function(p){const rp=mk0(p);try{rp.pres=null;const c=p.presence&&p.presence.lk;dress(rp,typeof c==='string'&&c.length<90?c:'')}catch(e){console.warn('player model',e)}return rp};
   const up0=updateRPs;updateRPs=function(dt){up0(dt);for(const rp of rps.values()){let h=rp.hu;if(!h)continue;if(rp.pres&&(codeOf(rp)!==h.code||clsOf(rp)!==h.cls)&&performance.now()-h.at>1500){try{dress(rp,codeOf(rp));h=rp.hu}catch(e){h.code=codeOf(rp)}}if(!rp.g.visible)continue;
     const spd=Math.min(1,Math.hypot(rp.vx,rp.vz)/6);for(let i=0;i<2;i++){const s=i?-1:1;h.legs[i].rotation.z=(i?1:-1)*.085*(1-spd);h.legs[i].rotation.y=(i?1:-1)*.14*(1-spd);h.head.rotation.x=.06;h.legs[i].rotation.x=Math.sin(rp.t)*spd*.6*s;h.knees[i].rotation.x=Math.max(0,Math.cos(rp.t)*s)*spd*.9}
@@ -1206,10 +1209,9 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 /* ---------- [V14] the character menu: a paper panel with drawn pictures of every choice, and your survivor standing in the level beside it ---------- */
 // [V18] the new survivors live in their own file; the older bodies stand in until it has loaded, or if it can't
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
-let SV=null;const HUMAN=(L,q,o)=>{if(L.kit&&HEROES())try{return HERO.make(L)}catch(e){console.warn('hero',e)}if(SV)try{return SV.human(L,q,o)}catch(e){console.warn('survivor',e)}return ZM.human(L,q)};
+let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-{const s=document.createElement('script');s.src='js/survivors.js?v=ac5a391670';s.onerror=()=>console.warn('survivors.js not loaded, using the older bodies');document.head.appendChild(s);
- const h=document.createElement('script');h.src='js/heroes.js?v=ac5a391670';h.onerror=()=>console.warn('heroes.js not loaded');document.head.appendChild(h)}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=6fde0d27c2'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
@@ -1220,7 +1222,7 @@ const DRESS=(()=>{
   // the panel
   const P=mk('div','',$('card'));P.id='lookp';
   const tabs=mk('div','ltabs',P);tabs.setAttribute('role','tablist');for(const[k,n]of TABS){const b=btn('ltab',tabs,n,()=>pick(k));b.dataset.t=k;b.setAttribute('role','tab')}
-  const list=mk('div','llist',P),pre=mk('section','lrow',list);pre.dataset.tab='body';mk('h3','',pre,'Start from');{const g=mk('div','lopts pic',pre);for(const[n,v]of LOOK.PRE){const b=btn('lopt',g,'',()=>{put({...v})});const i=mk('i','',b);mk('span','',b,n);tiles.push({k:'pre',b,i,cam:'full',v})}}
+  const list=mk('div','llist',P),pre=mk('section','lrow',list);pre.dataset.tab='body';mk('h3','',pre,'Start from');{const g=mk('div','lopts pic',pre);for(const[n,v]of LOOK.PRE.slice(0,2)){const b=btn('lopt',g,'',()=>{put({...v})});const i=mk('i','',b);mk('span','',b,n);tiles.push({k:'pre',b,i,cam:'full',v})}}
   const rows={};
   for(const[k,name,t,c,pal]of LOOK.F){const s=mk('section','lrow',list);s.dataset.tab=t;mk('h3','',s,name);rows[k]=s;const col=c==='#',g=mk('div',col?'lcols':'lopts'+(PIC[k]?' pic':''),s);
     (col?pal:c).forEach((v,i)=>{if(k==='top'&&i===0||k==='hat'&&i===5||k==='gear'&&i===1)return; // [C3] class items
@@ -1230,7 +1232,7 @@ const DRESS=(()=>{
   let goal=null;const first=LOOK.PRE[0][1],isNear=()=>zoom===null?tab==='hair'||tab==='face':zoom;
   function pick(k){tab=k;zoom=null;list.scrollTop=0;sync()}
   function sync(){for(const b of tabs.children){const on=b.dataset.t===tab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)}
-    const off={top2:[1,2,5,6].includes(L.top),hatC:!L.hat&&L.eyew!==5,gloveC:!L.glove,gearC:!L.gear,hairC:!L.hair&&!L.beard};if(L.kit){for(const k in rows)if(k!=='sex'&&k!=='kit')off[k]=true;if(tab!=='cls'&&tab!=='body'){pick('body');return}}for(const b of tabs.children)b.style.display=L.kit&&b.dataset.t!=='cls'&&b.dataset.t!=='body'?'none':'';
+    const off={top2:[1,2,5,6].includes(L.top),hatC:!L.hat&&L.eyew!==5,gloveC:!L.glove,gearC:!L.gear,hairC:!L.hair&&!L.beard};for(const k in rows)if(k!=='sex')off[k]=true;if(tab!=='cls'&&tab!=='body'){pick('body');return}for(const b of tabs.children)b.style.display=b.dataset.t!=='cls'&&b.dataset.t!=='body'?'none':'';
     for(const s of list.children)s.style.display=s.dataset.tab===tab?'':'none';for(const k in off)if(off[k])rows[k].style.display='none';
     list.querySelectorAll('[data-k]').forEach(b=>{const on=L[b.dataset.k]==b.dataset.n;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
     due=performance.now()+(tiles.some(t=>!t.at&&t.b.offsetParent)?0:350)}

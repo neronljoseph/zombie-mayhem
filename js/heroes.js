@@ -77,8 +77,9 @@ const bones=[body,h.waist,h.head,...h.legs,...h.knees,...h.arms,...h.elbows,...h
 const sk=new THREE.Skeleton(bones,I),id=new THREE.Matrix4(),mk=(gg,m)=>{const x=new THREE.SkinnedMesh(gg,m);x.bind(sk,id);x.raycast=()=>{};root.add(x);return x};h.skin=mk(g,mat);h.skin.castShadow=h.skin.receiveShadow=true;h.inkM=mk(ig,ZR.ink);h.inkM.castShadow=false;let lv=0;h.far=d=>{const l=Math.min(all.length-1,d<(lv<1?5.5:5)?0:d<(lv<2?14:13)?1:2);if(l!==lv){lv=l;h.skin.geometry=all[l].g;h.inkM.geometry=all[l].ig}};h.free=()=>{mat.dispose();sk.dispose()};h.team=c=>{const u=mat.userData.U;u.uTk.value=c?1:0;if(c)u.uTeam.value.copy(c)};h.relax(0);h.relax(1);return h}
 
 HERO.make=make;
-// both characters load once; until then the older survivors stand in
-const pic=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const t=new THREE.Texture(i);t.anisotropy=8;t.needsUpdate=true;ok(t)};i.onerror=no;i.src=u});
-HERO.load=()=>HERO.wait||(HERO.wait=Promise.all(['m','f'].map(async(x,i)=>{const[d,t]=await Promise.all([fetch('models/hero-'+x+'.json?v=ac5a391670').then(r=>{if(!r.ok)throw Error('hero '+r.status);return r.json()}),pic('models/hero-'+x+'.webp?v=ac5a391670')]);PACK[i]=unpack(d,t)})).then(()=>{HERO.ready=true;SVON()}).catch(e=>console.warn('heroes not loaded, using the other survivors',e)));
+// both characters load once; a dropped download is tried again until it works, there are no older survivors to stand in
+const pic=u=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const t=new THREE.Texture(i);t.anisotropy=8;t.needsUpdate=true;ok(t)};i.onerror=()=>no(Error(u));i.src=u});
+const again=async f=>{for(let i=0;;i++)try{return await f()}catch(e){if(i===2)console.warn('characters: still trying',e);await new Promise(r=>setTimeout(r,Math.min(10000,1500*(i+1))))}};
+HERO.load=()=>HERO.wait||(HERO.wait=Promise.all(['m','f'].map(async(x,i)=>{const[d,t]=await Promise.all([again(()=>fetch('models/hero-'+x+'.json?v=6fde0d27c2').then(r=>{if(!r.ok)throw Error('hero '+r.status);return r.json()})),again(()=>pic('models/hero-'+x+'.webp?v=6fde0d27c2'))]);PACK[i]=unpack(d,t)})).then(()=>{HERO.ready=true;SVON()}).catch(e=>console.warn('heroes',e)));
 return HERO})();
 HERO.load();
