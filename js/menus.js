@@ -241,10 +241,16 @@ function chaseMan(){const look=LOOK.mine||LOOK.PRE[0][1],key=(SV?1:0)+(HEROES()?
   const old=menuZ.man,h=HUMAN({...look,cls:CLS.pick});if(old){scene.remove(old.root);old.free()}scene.add(h.root);menuZ.key=key;return menuZ.man=h}
 // the tube holds, stutters and drops out; fixed times so it never strobes fast
 function flicker(t){const c=t%7.3;return c<5.1?1-.04*Math.sin(t*31):c<5.22?.25:c<5.4?.95:c<5.52?.15:c<6.3?.85:c<6.75?.3:1}
-function updateMenu(now){
-  if(!SHOT.group)shotSet();const t=now/1000,wide=innerWidth>900||innerWidth>innerHeight*1.4;
+// the set shown and lit; k is how bright the tube is (1 = steady)
+function shotLive(k){if(!SHOT.group)shotSet();
   if(!SHOT.on){SHOT.on=true;SHOT.group.visible=true;SHOT.shade.hidden=SHOT.dim.hidden=false}
-  gun.visible=false;SHOT.flick=flicker(t);SHOT.tube.material.color.setHex(0xfff6da).multiplyScalar(.2+.8*SHOT.flick);SHOT.glow.opacity=.2*SHOT.flick;SHOT.dim.style.opacity=(1-SHOT.flick)*.55;
+  SHOT.flick=k;SHOT.tube.material.color.setHex(0xfff6da).multiplyScalar(.2+.8*k);SHOT.glow.opacity=.2*k;SHOT.dim.style.opacity=(1-k)*.55}
+/* [Z74] Customize character uses the same room on every map (Neron). Says where to stand the character; the tube only wavers
+   here, so colours can still be judged. The dresser frames the camera itself */
+function shotRoom(now){shotLive(.84+.16*flicker(now/1000));if(menuZ.man)menuZ.man.root.visible=false;SHOT.shift=-1;return[SHOT.x+.6,SHOT.z-2.5]}
+function updateMenu(now){
+  const t=now/1000,wide=innerWidth>900||innerWidth>innerHeight*1.4;
+  shotLive(flicker(t));gun.visible=false;
   if(Math.abs(camera.fov-SHOT.fov)>.01){camera.fov=SHOT.fov;camera.updateProjectionMatrix()}
   // the menu sits on the left, so the subjects are framed right of centre; on a tall screen they are centred and further off
   const X=SHOT.x,Z=SHOT.z;camera.position.set(X+(wide?-.58:.65),1.36,Z+(wide?.95:2.4));camera.lookAt(X+(wide?-.38:.65),1.04,Z-3.6);

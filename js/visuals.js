@@ -842,10 +842,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=4c52f60609');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=4c52f60609'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=5151aaf4c5');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=5151aaf4c5'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=4c52f60609'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=5151aaf4c5'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -1262,7 +1262,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=4c52f60609'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=5151aaf4c5'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
@@ -1327,7 +1327,7 @@ const DRESS=(()=>{
   function pads(dt){let gp=null;try{gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g&&g.connected)}catch(e){}if(!gp)return;const x=gp.axes[2]||0,now=[4,5].map(i=>!!(gp.buttons[i]&&gp.buttons[i].pressed));if(Math.abs(x)>.2){goal=null;yaw+=x*dt*3.4}
     const d=(now[1]&&!padB[1]?1:0)-(now[0]&&!padB[0]?1:0);padB=now;if(d){const i=TABS.findIndex(t=>t[0]===tab);pick(TABS[(i+d+TABS.length)%TABS.length][0]);tabs.querySelector('.on').focus({preventScroll:true})}}
   const um=updateMenu;let ln=0;updateMenu=function(now){um(now);const dt=Math.min(.05,(now-ln)/1000);ln=now;if(!open||!doll)return;T+=dt;pads(dt);
-    for(const e of menuZ)e.g.visible=false;chaseIdle();const[bx,bz]=START,Z=bz-3.2;near+=((isNear()?1:0)-near)*(1-Math.exp(-dt*9));zb.textContent=isNear()?'Whole body':'Close up';
+    for(const e of menuZ)e.g.visible=false;const[bx,Z]=shotRoom(now);near+=((isNear()?1:0)-near)*(1-Math.exp(-dt*9));zb.textContent=isNear()?'Whole body':'Close up';
     if(goal!==null){yaw+=(goal-yaw)*(1-Math.exp(-dt*9));if(Math.abs(goal-yaw)<.01)goal=null}else if(px===null){yaw+=vy*dt;vy*=Math.exp(-dt*5)}
     pop=Math.max(0,pop-dt*4.5);pose(doll,T);const k=Math.sin(pop*Math.PI)*.035,z=doll.size;doll.root.scale.set(z*(1+k),z*(1-k),z*(1+k));doll.root.position.set(bx,0,Z);doll.root.rotation.y=yaw;if(old){pose(old,T);old.root.scale.copy(doll.root.scale);old.root.position.copy(doll.root.position);old.root.rotation.y=yaw}
     // frame the character in the free part of the screen

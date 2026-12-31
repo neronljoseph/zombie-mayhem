@@ -423,13 +423,13 @@ function buildMall(){
   for(const[x,z]of[[10,-8],[24,-8],[10,14],[24,14],[2,3],[32,3]])lamp(x,z,U-.25,.35,0,1);
   // ======================= FOOD COURT =======================
   for(const[x,name,col,tc]of[[-14,'BURGER BARN','#e63946','#ffd166'],[-8.5,'PIZZA PLANET','#2a9d8f','#ffffff'],[-3,'WOK & ROLL','#f4a261','#22223b']]){
-    counter(x,-8.6,4.6,1.2,new THREE.Color(col).getHex(),[[0,'rg',0],[-1.4,'ty',.25],[1.5,'ty',-.4]]);
+    counter(x,-8.6,5.5,1.2,new THREE.Color(col).getHex(),[[0,'rg',0],[-1.4,'ty',.25],[1.5,'ty',-.4]]);
     deco(x,2.8,-9.25,4.8,3.2,.1,0x22223b,false,false);plane(signMat(name,col,tc,512,96,true),4.4,.7,x,3.85,-9.18,0);
     plane(new THREE.MeshBasicMaterial({map:ctex(f=>{f.fillStyle='#22223b';f.fillRect(0,0,128,128);f.fillStyle='#f1faee';for(let i=0;i<7;i++){f.fillRect(10,14+i*15,60,5);f.fillRect(96,14+i*15,22,5)}})}),3.6,1.3,x,2.55,-9.18,0);}
   for(const[x,z]of[[-19,-1],[-13,-1],[-7,-1],[-19,5],[-13,5],[-7,5],[-19,11],[-7,11]])table(x,z,0,pick([0xf1faee,0xffd166,0xbde0fe]));
   for(const[x,z]of[[-2,-2],[-2,12],[-22.6,13.5]])bin(x,z);
   collider(-20.5,-9.2,1.2,1.9,.8);PROPS.put('vm',5,-20.5,0,-9.2,1,1,1,0,0x4a5788);PROPS.put('vn',5,-20.5,0,-9.2,1,1,1);plane(signMat('SODA','#e63946','#ffffff',256,96,true),.9,.3,-20.5,1.6,-8.79,0);   // vending machine
-  addBox(-22.8,14,1.3,1.2,1.3,0x868e96);addBarrel(-4.9,-7.4,RED);
+  addBox(-22.8,14,1.3,1.2,1.3,0x868e96);addBarrel(-23.6,-5,RED);
   for(const[x,z]of[[-19,-4],[-19,8],[-12,-4],[-12,8],[-5,-4],[-5,8]])lamp(x,z,U-.25,.6,0);
   exitSign(-.31,3.6,-6,-Math.PI/2);
   // ======================= DEPARTMENT STORE =======================
