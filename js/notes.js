@@ -4,6 +4,10 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-heroes',title:'Two new characters',date:'December 31, 2026',at:'2026-12-31T04:11Z',items:[
+  'Meet two brand new, more detailed characters, one male and one female. Find them in Customize character, under Start from.',
+  'They hold every gun with real grips and a finger on the trigger, and guns are now the right size for them.',
+  'Officer, Builder, Student and Athlete each get their own gear on them. Characters you made before are kept.']},
 {id:'2026-12-31-mobile',title:'Better on phones',date:'December 31, 2026',at:'2026-12-31T03:59Z',items:[
   'With a controller, the left stick now works in every menu, and you can change sliders and lists with it.',
   'The phone screen no longer zooms or slides around, and buttons stay clear of the edges.',

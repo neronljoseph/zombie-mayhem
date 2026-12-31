@@ -180,7 +180,7 @@ function menuScene(){
 function chaseIdle(){if(menuZ.man)menuZ.man.root.visible=false;if(menuZ.fade)menuZ.fade.style.opacity=0;menuZ.mix=0;menuZ.grab=false;menuZ.last=0}
 // called right after the frame is drawn (the only moment it can be copied): the run's last frame is kept and dissolves over the new start
 function chaseSnap(){if(!menuZ.grab||state!=='menu')return;menuZ.grab=false;const f=menuZ.fade,c=renderer.domElement;f.width=c.width;f.height=c.height;f.getContext('2d').drawImage(c,0,0);menuZ.mix=1;f.style.opacity=1}
-function chaseMan(){const look=LOOK.mine||LOOK.PRE[0][1],key=(SV?1:0)+LOOK.encode(look)+CLS.pick;if(menuZ.key===key)return menuZ.man;
+function chaseMan(){const look=LOOK.mine||LOOK.PRE[0][1],key=(SV?1:0)+(HEROES()?1:0)+LOOK.encode(look)+CLS.pick;if(menuZ.key===key)return menuZ.man;
   const old=menuZ.man,h=HUMAN({...look,cls:CLS.pick});if(old){scene.remove(old.root);old.free()}scene.add(h.root);menuZ.key=key;return menuZ.man=h}
 function updateMenu(now){
   if(!menuZ.route)menuScene();const t=now/1000,dt=menuZ.last?Math.min(.05,t-menuZ.last):0;menuZ.last=t;

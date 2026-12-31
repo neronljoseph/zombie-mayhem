@@ -682,6 +682,6 @@ function makeHuman(L,opt={}){STAGE=1;CLEAN=1;BK=1e-5;const sp=LOOK.spec(L),keepW
     const pos=[[0,0,0],[0,WY,0],J.head,...J.hip,...J.knee,...J.arm,...J.elbow],bones=[body,h.waist,h.head,...h.legs,...h.knees,...h.arms,...h.elbows],sk=new THREE.Skeleton(bones,pos.map(p=>new THREE.Matrix4().makeTranslation(-p[0],-p[1],-p[2]))),id=new THREE.Matrix4();
     const mk=m=>{const x=new THREE.SkinnedMesh(S.g,m);x.bind(sk,id);x.raycast=()=>{};root.add(x);return x};h.skin=mk(mat);h.skin.castShadow=h.skin.receiveShadow=true;h.inkM=mk(ZR.ink);h.inkM.castShadow=false;
     h.team=c=>{const u=mat.userData.U;u.uTk.value=c?1:0;if(c)u.uTeam.value.copy(c)};h.free=()=>{for(const x of h.own)x.dispose();sk.dispose()};return h}
-  return{human};
+  return{human,mat:skinMat};
 })();
 SVON();
