@@ -4,6 +4,10 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-necks',title:'Cleaner characters',date:'December 31, 2026',at:'2026-12-31T15:44Z',items:[
+  'Necks, jaws and ears look right from every side, on every character.',
+  'Shirts have proper round necklines and collars, and long hair tucks into hoods.',
+  'The round dark patches under players and zombies are gone.']},
 {id:'2026-12-31-menushot',title:'A new main menu',date:'December 31, 2026',at:'2026-12-31T15:40Z',items:[
   'The main menu is now a quiet, gloomy shot: your survivor beside a soda machine under a failing light.']},
 {id:'2026-12-31-wardrobe',title:'Dress your survivor',date:'December 31, 2026',at:'2026-12-31T14:58Z',items:[

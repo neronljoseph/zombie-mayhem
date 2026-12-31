@@ -69,8 +69,6 @@ function spawnEnemy(o){
     const brow=new THREE.Mesh(new THREE.BoxGeometry(.15,.04,.04),blk);brow.position.set(sx*.12,1.96,.28);brow.rotation.z=sx*.4;g.add(brow);
   }
   const mouth=new THREE.Mesh(new THREE.BoxGeometry(.12,.035,.04),blk);mouth.position.set(0,1.72,.29);g.add(mouth);
-  const sh=new THREE.Mesh(new THREE.CircleGeometry(.7,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25}));
-  sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   g.scale.setScalar(s);g.position.set(x,sp0[2]||0,z);scene.add(g);
   const e={g,muz,fl,flT:0,state:'hunt',aimT:0,burst:0,bT:0,holdT:0,path:null,cover:-1,lostT:0,kind,want:kind==='sniper'?18:kind==='rusher'?3:0,maxHp:tough?8:kind==='sniper'?3:4,los:false,losT:0,mat:shirt,mats:[skin,shirt,pants,hairM,dark],legs,arms,hits:hitParts,x,z,s,tough,hp:tough?8:kind==='sniper'?3:4,speed:(tough?1.8:kind==='rusher'?4.3:kind==='sniper'?2:2.4)+Math.min(wave*.12,1.4),cd:rr(1.5,3),strafe:Math.random()<.5?1:-1,sw:rr(2,5),t:rr(0,6),flash:0,sp:0};
   e.y=sp0[2]||0;e.vy=0;e.id=o?o.id:++NID;if(o)NID=Math.max(NID,o.id);for(const p of hitParts)p.userData.enemy=e;enemies.push(e);
@@ -298,8 +296,6 @@ function spawnZombie(o,mkBoss){
   if(boss){const hatM=toon(0xffd43b),vest=new THREE.MeshBasicMaterial({color:0xf6f1c9});P_(G.ball,hatM,0,.2,0,head,[.33,.2,.33],0,0,.08);P_(G.box,hatM,0,.17,.2,head,[.5,.035,.4],0,0,.08);   // hard hat + hi-vis stripes
     for(const y0 of[1.02,1.3])P_(G.box,vest,0,y0,.02,body,[.86,.06,.62]);const pipe=P_(G.limb,toon(0x868e96),0,-.12,.25,elbows[1],[.045,1.3,.045],Math.PI/2,0,.1);pipe.userData.pipe=true}
   e_mats=[skin,shirt,pants,hairM,dark,bruise,flesh,bone,shoe];
-  const sh=new THREE.Mesh(new THREE.CircleGeometry(.7,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25}));
-  sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   const muz=new THREE.Object3D(),fl=new THREE.Object3D();g.add(muz,fl);
   g.scale.setScalar(s);g.position.set(x,sp0[2]||0,z);scene.add(g);
   const hv=Math.pow(clamp(wave-5,0,35),2);                                             // [W2] health climbs faster from round 6
@@ -374,12 +370,11 @@ function spawnHound(o){
     const eye=new THREE.Mesh(new THREE.SphereGeometry(.045/S,8,6),glowM);eye.position.set(sx*.09/S,.05/S,.29/S);head.add(eye)}
   const tail=box(.07,.07,.4,fur,0,.78,-.62);tail.rotation.x=-.6;
   for(const[lx,lz]of[[-.14,.34],[.14,.34],[-.14,-.36],[.14,-.36]]){const pv=new THREE.Group();pv.position.set(lx/S,.5/S,lz/S);body.add(pv);box(.12,.5,.13,fur,0,-.25,0,pv);box(.14,.07,.18,dark,0,-.47,.03,pv);legs.push(pv)}
-  const sh=new THREE.Mesh(new THREE.CircleGeometry(.55/S,16),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:.25}));sh.rotation.x=-Math.PI/2;sh.position.y=.03;g.add(sh);
   const muz=new THREE.Object3D(),fl=new THREE.Object3D();g.add(muz,fl);
   g.scale.setScalar(S);g.position.set(x,y,z);scene.add(g);
   const hp=1+wave*.35,dummy=new THREE.Object3D();
   const e={g,body,hound:true,zombie:true,runner:false,tough:false,lane:rr(-.9,.9),flank:(Math.random()<.5?-1:1)*rr(.4,1),zigLo:rr(.35,.6),zigHi:rr(.7,1.05),dashLo:rr(1.8,2.6),dashHi:rr(2.8,3.6),runLo:rr(.4,.7),runHi:rr(.9,1.5),swayP:rr(0,6.3),spdMul:rr(.92,1.08),lurchT:9,lurch:0,muz,fl,flT:0,state:'hunt',atkT:0,atkCd:rr(.2,.5),groanT:rr(.5,3),maxHp:hp,hp,los:false,losT:0,
-    mat:fur,mats:[fur,dark],legs:[dummy,dummy],arms:[dummy,dummy],hlegs:legs,head,tail,hits:hitParts,x,z,s:S,speed:6.4+Math.min(wave*.06,1.4),t:rr(0,6),flash:0,sp:0,strafe:1,sw:1,arriveT:o?0:.3,shd:sh};
+    mat:fur,mats:[fur,dark],legs:[dummy,dummy],arms:[dummy,dummy],hlegs:legs,head,tail,hits:hitParts,x,z,s:S,speed:6.4+Math.min(wave*.06,1.4),t:rr(0,6),flash:0,sp:0,strafe:1,sw:1,arriveT:o?0:.3,shd:null};
   if(!o){g.visible=false;lightningStrike(x,y,z)}
   e.y=y;e.vy=0;e.id=o?o.id:++NID;if(o)NID=Math.max(NID,o.id);for(const p of hitParts)p.userData.enemy=e;enemies.push(e);
   return true;
