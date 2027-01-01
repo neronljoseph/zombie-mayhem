@@ -200,7 +200,7 @@ addRack(-20.6,-6,1.4,8);addRack(-16,-6,1.4,8);
 addCrate(-21,4,1.4,2);addCrate(-16.5,5,1.2,1);addBarrel(-14,-12.4,RED);
 // back room (under the loft)
 wallZ(-12,8,24,[[16,3]],STO);
-addBarrel(-22.5,22.5,0x4d96ff);addBarrel(-21.4,22.7,RED);addBarrel(-22.6,21.4,0x06d6a0);
+addBarrel(-23.45,23.45,0x4d96ff);addBarrel(-22.3,23.45,RED);addBarrel(-23.45,22.3,0x06d6a0);
 addCrate(-16,12,1.4,2);addCrate(-20,15,1.4,1);addCrate(-15.5,20,1.2,1);
 // east shelving aisles
 wallZ(10,-14,4,[[-6,3]],IN);
@@ -227,7 +227,7 @@ rail(-11.8,4,.2,35.3,LOFT);rail(5.15,-13.8,33.9,.2,LOFT);
 wallX(10,-24,-11.7,[[-18,3]],LOFTW,LOFT,3.4);wallX(-8,-24,-11.7,[[-15,3]],LOFTW,LOFT,3.4);wallZ(-4,-24,-14,[[-19,2.6]],LOFTW,LOFT,3.4);
 addRack(-20,0,1.4,10,3.2,LOFT);addRack(-15.5,0,1.4,10,3.2,LOFT);
 addCrate(-16,15,1.4,2,LOFT);addCrate(-21,18.5,1.4,1,LOFT);addCrate(-14,-20,1.4,1,LOFT);addCrate(-21.5,-12,1.2,2,LOFT);
-addCrate(2,-15.6,1.2,1,LOFT);addCrate(9,-15.6,1.2,1,LOFT);addCrate(16,-15.6,1.2,1,LOFT);addCrate(21,-20,1.4,2,LOFT);addBox(12,-22.5,4,.9,1.6,0xff8fab,LOFT);
+addCrate(2,-15.6,1.2,1,LOFT);addCrate(9,-15.6,1.2,1,LOFT);addCrate(16,-15.6,1.2,1,LOFT);addCrate(21,-20,1.4,2,LOFT);addBox(12,-23.1,4,.9,1.6,0xff8fab,LOFT);
 addBarrel(-22.5,-22.5,RED,LOFT);addBarrel(-13,13,RED,LOFT);addBarrel(19,-17,RED,LOFT);
 for(const[x,z]of[[-18,-19],[-18,-3],[-18,15],[-1,-19],[12,-19]])lamp(x,z,CEIL,1.4,LOFT);
 
@@ -476,7 +476,7 @@ function buildMall(){
   for(const[x,z,col]of[[37.5,-10.5,0xe63946],[43.5,-10.5,0x4dabf7],[52.5,-10.5,0xf1faee],[40.5,14.5,0xffd166],[49.5,14.5,0x2a9d8f],[55.5,14.5,0x8338ec]])niceCar(x,z,true,col,BASE);
   addBox(64.5,6,2,2.4,2,0xffd166,BASE);deco(64.5,BASE+1.8,7.01,1.6,.8,.02,darkGlassM,false,false);plane(signMat('PAY HERE','#22223b','#ffd166',256,96,true),1.4,.4,64.5,BASE+2.6,7.02,0);
   plane(signMat('LEVEL P1','#1864ab','#ffffff',512,128,true),2.6,.65,33.51,BASE+3,8,Math.PI/2);exitSign(63.5,BASE+3.2,-9.6,0);
-  addBarrel(36,28.6,RED,BASE);addBarrel(66.6,-22.6,RED,BASE);addBarrel(46,2.8,RED,BASE);
+  addBarrel(36,28.6,RED,BASE);addBarrel(67.4,-23.4,RED,BASE);addBarrel(46,2.8,RED,BASE);
   for(const x of[37,45,54])for(const z of[-17,-3,10,22]){if(x===37&&z===22)continue;   // that spot is the car ramp
     const t=deco(x,-.25,z,.2,.1,2.2,new THREE.MeshBasicMaterial({color:0xe7f5ff}),false,false);const p=new THREE.Mesh(new THREE.CircleGeometry(1.6,16),dimPoolM);p.rotation.x=-Math.PI/2;p.position.set(x,BASE+.015,z);scene.add(p)}
   // ======================= LOADING DOCK (outdoor) =======================

@@ -379,7 +379,7 @@ function startGas(x,y,z){const q={x,y,z,t:GAS_T,hit:.4,m:null};
   else{q.m=new THREE.Group();for(const[dx,dz,r]of[[0,0,1],[.5,.3,.7],[-.4,-.5,.65]]){const b=new THREE.Mesh(new THREE.SphereGeometry(GAS_R*r,14,10),gasM);b.scale.y=.45;b.position.set(dx*GAS_R*.6,.6,dz*GAS_R*.6);q.m.add(b)}q.m.position.set(x,y,z);scene.add(q.m)}
   gases.push(q);sfx('sizzle',{x,z,y,v:1.4})}
 const acidM=new THREE.MeshBasicMaterial({color:0xa6ff3d,fog:false}),pudM=new THREE.MeshBasicMaterial({color:0x8be02a,transparent:true,opacity:.55,depthWrite:false}),slamM=new THREE.MeshBasicMaterial({color:0xff3b3b,transparent:true,opacity:.4,depthWrite:false,side:THREE.DoubleSide});
-function spitAcid(a,b){const m=new THREE.Mesh(zapGeo,acidM);m.scale.setScalar(1.3);m.position.set(a[0],a[1],a[2]);scene.add(m);acids.push({m,a,b,t:0,T:clamp(Math.hypot(b[0]-a[0],b[2]-a[2])/11,.45,1.3)});sfx('spit',{x:a[0],z:a[2],y:a[1]-1.7})}
+function spitAcid(a,b){const m=new THREE.Mesh(zapGeo,acidM);m.scale.setScalar(1.3);m.position.set(a[0],a[1],a[2]);scene.add(m);acids.push({m,a,b,t:0,T:clamp(Math.hypot(b[0]-a[0],b[2]-a[2])/11,.45,1.3)});if(typeof VFX!=='undefined'&&VFX.gas)VFX.gas(a[0],a[1],a[2],.6,.6,'mouth');sfx('spit',{x:a[0],z:a[2],y:a[1]-1.7})}
 function shielded(n){return perksOwned.shield?n*.5:n}
 function startSlam(x,y,z){const m=new THREE.Mesh(new THREE.RingGeometry(.94,1,40),slamM.clone()),f=new THREE.Mesh(new THREE.CircleGeometry(1,40),slamM.clone());f.material.opacity=.18;
   for(const q of[m,f]){q.rotation.x=-Math.PI/2;q.position.set(x,y+.05,z);q.scale.setScalar(6);scene.add(q)}slams.push({m,f,x,y,z,t:0});sfx('slam_up',{x,z,y,j:0})}
@@ -393,7 +393,7 @@ function updateHazards(dt){
   for(let i=acids.length-1;i>=0;i--){const q=acids[i];q.t+=dt;const k=Math.min(1,q.t/q.T);
     q.m.position.set(q.a[0]+(q.b[0]-q.a[0])*k,q.a[1]+(q.b[1]-q.a[1])*k+Math.sin(k*Math.PI)*1.6,q.a[2]+(q.b[2]-q.a[2])*k);
     if(k>=1){scene.remove(q.m);acids.splice(i,1);const[x,y,z]=q.b;puff(new THREE.Vector3(x,y+.2,z),0xa6ff3d,12,4);sfx('splat',{x,z,y});sfx('sizzle',{x,z,y,d:.1});
-      const m=new THREE.Mesh(new THREE.CircleGeometry(1.4,20),pudM.clone());m.rotation.x=-Math.PI/2;m.position.set(x,y+.03,z);scene.add(m);puddles.push({m,x,y,z,t:4,hit:.5});
+      const m=new THREE.Mesh(new THREE.CircleGeometry(1.4,20),pudM.clone());m.rotation.x=-Math.PI/2;m.position.set(x,y+.03,z);scene.add(m);puddles.push({m,x,y,z,t:4,hit:.5});if(typeof VFX!=='undefined'&&VFX.gas)VFX.gas(x,y,z,1.4,4,'spit');
       if(Math.hypot(P.x-x,P.z-z)<1.6&&Math.abs(P.y-y)<1.5){damage(zHurt(12),x,z);P.slowT=1.2}}}
   for(let i=puddles.length-1;i>=0;i--){const q=puddles[i];q.t-=dt;q.m.material.opacity=.55*Math.min(1,q.t);q.hit-=dt;
     if(q.hit<=0&&Math.hypot(P.x-q.x,P.z-q.z)<1.4&&Math.abs(P.y-q.y)<.5){q.hit=.5;damage(5,q.x,q.z);P.slowT=.6}

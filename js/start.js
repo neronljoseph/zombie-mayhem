@@ -56,4 +56,18 @@ mergeWorld.m=new Map();mergeWorld();
   c.style.cssText="position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:#efe6d2;color:#1b1b22;font:700 28px 'Fredoka',sans-serif";
   document.body.appendChild(c);const lift=()=>requestAnimationFrame(()=>requestAnimationFrame(()=>c.remove()));
   Promise.race([ZR.done,new Promise(r=>setTimeout(r,20000))]).then(lift,lift)}
+/* [V38] no first-time stops in the middle of a round: pictures go to the graphics card one by one while the menu is up, and the first frame of a game draws every zombie, gun and effect once, out of sight,
+   so no shader, picture or shape is left to prepare later. Pictures that arrive late (Very High) are still sent one at a time */
+const WARM=(()=>{const sent=new WeakMap();let busy=false,next=0,key='';const tiny=new THREE.WebGLRenderTarget(8,8);
+  const due=t=>t&&t.image&&t.image.width&&t.version>0&&sent.get(t)!==t.version;
+  function feed(now){if(busy||now<next)return;const L=ZR.ready?ZR.all().map(m=>m.tex):[];for(const i in GART.ON)L.push(GART.ON[i].tx);
+    const t=L.find(due);if(!t){next=now+400;return}busy=true;const v=t.version,go=()=>{busy=false;next=performance.now()+(state==='play'?800:90);if(t.version!==v)return;sent.set(t,v);renderer.initTexture(t)};
+    t.image.decode?t.image.decode().then(go,go):go()}
+  function sweep(){const G=ZR.sample(),cull=[],hid=[],lit=o=>{let l=false;o.traverse(q=>{l=l||q.isLight});return l};scene.add(G);camera.getWorldPosition(G.position);G.scale.setScalar(1e-3);
+    scene.traverse(o=>{if(!o.visible&&!o.isLight&&!lit(o)){hid.push(o);o.visible=true}if(o.frustumCulled&&(o.isMesh||o.isSprite||o.isLine||o.isPoints)){cull.push(o);o.frustumCulled=false}});
+    const t=renderer.getRenderTarget();torch.shadow.needsUpdate=true;if(torch.shadow.map===null)torch.shadow.autoUpdate=true;try{renderer.setRenderTarget(tiny);renderer.render(scene,camera);VIS.warm(tiny);for(const k in FX.T)if(FX.T[k]&&FX.T[k].isTexture)renderer.initTexture(FX.T[k])}catch(e){console.warn('warm-up',e)}renderer.setRenderTarget(t);
+    for(const o of hid)o.visible=false;for(const o of cull)o.frustumCulled=true;scene.remove(G);const S=new Set(),M=new Set();G.traverse(o=>{if(o.skeleton)S.add(o.skeleton);if(o.material&&o.material!==ZR.ink)M.add(o.material)});S.forEach(s=>s.dispose());M.forEach(m=>m.dispose())}
+  const f0=VIS.frame;VIS.frame=function(dt,now){if(state==='menu'||state==='play')feed(performance.now());const r=f0.apply(this,arguments);
+    if(state==='play'&&ZR.ready&&key!==SET.q){key=SET.q;sweep()}return r};
+  return{feed,sweep}})();
 hud();screen('menu','Zombie Mayhem','');requestAnimationFrame(loop);markLoaded();

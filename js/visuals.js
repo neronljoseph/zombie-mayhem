@@ -226,7 +226,7 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
     const mb=blurOn(dt),U=ULTRA();if((mb||U)&&(rtF.width!==W||rtF.height!==H))rtF.setSize(W,H);if(mb&&U&&(rtG.width!==W||rtG.height!==H))rtG.setSize(W,H);if(mb){const b=smear.uniforms;b.c.value=(U?rtG:rtF).texture;b.asp.value=W/H;b.H.value=H}
     if(U){soft.uniforms.px.value.set(1/W,1/H);pass(post,rtF);pass(soft,mb?rtG:null)}else pass(post,mb?rtF:null);if(mb)pass(smear,null);ZA.post();
   }
-  return{style,frame,get tier(){return tier}};
+  return{style,frame,warm(to){if(tier>1)pass(smear,to)},get tier(){return tier}};
 })();
 /* ---------- [V14] character looks: every choice in one list. A look is saved and sent as one short code, one character per choice; add new choices at the end so old codes still work ---------- */
 const LOOK=(()=>{
@@ -692,11 +692,12 @@ const FXN={walls:0,pipes:0};const FX=(()=>{
   const skullT=cv(96,96,g=>{g.lineJoin='round';g.lineWidth=7;g.strokeStyle='#24331a';g.fillStyle='#e4f7a0';g.beginPath();g.arc(48,40,27,Math.PI*.86,Math.PI*2.14);g.lineTo(63,60);g.lineTo(61,78);g.lineTo(35,78);g.lineTo(33,60);g.closePath();g.stroke();g.fill();g.fillStyle='#24331a';g.beginPath();g.ellipse(37,43,8,10,.25,0,7);g.ellipse(59,43,8,10,-.25,0,7);g.fill();for(const x of[42,48,54])g.fillRect(x-1.5,66,3,13)});
   const gases=[],gsM=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,uniforms:{},vertexShader:'varying vec2 p;varying float k;void main(){p=position.xy;k=length(modelMatrix[1].xyz);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 p;varying float k;void main(){float r=length(p),a=atan(p.y,p.x),e=.95+.03*sin(a*7.)+.02*sin(a*17.+2.);if(r>e)discard;gl_FragColor=r>e-.035?vec4(.17,.24,.10,.85):vec4(.47,.66,.16,r>e-.16?.42:.26);}'}),gsG=new THREE.CircleGeometry(1,48);
   function gasEnd(q){scene.remove(q.d);for(const p of q.p){scene.remove(p.s);p.s.material.dispose()}}
-  function gas(x,y,z,r=3,T_=8){if(gases.length>5)gasEnd(gases.shift());const f=heightAt(x,z,y+.4),d=new THREE.Mesh(gsG,gsM),p=[];d.rotation.x=-Math.PI/2;d.position.set(x,f+.035,z);d.scale.setScalar(.01);scene.add(d);
-    for(let i=0;i<15;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:gasT[i&1],transparent:true,depthWrite:false,opacity:0}));const a=i*2.4,q=i<14?Math.sqrt((i+.5)/14)*.80:0;s.material.rotation=rr(-.4,.4);scene.add(s);p.push({s,a,q,h:rr(.62,.74)+(1-q)*rr(0,.6),z:rr(1.1,1.4)*r/3,w:rr(0,6),o:i*.018})}
-    gases.push({x,y:f,z,r,T:T_,t:0,d,p,n:.7})}
-  function gasTick(dt){for(let i=gases.length-1;i>=0;i--){const q=gases[i];q.t+=dt;if(q.t>=q.T){gasEnd(q);gases.splice(i,1);continue}const end=Math.min(1,(q.T-q.t)/1.1),g=1-Math.pow(1-Math.min(1,q.t/.55),3);q.d.scale.setScalar(Math.max(.01,q.r*g*(.4+.6*end)));
-      for(const p of q.p){const k=1-Math.pow(1-clamp((q.t-p.o)/.6,0,1),3),a=p.a+q.t*.10,R=p.q*q.r*k,s=p.s;s.position.set(q.x+Math.cos(a)*R,q.y+p.h*(.5+.5*k)+Math.sin(q.t*.9+p.w)*.07,q.z+Math.sin(a)*R);s.scale.setScalar(p.z*(.25+.75*k)*(.35+.65*end));const c=s.position.distanceTo(camera.position);s.material.opacity=.62*Math.min(1,k*3)*end*clamp((c-.7)/1.5,.10,1)}
+  function gas(x,y,z,r=3,T_=8,mini){const same=gases.filter(q=>q.mini===mini);if(same.length>(mini?3:5)){gasEnd(same[0]);gases.splice(gases.indexOf(same[0]),1)}   // spit smoke never pushes out a boomer's cloud
+    const mouth=mini==='mouth',f=mouth?y:heightAt(x,z,y+.4),d=new THREE.Mesh(gsG,gsM),p=[],n=mini?mouth?4:7:15;d.rotation.x=-Math.PI/2;d.position.set(x,f+.035,z);d.scale.setScalar(.01);if(!mini)scene.add(d);
+    for(let i=0;i<n;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:gasT[i&1],transparent:true,depthWrite:false,opacity:0}));const a=i*2.4,q=i<n-1?Math.sqrt((i+.5)/(n-1))*.80:0;s.material.rotation=rr(-.4,.4);scene.add(s);p.push({s,a,q,h:mouth?rr(-.08,.14):mini?rr(.22,.4)+(1-q)*.2:rr(.62,.74)+(1-q)*rr(0,.6),z:rr(1.1,1.4)*r/3,w:rr(0,6),o:i*.018})}
+    gases.push({x,y:f,z,r,T:T_,t:0,d,p,n:mini?1e9:.7,mini,al:mini?mouth?.7:.45:.62})}   // no skulls on spit
+  function gasTick(dt){for(let i=gases.length-1;i>=0;i--){const q=gases[i];q.t+=dt;if(q.t>=q.T){gasEnd(q);gases.splice(i,1);continue}const end=Math.min(1,(q.T-q.t)/(q.mini==='mouth'?.35:1.1)),g=1-Math.pow(1-Math.min(1,q.t/.55),3);q.d.scale.setScalar(Math.max(.01,q.r*g*(.4+.6*end)));
+      for(const p of q.p){const k=1-Math.pow(1-clamp((q.t-p.o)/.6,0,1),3),a=p.a+q.t*.10,R=p.q*q.r*k,s=p.s;s.position.set(q.x+Math.cos(a)*R,q.y+p.h*(.5+.5*k)+Math.sin(q.t*.9+p.w)*.07,q.z+Math.sin(a)*R);s.scale.setScalar(p.z*(.25+.75*k)*(.35+.65*end));const c=s.position.distanceTo(camera.position);s.material.opacity=q.al*Math.min(1,k*3)*end*clamp((c-.7)/1.5,.10,1)}
       q.n-=dt;if(q.n<0&&end>=1){q.n=rr(.8,1.3);const a=rr(0,6.28),R=q.r*.7*Math.sqrt(Math.random());spr(skullT,q.x+Math.cos(a)*R,q.y+1.45,q.z+Math.sin(a)*R,.40,1.3,{r:rr(-.2,.2),vy:.55,grow:.05})}}}
   let was='';function tick(dt){tickS(dt);tickB(dt);gasTick(dt);gunsTick();if(state!==was){if(state==='menu'||(state==='play'&&was!=='paused'&&was!=='draft')){for(const q of gases)gasEnd(q);gases.length=0}if(state==='menu'||(state==='play'&&was!=='paused'&&was!=='draft'))for(const m of marks)m.visible=false;was=state}}
   return{tick,spr,T,gas,clutter,get impact(){return imp}}
@@ -881,10 +882,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=490849b7d5');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=490849b7d5'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=08f2089cd1');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=08f2089cd1'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=490849b7d5'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=08f2089cd1'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -928,7 +929,9 @@ const ZR=(()=>{
   (async()=>{try{const d=parse(await again(()=>shapes('dogs')))[0];delete M.dog;const L=[0,1,2].map(i=>({...d,pic:'dog'+i}));await Promise.all(L.map(m=>again(()=>picture(m))));dogs=L}catch(e){console.warn('dog models not loaded, using the older ones')}})();
   const sh=spawnHound;spawnHound=function(o){const n=enemies.length,r=sh(o);if(enemies.length>n){const e=enemies[enemies.length-1];if(e.hound){dressDog(e);hush(e)}}return r};
   const sz=spawnZombie;spawnZombie=function(o,mk){if(!o&&!(ready&&dogs)){const t=performance.now();if(t-said>5000){said=t;banner('Loading the zombies...')}return false}const n=enemies.length,r=sz(o,mk);if(enemies.length>n){const e=enemies[enemies.length-1];dress(e);hush(e)}return r};
-  return{tick,dress,M,done,weigh,ink,INKU,fine,get ready(){return ready}}
+  // [V38] every zombie and dog at every level of detail, for the warm-up in js/start.js
+  const all=()=>[...Object.values(M),...(dogs||[])],sample=()=>{const G=new THREE.Group();for(const m of all()){const t=material(m),sk=new THREE.Skeleton(Array.from({length:20},()=>new THREE.Bone()));for(const[g,a]of[[m.geo[1],t],[m.geo[2],t],[m.geo[0],ink]]){if(!g)continue;const q=new THREE.SkinnedMesh(g,a);q.bind(sk,new THREE.Matrix4());q.castShadow=q.receiveShadow=a!==ink;G.add(q)}}return G};
+  return{tick,dress,M,all,sample,done,weigh,ink,INKU,fine,get ready(){return ready}}
 })();
 /* ---------- [V7] weapon animation: hands, reloads you can follow, and a flash, kick, casing and tracer of its own for every gun.
    Only drawing changes: reload times, damage, spread and where the sights sit stay with the game code. ---------- */
@@ -1301,7 +1304,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=490849b7d5'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=08f2089cd1'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows

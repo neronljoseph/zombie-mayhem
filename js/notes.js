@@ -4,6 +4,12 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-spitsmoke',title:'Smoking spit',date:'January 1, 2027',at:'2027-01-01T01:28Z',items:[
+  'Spitters now cough up a puff of green smoke when they fire, and their spit leaves smoke where it lands.']},
+{id:'2026-12-31-nohitch',title:'Fewer sudden stutters',date:'December 31, 2026',at:'2027-01-01T01:27Z',items:[
+  'Zombies, guns and effects are now made ready before the round starts, so the game no longer pauses the first time one shows up.',
+  'Three corners where zombies could not reach you are closed.',
+  'The headband looks right on the Afro.']},
 {id:'2027-01-01-fpscorner',title:'Move the frame rate counter',date:'January 1, 2027',at:'2027-01-01T00:51Z',items:[
   'Put the frame rate counter in any corner: Settings, Visuals, Counter position.']},
 {id:'2026-12-31-motionblur',title:'Motion blur and a better beard',date:'December 31, 2026',at:'2027-01-01T00:39Z',items:[
