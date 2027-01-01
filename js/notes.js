@@ -4,6 +4,9 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-roundstart',title:'Smoother round starts',date:'January 1, 2027',at:'2027-01-01T19:13Z',items:[
+  'Fixed: the game could drop frames when the first zombies of each round came in.',
+  'Anti-aliasing now goes off by itself if the game can\'t keep up, instead of causing a stop.']},
 {id:'2027-01-01-benchfix',title:'Benchmark and full screen fixes',date:'January 1, 2027',at:'2027-01-01T15:53Z',items:[
   'Fixed: after a benchmark the picture could freeze or go black until you reloaded.',
   'Escape during the benchmark now opens the pause menu, and paused time is not counted.',

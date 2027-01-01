@@ -93,7 +93,7 @@ ${MERGED?`   #ifndef USE_MAP
     if(p>0&&e>R.length&&B.includes('if ( directLight.visible && receiveShadow )'))C.lights_fragment_begin=A+B+S.slice(e);else console.warn('VIS: light shortcut not applied')}
   const nzR=new THREE.WebGLRenderTarget(1024,1024,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,format:THREE.RGBAFormat,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:false});nzR.texture.clone=()=>nzR.texture;
   for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.nzT={value:nzR.texture};
-  if(MERGED){const sfX=new THREE.TextureLoader().load('models/mix/surf.webp?v=c567185b0f');sfX.wrapS=sfX.wrapT=THREE.RepeatWrapping;sfX.anisotropy=8;sfX.clone=()=>sfX;for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.sfT={value:sfX}}
+  if(MERGED){const sfX=new THREE.TextureLoader().load('models/mix/surf.webp?v=e224c2f165');sfX.wrapS=sfX.wrapT=THREE.RepeatWrapping;sfX.anisotropy=8;sfX.clone=()=>sfX;for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.sfT={value:sfX}}
   // --- atmosphere per zone (read every frame by updateEnv)
   Object.assign(ENV.in,MERGED?{bg:0x6f7d96,n:6,f:58,h:.34,s:.10}:{bg:0x2b2c4a,n:12,f:70,h:.30});Object.assign(ENV.dark,{bg:0x1f2440,n:7,f:44,h:.22});Object.assign(ENV.out,{bg:0x3b4a78,n:22,f:140,h:.40,s:.36});
   Object.assign(HOUND_ENV.in,{bg:0x25304a,n:8,f:42,h:.26});Object.assign(HOUND_ENV.dark,{bg:0x1f2a40,n:6,f:34,h:.22});Object.assign(HOUND_ENV.out,{bg:0x2c3a58,n:12,f:80,h:.34});
@@ -243,14 +243,15 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
     const ok=SET.mb>0&&MB.has&&!jump&&state==='play'&&tier>1&&dt>.001&&dt<.12&&d>2e-4;
     MB.pv.copy(camera.matrixWorldInverse);MB.pp.copy(MB.cp);MB.has=true;smear.uniforms.k.value=Math.min(1.2,.0105/Math.max(dt,.001))*(1-.6*adsK)*SET.mb/50;return ok}
   let tier=-1,slow=0,cut=0,frames=0;
-  function setTier(){if(GQ.q!==SET.q){GQ.q=SET.q;cut=0;slow=frames=0;tier=-1}GQ.cut=cut;const U=ULTRA(),base=SET.q==='low'?0:SET.q==='medium'?1:SET.q==='ultra'&&(U||cut)?3:2,t=Math.max(0,base-cut);if((U||t!==tier)&&Math.abs(renderer.getPixelRatio()-pixRatio())>.01)renderer.setPixelRatio(pixRatio());if(t===tier)return;tier=t;
+  function setTier(){if(GQ.q!==SET.q){GQ.q=SET.q;cut=0;aaOut=false;slow=frames=0;tier=-1}if(!SET.fxaa)aaOut=false;GQ.cut=cut+(aaOut?1:0);const U=ULTRA(),base=SET.q==='low'?0:SET.q==='medium'?1:SET.q==='ultra'&&(U||cut)?3:2,t=Math.max(0,base-cut);if((U||t!==tier)&&Math.abs(renderer.getPixelRatio()-pixRatio())>.01)renderer.setPixelRatio(pixRatio());if(t===tier)return;tier=t;
     LS.visible=U;FX.clutter(U);fine(U);
     torch.castShadow=t>0;torch.shadow.mapSize.setScalar(t>2?2048:t>1?1024:512);if(torch.shadow.map){torch.shadow.map.dispose();torch.shadow.map=null}
     pl.forEach((p,i)=>p.l.visible=i<(t>1?5:t?3:2));post.uniforms.q1.value=t>1?1:0}
   // drop detail by itself if the computer can't keep up (never changes the player's setting)
   // [V40] Very High stays as chosen. Each step down changes the lamps, and the graphics card then has to prepare everything again (a stop of seconds), so only three slow stretches in a row count
   let bad=0;
-  function watch(dt){if(state!=='play'||document.hidden||window.BENCHING||SET.q==='ultra'&&!document.body.classList.contains('mobile')){slow=frames=bad=0;return}frames++;slow+=dt;if(slow>=4){bad=frames>8&&frames/slow<36&&tier>0?bad+1:0;if(bad>=3){cut++;bad=0}slow=frames=0}}
+  function watch(dt){if(state!=='play'||document.hidden||window.BENCHING||SET.q==='ultra'&&!document.body.classList.contains('mobile')){slow=frames=bad=0;return}frames++;slow+=dt;if(slow>=4){bad=frames>8&&frames/slow<36&&tier>0?bad+1:0;if(bad>=3){if(SET.fxaa&&!aaOut)aaOut=true;else cut++;bad=0}slow=frames=0}}
+  let aaOut=false;  // [V46] the smoothing pass goes before any lamp does: switching it off rebuilds nothing. Back with the next page load, or when the switch or the level is changed
   let W=0,H=0;const sz=new THREE.Vector2();
   const pass=(m,to)=>{q.material=m;renderer.setRenderTarget(to);renderer.render(qs,qc)};
   // [V40] With a wall right in front, the gun, hands and hammer are drawn smaller and nearer to the eye by the same amount. They look the same on screen, but no longer reach into the wall
@@ -266,7 +267,7 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
     camera.near=tkN*k;camera.updateProjectionMatrix();return k}
   function untuck(){for(const[c,x,y,z,a,b,d]of TK){c.position.set(x,y,z);c.scale.set(a,b,d);c.updateMatrixWorld(true)}}   // the near limit goes back once the picture is finished
   // [V41] The edge smoothing of Very High as a choice for the other levels, off by default
-  {const mbR=$('s-mb-row'),r=document.createElement('div');r.className='srow';r.innerHTML='<label for="s-fxaa">Anti-aliasing</label><input type="checkbox" id="s-fxaa">';r.title='Smooths jagged edges, for a small cost in speed. Very High always has it';mbR.parentNode.insertBefore(r,mbR);const c=r.querySelector('input');c.checked=SET.fxaa;c.addEventListener('change',()=>{SET.fxaa=c.checked;saveSet()})}
+  {const mbR=$('s-mb-row'),r=document.createElement('div');r.className='srow';r.innerHTML='<label for="s-fxaa">Anti-aliasing</label><input type="checkbox" id="s-fxaa">';r.title='Smooths jagged edges, for a small cost in speed. Very High always has it. Goes off by itself if the game can\'t keep up';mbR.parentNode.insertBefore(r,mbR);const c=r.querySelector('input');c.checked=SET.fxaa;c.addEventListener('change',()=>{SET.fxaa=c.checked;saveSet()})}
   function frame(dt,now){
     setTier();watch(dt);powerTick(dt);lampTick(dt);lampShadow(dt);torch.shadow.autoUpdate=torch.intensity>5e-4||!torch.shadow.map;FX.tick(dt);ZA.pre(dt);WA.tick(dt);ZM.tick(enemies,dt,camera.position);ZM.tick(menuZ,dt,camera.position);ZR.tick(enemies,camera.position);groundShadows();if(state==="menu")ZR.tick(menuZ,camera.position);sky.position.copy(camera.getWorldPosition(cp));sky.material.uniforms.t.value=now/1000;
     renderer.getDrawingBufferSize(sz);if(sz.x!==W||sz.y!==H){W=sz.x;H=sz.y;rt.setSize(W,H);bA.setSize(W>>2,H>>2);bB.setSize(W>>2,H>>2)}
@@ -274,7 +275,7 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
     renderer.setRenderTarget(rt);const tk=tuck();renderer.render(scene,camera);if(tk<1)untuck();
     if(MERGED||!INK){blur.uniforms.c.value=rt.texture;blur.uniforms.th.value=MERGED?.86:.80;blur.uniforms.d.value.set(5/W,0);pass(blur,bA);blur.uniforms.c.value=bA.texture;blur.uniforms.th.value=0;blur.uniforms.d.value.set(0,5/H);pass(blur,bB);blur.uniforms.c.value=bB.texture;blur.uniforms.d.value.set(9/W,0);pass(blur,bA)}
     const u=post.uniforms;u.px.value.set(1/W,1/H);u.cam.value.set(camera.near,camera.far);if(MERGED){const w=W>>1,h=H>>1;if(aoT.width!==w||aoT.height!==h)aoT.setSize(w,h);const a=aoM.uniforms;a.px.value.set(1/w,1/h);a.cam.value.copy(u.cam.value);a.asp.value=W/H;pass(aoM,aoT)}u.t.value=now/1000;u.im.value=FX.impact;u.w.value=Math.max(1,H/800);
-    const mb=blurOn(dt),U=ULTRA()||SET.fxaa;if((mb||U)&&(rtF.width!==W||rtF.height!==H))rtF.setSize(W,H);if(mb&&U&&(rtG.width!==W||rtG.height!==H))rtG.setSize(W,H);if(mb){const b=smear.uniforms;b.c.value=(U?rtG:rtF).texture;b.asp.value=W/H;b.H.value=H}
+    const mb=blurOn(dt),U=ULTRA()||SET.fxaa&&!aaOut;if((mb||U)&&(rtF.width!==W||rtF.height!==H))rtF.setSize(W,H);if(mb&&U&&(rtG.width!==W||rtG.height!==H))rtG.setSize(W,H);if(mb){const b=smear.uniforms;b.c.value=(U?rtG:rtF).texture;b.asp.value=W/H;b.H.value=H}
     if(U){soft.uniforms.px.value.set(1/W,1/H);pass(post,rtF);pass(soft,mb?rtG:null)}else pass(post,mb?rtF:null);if(mb)pass(smear,null);if(tk<1){camera.near=tkN;camera.updateProjectionMatrix()}ZA.post();
   }
   return{style,frame,warm(to){if(tier>1)pass(smear,to)},get tier(){return tier}};
@@ -936,10 +937,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=c567185b0f');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+MERGEP('z-'+(m.pic||m.k))+'.webp?v=c567185b0f'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=e224c2f165');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+MERGEP('z-'+(m.pic||m.k))+'.webp?v=e224c2f165'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+MERGEP('z-'+m.k+'-fine')+'.webp?v=c567185b0f'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+MERGEP('z-'+m.k+'-fine')+'.webp?v=e224c2f165'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -1396,7 +1397,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=c567185b0f'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=e224c2f165'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
