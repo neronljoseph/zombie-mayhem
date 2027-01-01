@@ -9,7 +9,7 @@ const SVOL={g:.62,g_bow:.8,g_launcher:1,g_zap:.5,g_pistol:.5,g_smg:.46,g_burst:.
 const SRNG={coil_hop:34,mk_yell:40,mk_wind:20,mk_note:38,mk_clap:34,up_shock:28,up_burn:26,up_burst:36,up_frost:26,knife:12,knife_hit:22,plank_set:24,hammer:34,hammer_last:34,g:70,boom:90,bang:60,thunder:200,boss:60,howl:80,slam:50,brute:34,board_break:32,step:16,shuffle:17,stomp:26,casing:10,chopper:80};     // how far each one carries, in metres (default 26)
 let ac=null,muted=false,master=null;
 const AU={buf:null,base:0,fail:false,last:{},at:{},live:0,amb:{}};
-(async()=>{try{const r=await fetch('sound/pack4.mp3?v=45a34780a6');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
+(async()=>{try{const r=await fetch('sound/pack4.mp3?v=16207c917d');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
   const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.35)i++;if(i>b.sampleRate)throw 0;AU.base=i/b.sampleRate;AU.buf=b}catch(e){AU.fail=true}})(); // a click at the start marks zero, since browsers pad MP3s differently
 function audioInit(){ // from a click or key press
   try{const s=navigator.audioSession;if(s&&s.type!=='playback')s.type='playback'}catch(e){}   // iPhone: play even with the ringer switched to silent
@@ -32,20 +32,20 @@ const sget=(t,n,d)=>t[n]!==undefined?t[n]:t[n.split('_')[0]]!==undefined?t[n.spl
 function sfx(name,o={}){
   if(!ac||muted||ac.state!=='running')return;const list=SMAP[name];if(!list)return;
   if(!AU.buf){if(AU.fail&&!o.ui)sfxPlain(name,o);return}
-  const now=ac.currentTime,t=now+(o.d||0),gap=o.gap===undefined?.025:o.gap;if(t-(AU.at[name]||-9)<gap||(AU.live>44&&name[0]!=='g'))return;
+  const now=ac.currentTime,t=now+(o.d||0),gap=o.gap===undefined?.025:o.gap;if(t-(AU.at[name]||-9)<gap||(AU.live>44&&name[0]!=='g'&&!name.startsWith('cat_')))return;
   let v=sget(SVOL,name,.5)*(o.v===undefined?1:o.v),pan=o.pan||0,cut=0,far=0;
   if(o.x!==undefined){const dy=Math.abs((o.y===undefined?P.y:o.y)-P.y),dist=Math.hypot(o.x-P.x,o.z-P.z,dy*1.6),R=sget(SRNG,name,26);if(dist>R)return;
     far=dist/R;v*=(1-far*far)/(1+Math.pow(dist/(R*.22),1.4));pan=dist<.8?0:panOf(o.x,o.z)*Math.min(1,dist/3);cut=15000*Math.pow(.13,far);
     // front or back: what is behind you comes through dull and a little quieter, what is ahead stays crisp
-    const back=dist<.8?0:clamp((.2-Math.cos(bearing(o.x,o.z)))/.8,0,1),dull=name.startsWith('g_')?1800:900;if(back){if(cut>dull)cut*=Math.pow(dull/cut,back);v*=1-.3*back}
+    const back=dist<.8?0:clamp((.2-Math.cos(bearing(o.x,o.z)))/.8,0,1),dull=name.startsWith('g_')||name.startsWith('cat_')?1800:900;if(back){if(cut>dull)cut*=Math.pow(dull/cut,back);v*=1-.3*back}
     if(dist>2&&(dy>2.4||blockedLine(o.x,o.z,P.x,P.z,o.y===undefined?P.y:o.y,P.y))){cut=Math.min(cut,name[0]==='g'?3200:1700);v*=.8}}      // behind a wall or on another floor
   if(v<.004)return;AU.at[name]=t;
   let i=Math.floor(Math.random()*list.length);if(list.length>1&&i===AU.last[name])i=(i+1)%list.length;AU.last[name]=i;
-  const j=o.j===undefined?.05:o.j,s=ac.createBufferSource(),g=ac.createGain();s.buffer=AU.buf;s.playbackRate.value=(o.r||1)*(1+rr(-j,j));g.gain.value=v;s.connect(g);
+  let bank;const j=o.j===undefined?.05:o.j,s=ac.createBufferSource(),g=ac.createGain();bank=name.startsWith('cat_')?CAT:AU;s.buffer=bank.buf;s.playbackRate.value=(o.r||1)*(1+rr(-j,j));g.gain.value=v;s.connect(g);
   let out=g;if(cut){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=cut;out.connect(f);out=f}
   if(pan&&ac.createStereoPanner){const p=ac.createStereoPanner();p.pan.value=clamp(pan,-1,1);out.connect(p);out=p}
   out.connect(o.ui?AU.ui:AU.world);if(!o.ui&&!o.dry)out.connect(AU.verb);
-  AU.live++;s.onended=()=>{AU.live--;g.disconnect();if(out!==g)out.disconnect()};s.start(t,AU.base+list[i][0],list[i][1]);return s}
+  AU.live++;s.onended=()=>{AU.live--;g.disconnect();if(out!==g)out.disconnect()};s.start(t,bank.base+list[i][0],list[i][1]);return s}
 function sfxPlain(name,o){const g=name[0]==='g';if(g||name==='boom')snd(g?160:80,g?.12:.5,'sawtooth',.12*(o.v||1),.3)}                                  // only if the sound file could not load
 // plain synth beep, kept for quick placeholders: prefer sfx()
 function snd(f,d,type='triangle',v=.07,slide=.5,pan=0){
@@ -101,7 +101,7 @@ function ambience(dt,play,t){
 /* ---------- announcer: an old school-speaker voice for the hound wave and the power-ups (sound/voice2.mp3, cut up by VMAP) ---------- */
 const VMAP={"intro":[0.2,7.345],"hounds":[7.695,1.8346],"ammo":[9.6796,1.7843],"insta":[11.6139,1.7368],"dbl":[13.5007,1.6657],"nuke":[15.3165,1.3217],"carp":[16.7882,1.666],"sale":[18.6042,1.6663]};
 const VO={buf:null,base:0};
-(async()=>{try{const r=await fetch('sound/voice2.mp3?v=45a34780a6');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
+(async()=>{try{const r=await fetch('sound/voice2.mp3?v=16207c917d');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
   const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.35)i++;if(i>b.sampleRate)throw 0;VO.base=i/b.sampleRate;VO.buf=b}catch(e){}})();
 function voPlay(n,at,v){const[o,d]=VMAP[n],s=ac.createBufferSource(),g=ac.createGain();s.buffer=VO.buf;g.gain.value=v;s.connect(g);g.connect(AU.ui);s.onended=()=>g.disconnect();s.start(at,VO.base+o,d);return d}
 // say a line, d seconds from now; lines queue up rather than talk over each other, and music dips under them
@@ -114,6 +114,12 @@ function houndIntro(){
   if(!ac||muted||ac.state!=='running')return;
   if(!VO.buf){sfx('thunder',{v:1.1,j:0});sfx('howl',{v:1.6,d:.9,gap:.5});sfx('howl',{v:1,d:1.7,r:1.18,pan:.6,gap:.5});return}
   voPlay('intro',ac.currentTime,.7);announce('hounds',1.5)}
+
+/* ---------- Mr Biscuit's sounds (sound/cat1.mp3): added to SMAP so sfx('cat_meow'|'cat_hiss'|'cat_purr') plays them once loaded ---------- */
+const CAT={buf:null,base:0},CMAP={"cat_meow":[[0.2,0.9021],[1.2521,1.35],[2.7521,2.0709]],"cat_hiss":[[4.9729,0.845]],"cat_purr":[[5.968,1.8]]};
+Object.assign(SVOL,{cat_meow:1.4,cat_hiss:.8,cat_purr:.9});Object.assign(SRNG,{cat_meow:50,cat_hiss:24,cat_purr:14});
+(async()=>{try{const r=await fetch('sound/cat1.mp3?v=16207c917d');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
+  const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.35)i++;if(i>b.sampleRate)throw 0;CAT.base=i/b.sampleRate;CAT.buf=b;Object.assign(SMAP,CMAP)}catch(e){}})();
 
 /* ---------- [Z31] music: a sneaky plucked-string tune in A minor that wakes up with the fight ---------- */
 const MU={i:0,next:0,mot:0};

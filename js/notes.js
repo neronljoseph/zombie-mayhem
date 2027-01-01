@@ -4,11 +4,12 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
-{id:'2027-01-01-shuttle',title:'New map: Space Shuttle',date:'January 1, 2027',at:'2027-01-01T21:30Z',items:[
+{id:'2027-01-01-shuttle2',title:'New map: Space Shuttle',date:'January 1, 2027',at:'2027-01-01T21:58Z',items:[
   'A new map in orbit: nine rooms on three levels, with a flight deck, living quarters, a cargo bay and an engine room.',
   'Gravity is low in the cargo bay. Jump higher, float down from the balcony, and watch what happens to the zombies you drop.',
   'Blow the airlock doors to throw the zombies inside out into space.',
-  'Fuel the escape pod, find the captain\'s note for the launch code, hold out, and get away. The note moves every match.']},
+  'Fuel the escape pod, find the captain\'s note for the launch code, hold out, and get away. The note moves every match.',
+  'Fixed a few corners on the new map where zombies could not reach you.']},
 {id:'2027-01-01-aimfix',title:'Controller headshots and tablet fix',date:'January 1, 2027',at:'2027-01-01T21:20Z',items:[
   'Controller aim assist no longer moves the spot that counts as a headshot. Shots at the head you see now count.',
   'The tablet map can no longer be opened while you are knocked down.']},
