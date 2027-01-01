@@ -39,21 +39,25 @@ function start(){
   const gl=renderer.getContext(),tq=gl.getExtension('EXT_disjoint_timer_query_webgl2'),info=renderer.info;info.autoReset=false;window.BENCHING=true;
   const u0=B.update0;update=dt=>hold(dt,u0);
   loop=function(now){
-    if(!B){return}
+    // this frame was already asked for when the run ended: hand it to the game's own loop, or drawing stops for good
+    if(!B){loop(now);return}
+    // Esc pauses, as in a round: paused time is not counted, and the first half second back is left out
+    if(state==='paused'){B.last=0;B.skip=.5;B.note.style.display='none';B.loop0(now);return}
     if(state!=='play'){B.loop0(now);finish(true);return}
-    const dt=B.last?(now-B.last)/1000:0;B.last=now;B.clock+=Math.min(dt,.1);B.t+=Math.min(dt,.25);
+    B.note.style.display='';
+    const dt=B.last?(now-B.last)/1000:0;B.last=now;B.clock+=Math.min(dt,.1);if(B.skip>0)B.skip-=dt;else B.t+=Math.min(dt,.25);
     info.reset();let q=null;if(tq){q=gl.createQuery();gl.beginQuery(tq.TIME_ELAPSED_EXT,q)}
     const t0=performance.now();B.loop0(now);const js=performance.now()-t0;
     if(q){gl.endQuery(tq.TIME_ELAPSED_EXT);B.wait.push([q,B.cur])}
     while(B.wait.length&&gl.getQueryParameter(B.wait[0][0],gl.QUERY_RESULT_AVAILABLE)){const[w,c]=B.wait.shift();if(!gl.getParameter(tq.GPU_DISJOINT_EXT))c.gpu.push(gl.getQueryParameter(w,gl.QUERY_RESULT)/1e6);gl.deleteQuery(w)}
-    const c=B.cur;if(B.t>WARM&&dt){c.dt.push(dt*1000);c.js.push(js);c.calls+=info.render.calls;c.tris+=info.render.triangles;c.tier=VIS.tier}
-    B.note.textContent='Benchmark '+(B.i+1)+' of '+STEPS.length+': '+STEPS[B.i][0]+' · hands off · Esc stops';
+    const c=B.cur;if(B.t>WARM&&dt&&!(B.skip>0)){c.dt.push(dt*1000);c.js.push(js);c.calls+=info.render.calls;c.tris+=info.render.triangles;c.tier=VIS.tier}
+    B.note.textContent='Benchmark '+(B.i+1)+' of '+STEPS.length+': '+STEPS[B.i][0]+' · hands off · Esc pauses';
     if(B.t>=WARM+RUN){if(B.i+1<STEPS.length)enter(B.i+1);else finish(false)}};
   enter(0)}
 function finish(stopped){
   const b=B;if(!b)return;clear();B=null;
   update=b.update0;loop=b.loop0;Math.random=b.rnd;renderer.info.autoReset=true;window.BENCHING=false;b.note.remove();
-  if(state==='play')pauseGame();showMenu();
+  if(state==='play')pauseGame();if(state!=='menu')showMenu();
   if(stopped){popup('Benchmark stopped','#fff');return}
   results(b)}
 function results(b){

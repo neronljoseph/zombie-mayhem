@@ -18,13 +18,13 @@ const GART=(()=>{
     10:{n:'dbarrel',at:u=>({hinge:u.hinge}),keep:q=>within(q,...X.dbs,...X.dbr)},
     11:{n:'launcher',at:u=>({cyl:u.cyl}),keep:q=>within(q,X.gl)}};
   const ON={};let fineOn=ULTRA();
-  const pic=(i,fine)=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src='models/'+MERGEP('g-'+C[i].n+(fine?'-fine':''))+'.webp?v=ea418a099f'});
+  const pic=(i,fine)=>new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src='models/'+MERGEP('g-'+C[i].n+(fine?'-fine':''))+'.webp?v=c567185b0f'});
   const file=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u);return r.json()}).then(j=>Uint8Array.from(atob(j.b),c=>c.charCodeAt(0)).buffer);
   function parts(b){const hl=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,hl)));let o=4+hl;const R={};
     for(const h of H){const G=new THREE.BufferGeometry(),P=new Int16Array(b,o,h.v*3);o+=h.v*6;const U=new Uint16Array(b,o,h.v*2);o+=h.v*4;const I=new Uint16Array(b,o,h.i);o+=h.i*2;const N=new Int8Array(b,o,h.v*3);o+=h.v*3;o=4+hl+((o-4-hl+3)&~3);
       G.setAttribute('position',new THREE.BufferAttribute(Float32Array.from(P,v=>v/40000),3));G.setAttribute('uv',new THREE.BufferAttribute(U,2,true));G.setAttribute('normal',new THREE.BufferAttribute(N,3,true));G.setIndex(new THREE.BufferAttribute(I,1));R[h.n]=G}
     return R}
-  async function load(i){if(ON[i])return ON[i].p;const c=C[i],rec=ON[i]={};return rec.p=(async()=>{const[b,im]=await Promise.all([file(DIR+c.n+'.json?v=ea418a099f'),pic(i,false)]);
+  async function load(i){if(ON[i])return ON[i].p;const c=C[i],rec=ON[i]={};return rec.p=(async()=>{const[b,im]=await Promise.all([file(DIR+c.n+'.json?v=c567185b0f'),pic(i,false)]);
       const tx=new THREE.Texture(im);tx.flipY=false;tx.anisotropy=8;tx.needsUpdate=true;rec.tx=tx;const mat=new THREE.MeshStandardMaterial({map:tx,metalness:.12,roughness:.6,emissive:0x0c0d10});
       const g=guns[i],u=g.userData,m=u.model,G=parts(b),out=[];m.traverse(q=>{if(q.isMesh&&!BR(q)&&!within(q,...m.children.filter(k=>k.userData.hand))&&!q.geometry.attributes.color&&!(c.keep&&c.keep(q,u)))out.push(q)});for(const q of out)q.parent.remove(q);
       const at=c.at(u),M={};for(const n in G){const q=new THREE.Mesh(G[n],mat);q.name=n;M[n]=q;(at[n]||m).add(q);if(n==='far')q.visible=false}

@@ -312,9 +312,10 @@ showSet('visuals');
 function applySet(){if(master)master.gain.value=muted?0:SET.vol/100;renderer.setPixelRatio(pixRatio());if(state!=='play'){camera.fov=SET.fov;camera.updateProjectionMatrix()}}
 for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%'],['s-aas','aas','%'],['s-mb','mb','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
 {const o=document.createElement('option');o.value='ultra';o.textContent=MOBILE?'Very High (strong phones)':'Very High (strong PCs)';$('s-q').appendChild(o);$('s-q').title='Very High steps down to High by itself if the game runs below 36 frames a second'}
-$('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});/* [Z70] full screen during a round (a setting, on by default). Browsers only allow it from a click, tap or key, never from
+$('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});/* [Z70] full screen during a round (a setting, off unless switched on: Neron).
+   Saved as fs, so that the old on-by-default choice is forgotten. Browsers only allow it from a click, tap or key, never from
    a controller button, so any of those during a match brings it back. iPhone browsers have no full screen for web pages */
-function goFull(){const d=document,el=d.documentElement;if(!SET.full||d.fullscreenElement||!el.requestFullscreen)return;
+function goFull(){const d=document,el=d.documentElement;if(!SET.fs||d.fullscreenElement||!el.requestFullscreen)return;
   try{const r=el.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>window.screen.orientation&&window.screen.orientation.lock&&touch.on&&window.screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 for(const ev of['pointerup','touchend','keydown'])addEventListener(ev,e=>{if(state==='play'&&e.key!=='Escape')goFull()},{capture:true,passive:true});
 if(!document.documentElement.requestFullscreen)$('s-full-row').style.display='none';
@@ -344,9 +345,9 @@ if(!document.documentElement.requestFullscreen)$('s-full-row').style.display='no
  const show=()=>{el.hidden=!SET.fps;if(SET.fps&&!id){t0=0;el.textContent='Measuring';place();id=requestAnimationFrame(tick)}else if(!SET.fps&&id){cancelAnimationFrame(id);id=0}};
  $('s-fps').checked=SET.fps;$('s-fps').addEventListener('change',()=>{SET.fps=$('s-fps').checked;saveSet();show()});
  $('s-fpsc').value=SET.fpsc;$('s-fpsc').addEventListener('change',()=>{SET.fpsc=$('s-fpsc').value;saveSet();place()});LOADED.then(show)}
-$('s-full').checked=SET.full;$('s-full').addEventListener('change',()=>{SET.full=$('s-full').checked;saveSet();if(!SET.full&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})});
+$('s-full').checked=SET.fs;$('s-full').addEventListener('change',()=>{SET.fs=$('s-full').checked;saveSet();if(!SET.fs&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})});
 // Android with only a controller: say that one tap is needed
-LOADED.then(()=>{let told=false;setInterval(()=>{if(told||!MOBILE||state!=='play'||!SET.full||document.fullscreenElement||!document.documentElement.requestFullscreen||!document.body.classList.contains('padding'))return;told=true;popup('Tap the screen once for full screen','#fff')},1000)});
+LOADED.then(()=>{let told=false;setInterval(()=>{if(told||!MOBILE||state!=='play'||!SET.fs||document.fullscreenElement||!document.documentElement.requestFullscreen||!document.body.classList.contains('padding'))return;told=true;popup('Tap the screen once for full screen','#fff')},1000)});
 $('s-mb-row').title='0% is off. Used on High and Very High';   // [V37] visuals.js
 $('s-aa').checked=SET.aa;$('s-aa').addEventListener('change',()=>{SET.aa=$('s-aa').checked;saveSet()});$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});
 applySet();

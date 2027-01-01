@@ -4,6 +4,10 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-benchfix',title:'Benchmark and full screen fixes',date:'January 1, 2027',at:'2027-01-01T15:53Z',items:[
+  'Fixed: after a benchmark the picture could freeze or go black until you reloaded.',
+  'Escape during the benchmark now opens the pause menu, and paused time is not counted.',
+  'The game no longer goes full screen by itself. You can switch it on in Settings.']},
 {id:'2027-01-01-leap',title:'Megas leap further',date:'January 1, 2027',at:'2027-01-01T14:52Z',items:[
   'The mega zombie now leaps at you from almost twice as far, up to 18 meters. Further leaps go higher and take a little longer, so watch for the red circle.']},
 {id:'2027-01-01-mega',title:'The new mega zombie',date:'January 1, 2027',at:'2027-01-01T14:38Z',items:[
