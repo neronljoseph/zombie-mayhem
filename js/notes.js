@@ -4,6 +4,8 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-fpscorner',title:'Move the frame rate counter',date:'January 1, 2027',at:'2027-01-01T00:51Z',items:[
+  'Put the frame rate counter in any corner: Settings, Visuals, Counter position.']},
 {id:'2026-12-31-motionblur',title:'Motion blur and a better beard',date:'December 31, 2026',at:'2027-01-01T00:39Z',items:[
   'The view blurs a little when you turn fast. Your gun stays sharp.',
   'Settings, Visuals has a Motion blur slider, from 0% (off) to 100%. It works on High and Very High.',

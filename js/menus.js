@@ -320,12 +320,26 @@ for(const ev of['pointerup','touchend','keydown'])addEventListener(ev,e=>{if(sta
 if(!document.documentElement.requestFullscreen)$('s-full-row').style.display='none';
 /* [Z75] frame rate counter (Neron), off by default. Frames are counted over each half second; the text is the only thing
    touched, and nothing runs while it is off. The quality shown is the one being drawn, which visuals.js may have lowered */
-{const el=document.createElement('div');el.id='fps';el.style.cssText='position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;font:700 13px/1.3 monospace;color:#fff;background:rgba(10,10,16,.75);padding:2px 8px;border-radius:5px;white-space:nowrap';el.hidden=true;document.body.appendChild(el);
+{const el=document.createElement('div');el.id='fps';el.style.cssText='position:fixed;z-index:60;pointer-events:none;font:700 13px/1.3 monospace;color:#fff;background:rgba(10,10,16,.75);padding:2px 8px;border-radius:5px;white-space:nowrap';el.hidden=true;document.body.appendChild(el);
  const Q=['Low','Medium','High','Very High'];let n=0,t0=0,id=0;
+ if(!['tl','tr','bl','br'].includes(SET.fpsc))SET.fpsc='tl';
+ /* sits in the chosen corner, then steps down (or up) past whatever is already there: HUD boxes, touch buttons, menu buttons */
+ const BUSY='#hud [id],#touch *,#ov h1,#ov #ov-msg,#ov #pcount,#ov #meta,#ov #dev,#ov label,#ov input,#ov.sub #card,button,.btn';
+ const place=()=>{if(el.hidden)return;const top=SET.fpsc[0]==='t',left=SET.fpsc[1]==='l',side=left?'left':'right';
+   el.style.left=el.style.right=el.style.top=el.style.bottom='';el.style[side]='max(12px,env(safe-area-inset-'+side+'))';el.style[top?'top':'bottom']='max(12px,env(safe-area-inset-'+(top?'top':'bottom')+'))';
+   const W=innerWidth,H=innerHeight,m=el.getBoundingClientRect(),boxes=[];
+   for(const o of document.querySelectorAll(BUSY)){if(o===el)continue;const r=o.getBoundingClientRect();
+     if(r.width&&r.height&&r.width*r.height<W*H*.6&&(!o.checkVisibility||o.checkVisibility({opacityProperty:true,visibilityProperty:true})))boxes.push(r)}
+   // distances are counted from the chosen corner: the closest free spot beside or below whatever is in the way
+   const B=boxes.map(r=>[left?r.left:W-r.right,left?r.right:W-r.left,top?r.top:H-r.bottom,top?r.bottom:H-r.top]),w=m.width,h=m.height,x0=left?m.left:W-m.right,y0=top?m.top:H-m.bottom;
+   const free=(x,y)=>x+w<W-4&&y+h<H-4&&!B.some(b=>b[1]>x-4&&b[0]<x+w+4&&b[3]>y-4&&b[2]<y+h+4),xs=[x0,...B.map(b=>b[1]+6)],ys=[y0,...B.map(b=>b[3]+6)];
+   let best=null,bd=1e9;for(const x of xs)for(const y of ys){const d=(x-x0)+(y-y0);if(x>=x0&&y>=y0&&d<bd&&free(x,y)){bd=d;best=[x,y]}}
+   if(best&&bd){el.style[side]=best[0]+'px';el.style[top?'top':'bottom']=best[1]+'px'}};
  const tick=now=>{id=requestAnimationFrame(tick);if(!t0||document.hidden){t0=now;n=0;return}n++;if(now-t0<500)return;
-   const q=Q[VIS.tier]||'';el.textContent=Math.round(n*1000/(now-t0))+' fps'+(q?' \u00b7 '+q:'')+(GQ.cut&&q?' (lowered to keep up)':'');t0=now;n=0};
- const show=()=>{el.hidden=!SET.fps;if(SET.fps&&!id){t0=0;el.textContent='Measuring';id=requestAnimationFrame(tick)}else if(!SET.fps&&id){cancelAnimationFrame(id);id=0}};
- $('s-fps').checked=SET.fps;$('s-fps').addEventListener('change',()=>{SET.fps=$('s-fps').checked;saveSet();show()});LOADED.then(show)}
+   const q=Q[VIS.tier]||'';el.textContent=Math.round(n*1000/(now-t0))+' fps'+(q?' \u00b7 '+q:'')+(GQ.cut&&q?' (lowered to keep up)':'');place();t0=now;n=0};
+ const show=()=>{el.hidden=!SET.fps;if(SET.fps&&!id){t0=0;el.textContent='Measuring';place();id=requestAnimationFrame(tick)}else if(!SET.fps&&id){cancelAnimationFrame(id);id=0}};
+ $('s-fps').checked=SET.fps;$('s-fps').addEventListener('change',()=>{SET.fps=$('s-fps').checked;saveSet();show()});
+ $('s-fpsc').value=SET.fpsc;$('s-fpsc').addEventListener('change',()=>{SET.fpsc=$('s-fpsc').value;saveSet();place()});LOADED.then(show)}
 $('s-full').checked=SET.full;$('s-full').addEventListener('change',()=>{SET.full=$('s-full').checked;saveSet();if(!SET.full&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})});
 // Android with only a controller: say that one tap is needed
 LOADED.then(()=>{let told=false;setInterval(()=>{if(told||!MOBILE||state!=='play'||!SET.full||document.fullscreenElement||!document.documentElement.requestFullscreen||!document.body.classList.contains('padding'))return;told=true;popup('Tap the screen once for full screen','#fff')},1000)});
