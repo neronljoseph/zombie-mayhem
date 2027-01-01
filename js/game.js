@@ -97,7 +97,9 @@ function update(dt){
   const tx=(fx*cy+fz*sy)/l*sp*(fx||fz?1:0),tz=(-fx*sy+fz*cy)/l*sp*(fx||fz?1:0);
   if(P.slideT>0){P.slideT-=dt;const f=Math.exp(-dt*1.6);P.vx*=f;P.vz*=f}
   else{const k=1-Math.exp(-dt*(P.air?3:(fx||fz?14:10)));P.vx+=(tx-P.vx)*k;P.vz+=(tz-P.vz)*k}
+  const bx0=P.x,bz0=P.z;
   {const n=Math.max(1,Math.ceil(Math.hypot(P.vx,P.vz)*dt/.2));for(let i=0;i<n;i++){P.x+=P.vx*dt/n;P.z+=P.vz*dt/n;{const y=P.y;P.y=jumpFeet();collide(P,.5);P.y=y}}}
+  zBlock(dt,Math.hypot(P.vx,P.vz)*dt,!!(fx||fz),bx0,bz0);
   // vertical: jump + gravity, land on floors, ramps and props
   if(keys.Space&&!P.air&&!P.jumpHeld&&P.crouch<.6&&!P.down){P.j0=P.y;P.vy=7.4*(CLS.has('athlete')?Math.SQRT2:1);P.air=true;P.slideT=0;sfx('jump',{dry:true})}
   P.jumpHeld=!!keys.Space;
@@ -237,10 +239,10 @@ function updateWorld(dt){
     if(e.fuse>=1){killEnemy(e,'burst','~');continue}                              // [Z48] after the switch: the else above belongs to e.zombie
     {let da=face-e.g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));e.g.rotation.y+=da*Math.min(1,dt*10)}
     e.stagT=Math.max(0,(e.stagT||0)-dt);if(e.kb){e.x+=e.kb[0]*dt*6;e.z+=e.kb[1]*dt*6;e.kb[0]*=Math.exp(-dt*8);e.kb[1]*=Math.exp(-dt*8);if(Math.abs(e.kb[0])+Math.abs(e.kb[1])<.05)e.kb=null}
-    const mvl=Math.min(1,Math.hypot(mx,mz)),sp=e.speed*e.sp*spd*(e.stagT>0?.3:1),qx=e.x,qz=e.z;e.x+=mx*sp*dt;e.z+=mz*sp*dt;
+    const mvl=Math.min(1,Math.hypot(mx,mz)),sp=e.speed*e.sp*spd*(e.stagT>0?.3:1),qx=e.x,qz=e.z;e.x+=mx*sp*dt;e.z+=mz*sp*dt;e.ow=mvl*sp*dt; // its own step: all that the player can make it give back
     if(!e.bar&&!(e.tough&&e.rushT>0))for(const o of enemies){if(o===e||o.bar||(o.tough&&o.rushT>0))continue;const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz);
       if(od<1.7*e.s&&od>0.001&&Math.abs(o.y-e.y)<1){e.x+=ox/od*dt*3;e.z+=oz/od*dt*3}}
-    if(e.zombie&&!e.bar&&!e.jmp&&!e.clb&&!e.up&&Math.abs(TP.y-e.y)<2.2){const pd=Math.hypot(TP.x-e.x,TP.z-e.z),mn=.8*e.s+.45;if(pd<mn&&pd>.001){e.x-=(TP.x-e.x)/pd*(mn-pd);e.z-=(TP.z-e.z)/pd*(mn-pd)}}
+    if(e.zombie&&!e.bar&&!e.jmp&&!e.clb&&!e.up&&Math.abs(TP.y-e.y)<2.2){const pd=Math.hypot(TP.x-e.x,TP.z-e.z),mn=.8*e.s+.45;if(pd<mn&&pd>.001){const k=Math.min(mn-pd,e.ow);e.x-=(TP.x-e.x)/pd*k;e.z-=(TP.z-e.z)/pd*k}}
     if(!e.bar&&!e.jmp&&!e.clb){collide(e,e.up?.4*e.s:slimR(e,dt));if(e.up)upHold(e,dt);settle(e,dt)}
     if(e.y<-20)rescueZombie(e);                                                  // [Z45] fell out of the map
     const amt=Math.min(1,mvl*spd*1.5);e.t+=e.zombie&&KINDS[e.kind]?KINDS[e.kind].cad*(e.bar&&e.wph==='climb'||e.clb||e.jmp?0:Math.hypot(e.x-qx,e.z-qz)):dt*(e.hound?13:e.runner?11:6)*amt;

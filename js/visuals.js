@@ -8,7 +8,12 @@ const VIS=(()=>{
   // --- hand-drawn shading: light level snaps to a few washes, shadows are pencil hatching that sticks to the surface
   const HEAD=`
   float vh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  #ifdef STATICW
+  uniform sampler2D nzT; // [V36] the four corner values of each noise square, worked out once (see noise below)
+  float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=texture2D(nzT,(i+512.5)/1024.);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+  #else
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(vh(i),vh(i+vec2(1,0)),f.x),mix(vh(i+vec2(0,1)),vh(i+vec2(1,1)),f.x),f.y);}
+  #endif
   float pen(vec2 p,vec2 d){return 0.; // hatching off (Neron)
     float x=dot(p,d)+(vn(p*.13)-.5)*.9,f=abs(fract(x)-.5)*2.,w=fwidth(x)*1.4;return smoothstep(.62-w,.62+w,f+.18*(vn(p*vec2(.9,.23)+4.)-.5))*(1.-smoothstep(.55,1.,w));}
   float brick(vec2 q){vec2 b=q*vec2(1.7,4.2);b.x+=mod(floor(b.y),2.)*.5;vec2 f=abs(fract(b)-.5),w=fwidth(b);return max(smoothstep(.47-w.x,.5,f.x),smoothstep(.45-w.y,.5,f.y))*(1.-smoothstep(.25,.6,w.y));}
@@ -68,13 +73,21 @@ const VIS=(()=>{
   patch('toon','vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;','');
   patch('physical','vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + reflectedLight.directSpecular + reflectedLight.indirectSpecular + totalEmissiveRadiance;',
     '+vec3(.5)*smoothstep(.10,.16,dot(reflectedLight.directSpecular,vec3(.33)))');
+  // [V36] a lamp that does not reach a spot, or is off, is not worked out there (its light would be exactly 0), shadow lookups included
+  {const C=THREE.ShaderChunk;let t=C.lights_fragment_begin,n=0;const rep=(a,b)=>{if(t.includes(a))n++;t=t.replace(a,b)},R='RE_Direct( directLight, geometry, material, reflectedLight );',p=t.indexOf('SpotLight spotLight;');
+    let A=t.slice(0,p).replace(R,'if ( directLight.visible ) { '+R+' }'),S=t.slice(p),e=S.indexOf(R)+R.length,B=S.slice(0,e);
+    B=B.replace('getSpotDirectLightIrradiance( spotLight, geometry, directLight );','getSpotDirectLightIrradiance( spotLight, geometry, directLight );directLight.visible = directLight.visible && any( greaterThan( directLight.color, vec3( 0.0 ) ) );')
+      .replace(/directLight\.color \*= all\( bvec2\( directLight\.visible, receiveShadow \) \) \? (getShadow\([^;]*\)) : 1\.0;/,'if ( directLight.visible && receiveShadow ) { directLight.color *= $1; }').replace(R,'if ( directLight.visible ) { '+R+' }');
+    if(p>0&&e>R.length&&B.includes('if ( directLight.visible && receiveShadow )'))C.lights_fragment_begin=A+B+S.slice(e);else console.warn('VIS: light shortcut not applied')}
+  const nzR=new THREE.WebGLRenderTarget(1024,1024,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,format:THREE.RGBAFormat,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:false});nzR.texture.clone=()=>nzR.texture;
+  for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.nzT={value:nzR.texture};
   // --- atmosphere per zone (read every frame by updateEnv)
   Object.assign(ENV.in,{bg:0x2b2c4a,n:12,f:70,h:.30});Object.assign(ENV.dark,{bg:0x1f2440,n:7,f:44,h:.22});Object.assign(ENV.out,{bg:0x3b4a78,n:22,f:140,h:.40,s:.36});
   Object.assign(HOUND_ENV.in,{bg:0x25304a,n:8,f:42,h:.26});Object.assign(HOUND_ENV.dark,{bg:0x1f2a40,n:6,f:34,h:.22});Object.assign(HOUND_ENV.out,{bg:0x2c3a58,n:12,f:80,h:.34});
   for(const m of crateMats)m.color.setHex(0xcfc6b8);
   // --- sky dome
   const sky=new THREE.Mesh(new THREE.SphereGeometry(235,32,20),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,uniforms:{t:{value:0}},
-    vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    vertexShader:'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w;}', // [V36] the sky is drawn after everything solid, at the far end, so it is only painted where it shows
     fragmentShader:`varying vec3 d;uniform float t;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
@@ -87,7 +100,7 @@ const VIS=(()=>{
       c=mix(c,${INK?'vec3(.46,.50,.76)':'vec3(.36,.27,.62)'},a*.85);c=mix(c,${INK?'vec3(.86,.86,.95)':'vec3(.72,.50,.80)'},b*.85);
       gl_FragColor=vec4(c,1.);}`}));
   for(const c of clouds)c.visible=false;scene.traverse(o=>{if(o.isPoints)o.visible=false});
-  sky.renderOrder=-100;sky.frustumCulled=false;scene.add(sky);
+  sky.renderOrder=1000;sky.frustumCulled=false;scene.add(sky);
   // --- lamps that light the room: a small pool of point lights follows the nearest lamps
   const src=[],yardM=bulbM.clone();scene.updateMatrixWorld(true);
   scene.traverse(o=>{if(!o.isMesh)return;const k=o.material===bulbM?0:o.material===dimBulbM?1:o.material===greenBulbM?2:o.material===sodiumM?3:-1;if(k<0)return;
@@ -145,7 +158,7 @@ const VIS=(()=>{
   const blur=SM({c:{value:null},d:{value:new THREE.Vector2()},th:{value:0}},`varying vec2 v;uniform sampler2D c;uniform vec2 d;uniform float th;
     vec3 g(vec2 p){vec3 s=texture2D(c,p).rgb;float l=max(s.r,max(s.g,s.b));return th>0.?s*smoothstep(th,1.,l):s;}
     void main(){vec3 s=g(v)*.2;s+=(g(v+d)+g(v-d))*.17;s+=(g(v+d*2.)+g(v-d*2.))*.12;s+=(g(v+d*3.2)+g(v-d*3.2))*.07;s+=(g(v+d*4.6)+g(v-d*4.6))*.04;gl_FragColor=vec4(s,1.);}`);
-  const post=SM({c:{value:rt.texture},z:{value:rt.depthTexture},b:{value:bA.texture},px:{value:new THREE.Vector2()},cam:{value:new THREE.Vector2()},t:{value:0},w:{value:1},q1:{value:1},im:{value:0}},`varying vec2 v;uniform sampler2D c,z,b;uniform vec2 px,cam;uniform float t,w,q1,im;
+  const post=SM({c:{value:rt.texture},z:{value:rt.depthTexture},b:{value:bA.texture},px:{value:new THREE.Vector2()},cam:{value:new THREE.Vector2()},t:{value:0},w:{value:1},q1:{value:1},im:{value:0},pa:{value:null}},`varying vec2 v;uniform sampler2D c,z,b,pa;uniform vec2 px,cam;uniform float t,w,q1,im;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     float L(vec2 p){float d=texture2D(z,p).x*2.-1.;return 2.*cam.x*cam.y/(cam.y+cam.x-d*(cam.y-cam.x));}
@@ -155,11 +168,18 @@ const VIS=(()=>{
     void main(){vec2 p=v;
 float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the shape: no wobble over time or over the screen, so they hold still
       vec3 k=texture2D(c,p).rgb;float e=edge(p,mix(.9,1.15,cl)*w);if(q1>.5)e=max(e,.45*cl*edge(p+px*.8*w,w));
-      vec2 q=v/px/w;k=k*1.1+.015;k*=.96+.07*(n(q*.012)*.6+n(q*.05)*.4);float gl=dot(k,vec3(.3,.55,.15));k=mix(vec3(gl),k,1.12);
-      float pg=n(q*.9)*.5+h(floor(q))*.5;k*=vec3(1.,.985,.95);k+=(pg-.5)*.03;k=mix(k,vec3(.05,.05,.10),e*.94);
+      vec2 q=v/px/w;k=k*1.1+.015;vec3 P=texture2D(pa,v).rgb;k*=.96+.07*P.r;float gl=dot(k,vec3(.3,.55,.15));k=mix(vec3(gl),k,1.12);
+      float pg=P.g;k*=vec3(1.,.985,.95);k+=(pg-.5)*.03;k=mix(k,vec3(.05,.05,.10),e*.94);
       vec2 u=v-.5;k*=1.-dot(u,u)*.4;if(im>.01){vec2 iu=u*vec2(px.y/px.x,1.);float an=atan(iu.y,iu.x)*26.+s*5.,ln=n(vec2(an,s)),rd=length(iu);k=mix(k,vec3(.05,.05,.1),step(1.-.42*im,ln)*step(.66-.2*im+.25*n(vec2(an*2.,9.)),rd));}
-      vec2 a=abs(u)*2.;float bd=max(a.x,a.y)+(n(v*vec2(26.,16.))-.5)*.04;k=mix(k,vec3(.90,.87,.79)*(.94+.1*pg),smoothstep(.985,.994,bd));
+      vec2 a=abs(u)*2.;float bd=max(a.x,a.y)+(P.b-.5)*.04;k=mix(k,vec3(.90,.87,.79)*(.94+.1*pg),smoothstep(.985,.994,bd));
       gl_FragColor=vec4(k,1.);}`);
+  // [V36] the paper grain never changes, so it is drawn once per screen size and then only looked up
+  const paT=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,format:THREE.RGBAFormat,depthBuffer:false}),paper=SM({px:post.uniforms.px,w:post.uniforms.w},`varying vec2 v;uniform vec2 px;uniform float w;
+    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    void main(){vec2 q=v/px/w;gl_FragColor=vec4(n(q*.012)*.6+n(q*.05)*.4,n(q*.9)*.5+h(floor(q))*.5,n(v*vec2(26.,16.)),1.);}`);post.uniforms.pa.value=paT.texture;const noise=SM({},`varying vec2 v;float vh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}void main(){vec2 i=floor(v*1024.)-512.;gl_FragColor=vec4(vh(i),vh(i+vec2(1,0)),vh(i+vec2(0,1)),vh(i+vec2(1,1)));}`);let paOK=false;canvas.addEventListener('webglcontextrestored',()=>{paOK=false});
+  // [V36] solid things: characters, guns and loose props first, the map after them, so what they hide is not painted
+  renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||(a.object.userData.merged?1:0)-(b.object.userData.merged?1:0)||a.program.id-b.program.id||a.material.id-b.material.id||a.z-b.z||a.id-b.id);
   // [V27] Very High: one more pass over the finished picture smooths the steps along the ink lines and edges
   const rtF=mkT(2,2),soft=SM({c:{value:rtF.texture},px:{value:new THREE.Vector2()}},`varying vec2 v;uniform sampler2D c;uniform vec2 px;
     float l(vec3 k){return dot(k,vec3(.3,.59,.11));}
@@ -180,8 +200,9 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
   let W=0,H=0;const sz=new THREE.Vector2();
   const pass=(m,to)=>{q.material=m;renderer.setRenderTarget(to);renderer.render(qs,qc)};
   function frame(dt,now){
-    setTier();watch(dt);powerTick(dt);lampTick(dt);lampShadow(dt);FX.tick(dt);ZA.pre(dt);WA.tick(dt);ZM.tick(enemies,dt,camera.position);ZM.tick(menuZ,dt,camera.position);ZR.tick(enemies,camera.position);groundShadows();if(state==="menu")ZR.tick(menuZ,camera.position);sky.position.copy(camera.getWorldPosition(cp));sky.material.uniforms.t.value=now/1000;
+    setTier();watch(dt);powerTick(dt);lampTick(dt);lampShadow(dt);torch.shadow.autoUpdate=torch.intensity>5e-4||!torch.shadow.map;FX.tick(dt);ZA.pre(dt);WA.tick(dt);ZM.tick(enemies,dt,camera.position);ZM.tick(menuZ,dt,camera.position);ZR.tick(enemies,camera.position);groundShadows();if(state==="menu")ZR.tick(menuZ,camera.position);sky.position.copy(camera.getWorldPosition(cp));sky.material.uniforms.t.value=now/1000;
     renderer.getDrawingBufferSize(sz);if(sz.x!==W||sz.y!==H){W=sz.x;H=sz.y;rt.setSize(W,H);bA.setSize(W>>2,H>>2);bB.setSize(W>>2,H>>2)}
+    if(!paOK||paT.width!==W||paT.height!==H){post.uniforms.px.value.set(1/W,1/H);post.uniforms.w.value=Math.max(1,H/800);paT.setSize(W,H);pass(paper,paT);if(!paOK)pass(noise,nzR);paOK=true}
     renderer.setRenderTarget(rt);renderer.render(scene,camera);
     if(!INK){blur.uniforms.c.value=rt.texture;blur.uniforms.th.value=.80;blur.uniforms.d.value.set(5/W,0);pass(blur,bA);blur.uniforms.c.value=bA.texture;blur.uniforms.th.value=0;blur.uniforms.d.value.set(0,5/H);pass(blur,bB);blur.uniforms.c.value=bB.texture;blur.uniforms.d.value.set(9/W,0);pass(blur,bA)}
     const u=post.uniforms;u.px.value.set(1/W,1/H);u.cam.value.set(camera.near,camera.far);u.t.value=now/1000;u.im.value=FX.impact;u.w.value=Math.max(1,H/800);
@@ -842,10 +863,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=416a026c6a');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=416a026c6a'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=29248151ce');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=29248151ce'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=416a026c6a'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=29248151ce'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -1262,7 +1283,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=416a026c6a'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=29248151ce'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows

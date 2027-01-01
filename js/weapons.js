@@ -535,8 +535,12 @@ function hammerMesh(){ // hand end at the origin, head at the top, striking face
   return g}
 {const m=hammerMesh();HAM.m=m;HAM.g.add(m);HAM.g.visible=false;camera.add(HAM.g)}
 for(const b of BARS)for(const p of b.planks){p.userData.p0=p.position.clone();p.userData.r0=p.rotation.clone();
-  p.userData.nails=[-1,1].map(s=>{const n=new THREE.Group(),head=new THREE.Mesh(nailG,nailM),st=new THREE.Mesh(nailS,nailM);st.position.y=-.05;n.add(head,st);n.position.set(b.ax?s*.8:b.nx*.058,0,b.ax?b.nz*.058:s*.8);if(b.ax)n.rotation.x=b.nz*Math.PI/2;else n.rotation.z=-b.nx*Math.PI/2;n.userData.o=n.position.clone();p.add(n);return n})}
-function boardDone(f){const p=f.p;p.position.copy(p.userData.p0);p.rotation.copy(p.userData.r0);for(const n of p.userData.nails){n.visible=true;n.position.copy(n.userData.o)}if(p.parent)p.updateMatrix()}
+  p.userData.nails=[-1,1].map(s=>{const n=new THREE.Group(),head=new THREE.Mesh(nailG,nailM),st=new THREE.Mesh(nailS,nailM);st.position.y=-.05;n.add(head,st);n.position.set(b.ax?s*.8:b.nx*.058,0,b.ax?b.nz*.058:s*.8);if(b.ax)n.rotation.x=b.nz*Math.PI/2;else n.rotation.z=-b.nx*Math.PI/2;n.userData.o=n.position.clone();p.add(n);return n});nailsRest(p)}
+// [V36] nails that are in the wood: one mesh per board; the separate ones are only drawn while they are hammered in
+function nailsRest(p){let g=nailsRest.g;const N=p.userData.nails,k=N.map(n=>[...n.position.toArray(),n.rotation.x,n.rotation.z].map(v=>v.toFixed(3))).join();if(!g)g=nailsRest.g=new Map();let G=g.get(k);if(!G){const P=[],R=[],I=[];for(const n of N){n.updateMatrix();for(const m of n.children){m.updateMatrix();const M=n.matrix.clone().multiply(m.matrix),q=m.geometry.clone().applyMatrix4(M),o=P.length/3;P.push(...q.attributes.position.array);R.push(...q.attributes.normal.array);for(const i of q.index.array)I.push(i+o)}}
+  G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(R,3));G.setIndex(I);g.set(k,G)}
+  const m=new THREE.Mesh(G,nailM);m.castShadow=m.receiveShadow=true;p.add(m);p.userData.rest=m;for(const n of N)n.visible=false}
+function boardDone(f){const p=f.p;p.position.copy(p.userData.p0);p.rotation.copy(p.userData.r0);for(const n of p.userData.nails){n.visible=false;n.position.copy(n.userData.o)}p.userData.rest.visible=true;if(p.parent)p.updateMatrix()}
 function hammerBoard(b,mine,s=1){ // animate the board that has just been put back
   const p=b.planks[b.boards-1];if(!p||!p.userData.nails)return;const old=boardFx.findIndex(f=>f.p===p);if(old>=0)boardDone(boardFx.splice(old,1)[0]);
   if(mine){HAM.from=(HAM.from||new THREE.Vector3()).copy(HAM.k>.05&&HAM.a?HAM.a[2]:HAM.home);HAM.t=0;HAM.b=b;HAM.p=p;const v=new THREE.Vector3(1,0,0).applyQuaternion(camera.quaternion);s=(b.ax?v.x:v.z)>=0?-1:1}   // your left end goes first
@@ -545,7 +549,7 @@ function boardPose(f){const p=f.p,b=f.b,t=f.t,a=clamp(t/HAMT[0],0,1),e=1-(1-a)*(
   const loose=t<HAMT[1]?1:t<HAMT[2]?.45:0,sh=(hit(1)+hit(2))*.022;
   p.position.copy(p.userData.p0);p.position.x+=b.nx*(out+loose*.035-sh);p.position.z+=b.nz*(out+loose*.035-sh);p.position.y-=(1-e)*.45+hit(1)*.012;
   p.rotation.copy(p.userData.r0);p.rotation[b.ax?'z':'x']+=(1-e)*.5+loose*.045*f.s;
-  p.userData.nails.forEach((n,i)=>{const first=(i?1:-1)===f.s,at=first?HAMT[1]:HAMT[2];n.visible=t>at-.16;const d=t>=at?0:.07;n.position.copy(n.userData.o);n.position.x+=b.nx*d;n.position.z+=b.nz*d})}
+  p.userData.rest.visible=false;p.userData.nails.forEach((n,i)=>{const first=(i?1:-1)===f.s,at=first?HAMT[1]:HAMT[2];n.visible=t>at-.16;const d=t>=at?0:.07;n.position.copy(n.userData.o);n.position.x+=b.nx*d;n.position.z+=b.nz*d})}
 const hamV=new THREE.Vector3();
 function nailAt(f,k){const n=f.p.userData.nails[(k===1?f.s:-f.s)>0?1:0];f.p.updateMatrixWorld(true);return n.getWorldPosition(hamV)}
 function updateHammer(dt){

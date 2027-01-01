@@ -482,6 +482,19 @@ function jumpThink(e,dt){const J=e.jmp;J.t+=dt;
   if(p>=2){e.jmp=null;e.y=J.y1;if(!e.hound){climbDone(e);e.crawl=0}}
   return[0,0,J.ry,0]}
 // a barrel they cannot squeeze past: reach over it, so it is no safe spot
+// zombies hold their ground: walking into one stops you instead of shoving it. Jumping clears a crawler.
+// Hemmed in and pushing for most of a second lets you squeeze through, so a crowd can't pin you for good.
+function zBlock(dt,step,moving,x0,z0){
+  if((P.squeeze=Math.max(0,(P.squeeze||0)-dt))>0||P.down){P.stuckZ=0;return}
+  let hit=false;
+  for(const e of enemies){if(!e.zombie||e.bar||e.jmp||e.clb||e.downT>0)continue;
+    const low=e.kind==='crawl',dy=P.y-e.y;if(dy>(low?.35:1.5*e.s)||dy<-1.2)continue;
+    const dx=P.x-e.x,dz=P.z-e.z,od=Math.hypot(dx,dz),r=low?.75:.4+.45*e.s;
+    if(od<r&&od>.001){const k=Math.min(r-od,step+dt*1.5);P.x+=dx/od*k;P.z+=dz/od*k;hit=true}}
+  if(hit){const y=P.y;P.y=jumpFeet();collide(P,.5);P.y=y}
+  P.stuckZ=hit&&moving&&Math.hypot(P.x-x0,P.z-z0)<step*.35?(P.stuckZ||0)+dt:Math.max(0,(P.stuckZ||0)-dt*2);
+  if(P.stuckZ>.8){P.squeeze=.7;P.stuckZ=0}
+}
 function barrelBetween(e){const dx=TP.x-e.x,dz=TP.z-e.z,l=dx*dx+dz*dz;if(l>16||l<.01)return false;
   return barrels.some(b=>{if(!b.alive)return false;const k=((b.m.position.x-e.x)*dx+(b.m.position.z-e.z)*dz)/l;return k>0&&k<1&&Math.abs(e.y-TP.y)<1&&Math.hypot(e.x+dx*k-b.m.position.x,e.z+dz*k-b.m.position.z)<.7})}
 // every melee hit lands through here, on the frame the swing connects; FOREMAN_WIND is how long his swing takes to get there

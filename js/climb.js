@@ -115,7 +115,7 @@ function climbOff(e,dt){e.offT=(e.offT||0)-dt;const ND=TP.ND||P.ND;
 // after its own step: stay on the prop while the player is up there too
 function upHold(e,dt){
   const pr=TP.prop;if(!propAt(e.x,e.z,e.y)&&heightAt(e.x,e.z,e.y)>e.y-.6){e.up=false;return}
-  const d=Math.hypot(TP.x-e.x,TP.z-e.z),mn=.64+.35*(e.s-1);if(d<mn&&d>.001&&Math.abs(TP.y-e.y)<1.2){e.x-=(TP.x-e.x)/d*(mn-d);e.z-=(TP.z-e.z)/d*(mn-d)}
+  const d=Math.hypot(TP.x-e.x,TP.z-e.z),mn=.64+.35*(e.s-1);if(d<mn&&d>.001&&Math.abs(TP.y-e.y)<1.2){const k=Math.min(mn-d,e.ow||0);e.x-=(TP.x-e.x)/d*k;e.z-=(TP.z-e.z)/d*k}
   if(pr&&pr.h>e.y-.6&&heightAt(e.x,e.z,e.y)<e.y-.6){e.x=e.ux;e.z=e.uz;if(d>2.2)e.upT+=dt;if(e.upT>.8){e.up=false}return}
   if(heightAt(e.x,e.z,e.y)>=e.y-.6){e.ux=e.x;e.uz=e.z;e.upT=Math.max(0,e.upT-dt*.5)}}
 {const z0=zombieThink;zombieThink=function(e,dt,d,dx,dz){

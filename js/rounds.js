@@ -296,7 +296,7 @@ function windowThink(e,dt,d,dx,dz){
   return[0,0,faceIn,0];
 }
 function setZombieProps(on){
-  if(on&&!zBuilt)buildZombieProps();
+  if(on&&!zBuilt){buildZombieProps();for(const o of DOBJ)mergePile(o.grp)}   // [V36] start.js
   for(const o of zObjs){
     if(o.debris)o.open=false;
     o.grp.visible=on;

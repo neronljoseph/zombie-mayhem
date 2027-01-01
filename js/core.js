@@ -20,7 +20,7 @@ function buildKM(){KM={};for(const[,c]of BINDS)if(SET.binds[c]&&SET.binds[c]!==c
 buildKM();const mapKey=c=>KM[c]||c; // physical key -> the game's own key
 
 /* ---------- renderer / scene ---------- */
-const renderer=new THREE.WebGLRenderer({antialias:true});
+const renderer=new THREE.WebGLRenderer({antialias:false,depth:false,stencil:false,powerPreference:'high-performance'}) /* [V36] the scene is drawn off screen, the canvas only gets the finished picture */;renderer.debug.checkShaderErrors=location.hostname==='127.0.0.1';
 renderer.setPixelRatio(pixRatio());
 renderer.setSize(innerWidth,innerHeight);
 $('game').appendChild(renderer.domElement);
