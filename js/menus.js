@@ -318,6 +318,14 @@ function goFull(){const d=document,el=d.documentElement;if(!SET.full||d.fullscre
   try{const r=el.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>window.screen.orientation&&window.screen.orientation.lock&&touch.on&&window.screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
 for(const ev of['pointerup','touchend','keydown'])addEventListener(ev,e=>{if(state==='play'&&e.key!=='Escape')goFull()},{capture:true,passive:true});
 if(!document.documentElement.requestFullscreen)$('s-full-row').style.display='none';
+/* [Z75] frame rate counter (Neron), off by default. Frames are counted over each half second; the text is the only thing
+   touched, and nothing runs while it is off. The quality shown is the one being drawn, which visuals.js may have lowered */
+{const el=document.createElement('div');el.id='fps';el.style.cssText='position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;pointer-events:none;font:700 13px/1.3 monospace;color:#fff;background:rgba(10,10,16,.75);padding:2px 8px;border-radius:5px;white-space:nowrap';el.hidden=true;document.body.appendChild(el);
+ const Q=['Low','Medium','High','Very High'];let n=0,t0=0,id=0;
+ const tick=now=>{id=requestAnimationFrame(tick);if(!t0||document.hidden){t0=now;n=0;return}n++;if(now-t0<500)return;
+   const q=Q[VIS.tier]||'';el.textContent=Math.round(n*1000/(now-t0))+' fps'+(q?' \u00b7 '+q:'')+(GQ.cut&&q?' (lowered to keep up)':'');t0=now;n=0};
+ const show=()=>{el.hidden=!SET.fps;if(SET.fps&&!id){t0=0;el.textContent='Measuring';id=requestAnimationFrame(tick)}else if(!SET.fps&&id){cancelAnimationFrame(id);id=0}};
+ $('s-fps').checked=SET.fps;$('s-fps').addEventListener('change',()=>{SET.fps=$('s-fps').checked;saveSet();show()});LOADED.then(show)}
 $('s-full').checked=SET.full;$('s-full').addEventListener('change',()=>{SET.full=$('s-full').checked;saveSet();if(!SET.full&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})});
 // Android with only a controller: say that one tap is needed
 LOADED.then(()=>{let told=false;setInterval(()=>{if(told||!MOBILE||state!=='play'||!SET.full||document.fullscreenElement||!document.documentElement.requestFullscreen||!document.body.classList.contains('padding'))return;told=true;popup('Tap the screen once for full screen','#fff')},1000)});

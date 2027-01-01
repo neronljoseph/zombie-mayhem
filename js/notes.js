@@ -4,6 +4,8 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-fps',title:'Frame rate counter',date:'January 1, 2027',at:'2027-01-01T00:35Z',items:[
+  'Turn on Frame rate counter under Settings, Visuals to see how smoothly the game runs and which graphics quality is in use.']},
 {id:'2026-12-31-smoother',title:'Smoother on every map',date:'December 31, 2026',at:'2027-01-01T00:28Z',items:[
   'Same picture, less work for your computer, most of all at the School.',
   'PCs with two graphics chips are now asked to use the faster one.']},
