@@ -4,6 +4,10 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-hair',title:'New hairstyles and a gas mask',date:'December 31, 2026',at:'2027-01-01T00:02Z',items:[
+  'Sixteen hairstyles redone, from crop to braids. Curls is now a short afro.',
+  'New gas mask in the Gear tab. It takes your gear colour.',
+  'Hair sits better under hats, helmets and hoods.']},
 {id:'2026-12-31-dressroom',title:'Dressing room',date:'December 31, 2026',at:'2026-12-31T23:42Z',items:[
   'Customize character now uses the soda machine room from the main menu, on every map.']},
 {id:'2026-12-31-seats',title:'New seats, tables and street lamps',date:'December 31, 2026',at:'2026-12-31T23:26Z',items:[

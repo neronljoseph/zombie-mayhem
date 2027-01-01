@@ -202,7 +202,7 @@ const LOOK=(()=>{
     ['top','Top','clothes',['Work vest','Crop top','T-shirt','Shirt and tie','Flannel','Police shirt','Tank top','Striped tee','Hoodie','Leather jacket','Varsity jacket','Tactical vest','Cropped jacket','Blouse','Hooded jacket']],['topC','Main colour','clothes','#',CLOTH],['top2','Second colour','clothes','#',CLOTH],
     ['leg','Bottoms','clothes',['Jeans','Cargo pants','Track pants','Shorts','Skirt','Leggings','Strapped trousers']],['pants','Bottoms colour','clothes','#',CLOTH],['shoe','Shoes','clothes',['Boots','High-tops']],['boot','Shoe colour','clothes','#',CLOTH],
     ['hat','Headwear','gear',['None','Cap','Backwards cap','Beanie','Hard hat','Headband','Helmet']],['hatC','Headwear and bandana colour','gear','#',CLOTH],['glove','Gloves','gear',['None','Fingerless','Full']],['gloveC','Glove colour','gear','#',CLOTH],
-    ['gear','Gear','gear',['None','Backpack','Shoulder bag','Knee pads','Shoulder pads','Bandolier']],['gearC','Gear colour','gear','#',CLOTH],['kit','Character','body',['Custom','Hero']]],   // [V25] no longer a choice, kept so that saved codes still read: 1 = the first two ready-made characters, now dressed from the wardrobe
+    ['gear','Gear','gear',['None','Backpack','Shoulder bag','Knee pads','Shoulder pads','Bandolier','Gas mask']],['gearC','Gear colour','gear','#',CLOTH],['kit','Character','body',['Custom','Hero']]],   // [V25] no longer a choice, kept so that saved codes still read: 1 = the first two ready-made characters, now dressed from the wardrobe
     N=f=>f[3]==='#'?f[4].length:f[3].length,
     HAIR=['bald','buzz','crop','slick','quiff','curtain','spikes','mop','shaggy','curls','afro','dreads','mohawk','pixie','bob','long','pony','twin','bun','braids'],HAT=['','cap','bcap','beanie','hardhat','band','helmet'],
     BUILD=[['t','m','hs','hf'],['f','fa','fs','ff']],LONG=[8,9,10,12,14];
@@ -842,10 +842,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=5151aaf4c5');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=5151aaf4c5'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=416a026c6a');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=416a026c6a'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=5151aaf4c5'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=416a026c6a'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -1262,7 +1262,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=5151aaf4c5'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=416a026c6a'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
@@ -1277,7 +1277,7 @@ const DRESS=(()=>{
   const rows={};
   for(const[k,name,t,c,pal]of LOOK.F){const s=mk('section','lrow',list);s.dataset.tab=t;mk('h3','',s,name);rows[k]=s;const col=c==='#',g=mk('div',col?'lcols':'lopts'+(PIC[k]?' pic':''),s);
     (col?pal:c).forEach((v,i)=>{if(k==='top'&&i===0||k==='hat'&&i===5||k==='gear'&&i===1)return; // [C3] class items
-      const b=btn(col?'lcol':'lopt',g,'',()=>k==='sex'?turnTo(i):put({...L,[k]:i}));if(col){b.style.background='#'+v.toString(16).padStart(6,'0');b.setAttribute('aria-label',name+' '+(i+1))}else{const p=PIC[k]?mk('i','',b):null;mk('span','',b,v);if(p)tiles.push({k,n:i,b,i:p,cam:PIC[k]})}b.dataset.k=k;b.dataset.n=i})}
+      const b=btn(col?'lcol':'lopt',g,'',()=>k==='sex'?turnTo(i):put({...L,[k]:i}));if(col){b.style.background='#'+v.toString(16).padStart(6,'0');b.setAttribute('aria-label',name+' '+(i+1))}else{const p=PIC[k]?mk('i','',b):null;mk('span','',b,v);if(p)tiles.push({k,n:i,b,i:p,cam:k==='gear'&&i===6?'head':PIC[k]})}b.dataset.k=k;b.dataset.n=i})}
   const foot=mk('div','lfoot',P),done=btn('btn',foot,'Done',()=>closeCtrl());done.setAttribute('data-back','');btn('btn alt',foot,'Surprise me',()=>put(LOOK.random()));const undo=btn('btn alt',foot,'Undo changes',()=>{if(hooks.undo)hooks.undo();put(back?{...back}:{...first},!back)});
   const turn=mk('div','lturn',P);btn('btn alt',turn,'Turn',()=>{vy=0;goal=yaw+Math.PI/2}).setAttribute('aria-label','Turn the character');const zb=btn('btn alt',turn,'Close up',()=>{zoom=!isNear()});
   let goal=null;const first=LOOK.PRE[0][1],isNear=()=>zoom===null?tab==='hair'||tab==='face':zoom;
@@ -1316,7 +1316,7 @@ const DRESS=(()=>{
     feet:['hair','hairC','beard','face','iris','mark','eyew','hat','hatC','top','topC','top2','glove','gloveC','gear','gearC']};
   const framed=(cam,v)=>{if(!HID[cam])return v;const n={...v};for(const k of HID[cam])n[k]=0;return n};
   // drawing a new one takes a moment: one at a time with a few smooth frames between, and none while the character is being turned
-  function pictures(){const t0=performance.now(),still=px===null&&goal===null&&Math.abs(vy)<.2;let drawn=false;for(const t of tiles){if(!t.b.offsetParent)continue;let v=t.v||(t.k==='sex'?other(t.n):{...L,[t.k]:t.n});if(t.k==='eyew'||t.k==='mark'||t.k==='beard')v={...v,eyew:t.k==='eyew'?t.n:0};if(t.k==='hair')v={...v,hat:0,eyew:0};v=framed(t.cam,v);const at=t.cam+LOOK.encode(v);if(t.at===at)continue;
+  function pictures(){const t0=performance.now(),still=px===null&&goal===null&&Math.abs(vy)<.2;let drawn=false;for(const t of tiles){if(!t.b.offsetParent)continue;let v=t.v||(t.k==='sex'?other(t.n):{...L,[t.k]:t.n});if(t.k==='eyew'||t.k==='mark'||t.k==='beard')v={...v,eyew:t.k==='eyew'?t.n:0};if(t.k==='hair')v={...v,hat:0,eyew:0};if(t.cam==='head'&&t.k!=='gear'&&v.gear===6)v={...v,gear:0};v=framed(t.cam,v);const at=t.cam+LOOK.encode(v);if(t.at===at)continue;
     if(!memo.has(at)){if(drawn||!still||t0<due||!SV)continue;const u=snap(t.cam,v);if(!u){t.i.style.backgroundImage='';continue}drawn=true}t.at=at;t.i.style.backgroundImage=memo.get(at)}
     if(drawn){const t1=performance.now();due=t1+Math.min(250,(t1-t0)*.8)}}
   // --- standing there: breathing, weight on one leg, a look around

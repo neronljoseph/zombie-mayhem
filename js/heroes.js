@@ -19,15 +19,15 @@ const IT={},JSN=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return
 function open(d,im){const raw=Uint8Array.from(atob(d.b),c=>c.charCodeAt(0)).buffer,n=d.n;let o=0;const take=(T,k)=>{const l=k*T.BYTES_PER_ELEMENT,a=new T(raw,o,k);o+=l;return a};
  return{n,p:take(Int16Array,n*3),uv:take(Uint16Array,n*2),l:d.l.map(k=>take(Uint16Array,k)),nr:take(Int8Array,n*6),s:take(Uint8Array,n*9),d:(d.sc||[]).map(k=>({k,a:take(Int8Array,n*3)})),cov:d.cov?Uint8Array.from(atob(d.cov),c=>c.charCodeAt(0)):null,meta:d.meta||{},im,px:new Map()}}
 const NOPIC=/^(hair|head|beard)/;
-const get=n=>{let t=IT[n];if(!t){t=IT[n]={};t.w=Promise.all([again(()=>JSN('models/w-'+n+'.json?v=5151aaf4c5')),NOPIC.test(n)?null:again(()=>pic('models/w-'+n+'.webp?v=5151aaf4c5'))]).then(([d,im])=>{t.v=open(d,im);return t.v})}return t};
+const get=n=>{let t=IT[n];if(!t){t=IT[n]={};t.w=Promise.all([again(()=>JSN('models/w-'+n+'.json?v=416a026c6a')),NOPIC.test(n)?null:again(()=>pic('models/w-'+n+'.webp?v=416a026c6a'))]).then(([d,im])=>{t.v=open(d,im);return t.v})}return t};
 // what a look is made of: [item, place in the picture, colour 1, 2, 3]
 const lum=c=>((c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11)/255,sat=c=>{const a=[c>>16&255,c>>8&255,c&255];return(Math.max(...a)-Math.min(...a))/255};
 function parts(L){const s=LOOK.spec(L),K=[],cls=L.cls,hat=L.hat|0,tr=sat(s.topC)>.30?s.topC:C3[0],trim=lum(s.topC)>.62||sat(s.topC)<.12?C3[0]:C3[1];
- K.push(['head'+(L.sex?1:0),'face'],['body','body',s.skin,s.skin,s.skin]);if(L.beard>1&&!L.sex)K.push(['beard'+L.beard,'hair']);
+ K.push(['head'+(L.sex?1:0),'face'],['body','body',s.skin,s.skin,s.skin]);if(L.beard>1&&!L.sex&&L.gear!==6)K.push(['beard'+L.beard,'hair']);
  K.push(['top'+(L.top||2),'top',s.topC,s.top2,trim],['leg'+L.leg,'leg',s.pants,tr,s.skin],['shoe'+L.shoe,'shoe',s.boot,L.shoe?tr:0x2a2228,s.pants],['hands'+L.glove,'hands',s.gloveC,s.skin,s.skin]);
  const h2=cls==='builder'?4:cls==='athlete'?5:hat;if(L.hair&&!(L.hair===12&&h2&&h2!==5))K.push(['hair'+L.hair,'hair']);if(h2)K.push(['hat'+(h2===2?1:h2),'hat',cls==='builder'?0xffcf3a:cls==='athlete'?0xd6f52a:s.hat,s.hat,s.hat,h2===2?'back':'']);
- if(L.eyew)K.push(['eyew'+L.eyew,'eyew',s.hat,s.hat,s.hat]);
- if(cls==='student')K.push(['gear1','gear',0x2f7fe0,0x5a9bea,0x2c2b38]);else if(L.gear)K.push(['gear'+L.gear,'gear',s.gearC,s.gearC,s.gearC]);
+ const gm=L.gear===6;if(gm)K.push(['gear6','eyew',s.gearC,s.gearC,s.gearC]);else if(L.eyew)K.push(['eyew'+L.eyew,'eyew',s.hat,s.hat,s.hat]);
+ if(cls==='student')K.push(['gear1','gear',0x2f7fe0,0x5a9bea,0x2c2b38]);else if(L.gear&&!gm)K.push(['gear'+L.gear,'gear',s.gearC,s.gearC,s.gearC]);
  if(cls==='builder')K.push(['cls_vest','cls',0xff7a12,0xf4ffd0,0x2a2430]);if(cls==='athlete')K.push(['cls_band','cls',0xd6f52a,0xd6f52a,0xd6f52a]);if(cls==='officer')K.push(['cls_sling','cls',0x23222e,0xd8a83e,0xf4d98a]);return{K,s}}
 // the picture
 const SHC=[.63,.52,.64],SHS=[.83,.66,.66];
@@ -83,17 +83,17 @@ const readS=(M,x,y,z)=>{const h=Math.max(0,Math.min(HN_-1.001,(y-H0)/(H1-H0)*(HN
 const ear=(v,i)=>v.uv[i*2+1]<2200&&v.uv[i*2]<5000;   // the points of the ears, by their place in the picture
 const JW=[.97,1,1.05,1.09];
 // hairstyles that lie over the ears: the ears go, so no scraps of them show between the strands
-const NOEAR=[3,4,6,7,8,9,13,14,15,16],EAROUT=[17,18,19];
+const NOEAR=[5,6,7,8,9,10,11,13,14,15,16],EAROUT=[17,18,19];
 // where a point of the left hand's fingers goes (hand space of the man's hand, metres: x along the hand, z across it): [along, across]
 const FINGERS=(x,y,z)=>{const k=z<-.014?0:z<.0175?1:z<.0385+Math.max(0,x-.112)*.8?2:3,t=Math.max(0,Math.min(1.2,((k===3?x+.028:x)-.103)/.040));return[k===3?.012*t:0,[.0125,0,-.005,-.007][k]*t]};
 function build(L,P){const sh=shapeOf(L),{K}=P,V_=K.map(k=>IT[k[0]].v),n=V_.reduce((a,v)=>a+v.n,0),pos=new Float32Array(n*3),nor=new Int8Array(n*4),inkN=new Int8Array(n*4),uv=new Float32Array(n*2),si=new Uint8Array(n*4),sw=new Uint8Array(n*4),tint=new Uint8Array(n*4),iw=new Float32Array(n),LV=[[],[],[]];let o=0,topM=null,bodyM=null,bodyS=null,shY={},tuck=![1,12,14].includes(L.top),slv=[3,8,9,10,11,12,13,14].includes(L.top),hat=null;
- K.forEach((k,q)=>{if(k[1]==='hat'&&V_[q].meta.pro)hat=V_[q].meta.pro});const hid=new Uint8Array(IT.body.v.n),fade=new Float32Array(IT.body.v.n),bp=new Float32Array(IT.body.v.n*3);K.forEach((k,q)=>{const c=V_[q].cov;if(c)for(let i=0;i<hid.length;i++)if(c[i>>3]>>(i&7)&1)hid[i]=1});
+ K.forEach((k,q)=>{if(k[1]==='hat'&&V_[q].meta.pro)hat=V_[q].meta.pro});const h2z=K.some(k=>k[0]==='hat6');const hid=new Uint8Array(IT.body.v.n),fade=new Float32Array(IT.body.v.n),bp=new Float32Array(IT.body.v.n*3);K.forEach((k,q)=>{const c=V_[q].cov;if(c)for(let i=0;i<hid.length;i++)if(c[i>>3]>>(i&7)&1)hid[i]=1});
  // trousers and closed tops hide all the skin under them, so nothing shows between the two
  {const b=IT.body.v,lo=L.leg===3?.60:.20,hi=1.035,mid=![1,12].includes(L.top);for(let i=0;i<b.n;i++){const y=b.p[i*3+1]/32767*2;let arm=0;for(let c=0;c<4;c++)if(b.s[i*9+c]>6)arm+=b.s[i*9+4+c];if(arm<100&&y>lo&&y<(mid?1.30:hi))hid[i]=1;if(arm>=100&&y>.965&&y<1.30&&slv)hid[i]=1;if(L.top!==6&&y>1.28&&y<1.455&&Math.abs(b.p[i*3]/32767*2)>.092)hid[i]=1;if(!mid&&arm<100&&y>=hi&&y<1.09)fade[i]=1-(y-hi)/.055;if(L.top===6&&y>1.415&&Math.abs(b.p[i*3]/32767*2)>.060&&Math.abs(b.p[i*3]/32767*2)<.1)fade[i]=.8}}
  K.forEach(([name,tile,,,,flag],q)=>{const v=V_[q],D=sh&&v.d.length?v.d[sh-1]:null,R=T2[tile],skin=tile==='face'||tile==='body',wrap=v.meta.wrap,bk=flag==='back';
   for(let i=0;i<v.n;i++){const j=(o+i)*3,a=i*3;let x=v.p[a]/32767*2,y=v.p[a+1]/32767*2,z=v.p[a+2]/32767*2;if(D){const f=D.k/32767*2;x+=D.a[a]*f;y+=D.a[a+1]*f;z+=D.a[a+2]*f}
-   if(tile==='face'&&EAROUT.includes(L.hair)&&ear(v,i))x+=x>0?.006:-.006;if(tile==='face'||name.startsWith('beard')||name==='eyew5')x*=1+(JW[L.build|0]-1)*Math.max(0,Math.min(1,(1.581-y)/.04));if(bk){x=-x;z=-z-.012}
-   if(hat&&(tile==='hair'&&!name.startsWith('beard'))){const b=hat.b+(bk?-1:1)*(hat.t||0)*z,t=Math.max(0,Math.min(1,(y-b+.012)/.012));if(t>0){const h=hat.p;let m=0;while(m<h.length-2&&y>h[m+1][0])m++;const A=h[m],B=h[m+1],f=Math.max(0,Math.min(1,(y-A[0])/(B[0]-A[0]||1))),rx=(A[1]+(B[1]-A[1])*f),rz=(A[2]+(B[2]-A[2])*f),e=Math.hypot(x/rx,(z-hat.z)/rz),w=e>1?1/e:1,Y=Math.min(y,h[h.length-1][0]);x+=(x*w-x)*t;z+=((z-hat.z)*w+hat.z-z)*t;y+=(Y-y)*t}}
+   if(tile==='face'&&EAROUT.includes(L.hair)&&ear(v,i))x+=x>0?.006:-.006;if(tile==='face'||name.startsWith('beard')||name==='eyew5'||name==='gear6')x*=1+(JW[L.build|0]-1)*Math.max(0,Math.min(1,(1.581-y)/.04));if(bk){x=-x;z=-z-.012}
+   if(hat&&(tile==='hair'&&!name.startsWith('beard'))){const b=hat.b+(bk?-1:1)*(hat.t||0)*z,zo=L.hair===10?.085:h2z?.075:.012,t=Math.pow(Math.max(0,Math.min(1,(y-b+zo)/zo)),zo>.02?.55:1);if(t>0){const h=hat.p;let m=0;while(m<h.length-2&&y>h[m+1][0])m++;const A=h[m],B=h[m+1],f=Math.max(0,Math.min(1,(y-A[0])/(B[0]-A[0]||1))),rx=(A[1]+(B[1]-A[1])*f),rz=(A[2]+(B[2]-A[2])*f),e=Math.hypot(x/rx,(z-hat.z)/rz),w=e>1?1/e:1,Y=Math.min(y,h[h.length-1][0]-.006);x+=(x*w-x)*t;z+=((z-hat.z)*w+hat.z-z)*t;y+=(Y-y)*t}}
    if(tile==='hands'&&slv&&y>.965){const f=.013/127*Math.min(1,(y-.965)/.015);x-=v.nr[i*6+3]*f;y-=v.nr[i*6+4]*f;z-=v.nr[i*6+5]*f}if(tile==='body'){bp[a]=x;bp[a+1]=y;bp[a+2]=z}if(tile==='body'&&(hid[i]||fade[i]>0)){const f=.014/127*(hid[i]?1:fade[i]);x-=v.nr[i*6+3]*f;y-=v.nr[i*6+4]*f;z-=v.nr[i*6+5]*f}if(tile==='leg'&&tuck&&y>.975){const r=Math.hypot(x,z+.008)||1,m=Math.min(readS(topM,x,y,z)-.015,readS(bodyS,x,y,z)-.001),f=r>m?1+(m/r-1)*Math.min(1,(y-.975)/.02):1;x*=f;z=(z+.008)*f-.008}   // waistbands and belts stay under a shirt that hangs over them
    pos[j]=x;pos[j+1]=y;pos[j+2]=z;for(let c=0;c<3;c++){const s=bk&&c!==1?-1:1;nor[(o+i)*4+c]=v.nr[i*6+c]*s;inkN[(o+i)*4+c]=v.nr[i*6+3+c]*s}
    const U=v.uv[i*2]/65535,Q=v.uv[i*2+1]/65535;let px,py;if(tile==='hair'){px=R[0]+2+Q*(R[2]-4);py=R[1]+4+U*(R[3]-8)}else{px=R[0]+U*R[2];py=R[1]+(1-Q)*R[2]}uv[(o+i)*2]=px/2048;uv[(o+i)*2+1]=1-py/2048;
@@ -103,7 +103,7 @@ function build(L,P){const sh=shapeOf(L),{K}=P,V_=K.map(k=>IT[k[0]].v),n=V_.reduc
   // long hair lies on the clothes
   if(tile==='hair'&&topM&&bodyM)for(let i=0;i<v.n;i++){const j=(o+i)*3,y=pos[j+1];if(y>1.47)continue;const x=pos[j],z=pos[j+2],r=Math.hypot(x,z+.008)||1,k=Math.min(1,(1.47-y)/.06),d=Math.max(0,readS(topM,x,y,z)-readS(bodyM,x,y,z))*k;pos[j]+=x/r*d;pos[j+2]+=(z+.008)/r*d}
   // hanging hair goes into a hood, not through it
-  if(tile==='hair'&&(L.top===14||L.top===8)&&L.hair!==16&&L.hair!==17&&!name.startsWith('beard'))for(let i=0;i<v.n;i++){const j=(o+i)*3;if(pos[j+1]<1.43&&pos[j+2]<-.03&&Math.abs(pos[j])<.125){const f=Math.min(1,(1.43-pos[j+1])/.03);pos[j+1]=1.43;pos[j+2]+=(Math.max(pos[j+2],-.085)-pos[j+2])*f;pos[j]*=1-.35*f}}
+  if(tile==='hair'&&(L.top===14||L.top===8)&&L.hair!==16&&L.hair!==17&&!name.startsWith('beard'))for(let i=0;i<v.n;i++){const j=(o+i)*3;if(pos[j+1]<1.452&&pos[j+2]<-.03&&Math.abs(pos[j])<.125){const f=Math.min(1,(1.452-pos[j+1])/.02);pos[j+1]=1.452;pos[j+2]+=(Math.max(pos[j+2],-.072)-pos[j+2])*f;pos[j]*=1-.35*f}}
   // and falls outside the standing collar of the hooded jacket
   if(tile==='hair'&&L.top===14&&!name.startsWith('beard'))for(let i=0;i<v.n;i++){const j=(o+i)*3,y=pos[j+1];if(y>1.55||y<1.36)continue;const x=pos[j],z=pos[j+2]+.008,r=Math.hypot(x,z)||1;if(r<.070||z>.075)continue;const k=Math.min(1,(1.55-y)/.035)*Math.min(1,(y-1.36)/.05),m=r+(Math.max(r,.116+(r-.075)*.4)-r)*k;pos[j]*=m/r;pos[j+2]=z*m/r-.008}
   if(tile==='body'){const own=v.s.reduce((a,_,i)=>{if(i%9===0){let t=0;for(let c=0;c<4;c++)if(v.s[i+c]>6)t+=v.s[i+4+c];a.push(t<110?1:0)}return a},[]);bodyM=shell(Float32Array.from(v.p,x=>x/32767*2),own,v.n);bodyS=shell(bp,own,v.n)}
