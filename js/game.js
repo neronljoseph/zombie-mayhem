@@ -251,7 +251,7 @@ function updateWorld(dt){
     const mvl=Math.min(1,Math.hypot(mx,mz)),sp=e.speed*e.sp*spd*(e.stagT>0?.3:1),qx=e.x,qz=e.z;e.x+=mx*sp*dt;e.z+=mz*sp*dt;e.ow=mvl*sp*dt; // its own step: all that the player can make it give back
     if(!e.bar&&!(e.tough&&e.rushT>0)&&!e.lp)for(const o of enemies){if(o===e||o.bar||(o.tough&&o.rushT>0))continue;const ox=e.x-o.x,oz=e.z-o.z,od=Math.hypot(ox,oz);
       if(od<1.7*e.s&&od>0.001&&Math.abs(o.y-e.y)<1){e.x+=ox/od*dt*3;e.z+=oz/od*dt*3}}
-    if(e.zombie&&!e.bar&&!e.jmp&&!e.clb&&!e.lp&&!e.up&&Math.abs(TP.y-e.y)<2.2){const pd=Math.hypot(TP.x-e.x,TP.z-e.z),mn=.8*e.s+.45;if(pd<mn&&pd>.001){const k=Math.min(mn-pd,e.ow);e.x-=(TP.x-e.x)/pd*k;e.z-=(TP.z-e.z)/pd*k}}
+    if(e.zombie&&!e.bar&&!e.jmp&&!e.clb&&!e.lp&&!e.up&&Math.abs(TP.y-e.y)<2.2){const pd=Math.hypot(TP.x-e.x,TP.z-e.z),mn=.8*e.s+.45;if(pd<mn&&pd>.001){const k=Math.min(mn-pd,e.mgP===3?dt*5:e.ow);e.x-=(TP.x-e.x)/pd*k;e.z-=(TP.z-e.z)/pd*k}}
     if(!e.bar&&!e.jmp&&!e.clb&&!e.lp){collide(e,e.up?.4*e.s:slimR(e,dt));if(e.up)upHold(e,dt);settle(e,dt)}
     if(e.y<-20)rescueZombie(e);                                                  // [Z45] fell out of the map
     const amt=Math.min(1,mvl*spd*1.5);e.t+=e.zombie&&KINDS[e.kind]?KINDS[e.kind].cad*(e.bar&&e.wph==='climb'||e.clb||e.jmp?0:Math.hypot(e.x-qx,e.z-qz)):dt*(e.hound?13:e.runner?11:6)*amt;

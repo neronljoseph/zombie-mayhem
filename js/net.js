@@ -197,7 +197,7 @@ function netHandle(x,from,rp){
     case 'dmg':if(x.to===NET.me){damage(clamp(+x.n||0,0,100),+x.sx,+x.sz,undefined,!!x.p);if(mode==='zombie')P.slowT=1.4}break;
     case 'tr':if(Array.isArray(x.a)&&Array.isArray(x.b)){tracer(V3(x.a),V3(x.b),.08);gunAt('rifle',+x.a[0],+x.a[2],.8)}break;
     case 'ac':if(Array.isArray(x.a)&&Array.isArray(x.b))spitAcid(x.a.map(v=>+v||0),x.b.map(v=>+v||0));break;
-    case 'sl':startSlam(+x.x||0,+x.y||0,+x.z||0,x.i|0);break;
+    case 'sl':startSlam(+x.x||0,+x.y||0,+x.z||0,x.i|0,clamp(+x.T||.9,.5,2));break;
     case 'boss':callout('THE FOREMAN HAS ARRIVED!','#ff5d73');sfx('sting_boss',{ui:true,j:0});sfx('boss',{v:.8,d:.7});break;
     case 'ob':if(NET.host)objDo(String(x.a),clamp(x.i|0,0,7),from);break;
     case 'door':if(mode==='zombie')openDebrisIdx(x.i|0,true);break;

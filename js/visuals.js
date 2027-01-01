@@ -93,7 +93,7 @@ ${MERGED?`   #ifndef USE_MAP
     if(p>0&&e>R.length&&B.includes('if ( directLight.visible && receiveShadow )'))C.lights_fragment_begin=A+B+S.slice(e);else console.warn('VIS: light shortcut not applied')}
   const nzR=new THREE.WebGLRenderTarget(1024,1024,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,format:THREE.RGBAFormat,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:false});nzR.texture.clone=()=>nzR.texture;
   for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.nzT={value:nzR.texture};
-  if(MERGED){const sfX=new THREE.TextureLoader().load('models/mix/surf.webp?v=c4653603a3');sfX.wrapS=sfX.wrapT=THREE.RepeatWrapping;sfX.anisotropy=8;sfX.clone=()=>sfX;for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.sfT={value:sfX}}
+  if(MERGED){const sfX=new THREE.TextureLoader().load('models/mix/surf.webp?v=ea418a099f');sfX.wrapS=sfX.wrapT=THREE.RepeatWrapping;sfX.anisotropy=8;sfX.clone=()=>sfX;for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.sfT={value:sfX}}
   // --- atmosphere per zone (read every frame by updateEnv)
   Object.assign(ENV.in,MERGED?{bg:0x6f7d96,n:6,f:58,h:.34,s:.10}:{bg:0x2b2c4a,n:12,f:70,h:.30});Object.assign(ENV.dark,{bg:0x1f2440,n:7,f:44,h:.22});Object.assign(ENV.out,{bg:0x3b4a78,n:22,f:140,h:.40,s:.36});
   Object.assign(HOUND_ENV.in,{bg:0x25304a,n:8,f:42,h:.26});Object.assign(HOUND_ENV.dark,{bg:0x1f2a40,n:6,f:34,h:.22});Object.assign(HOUND_ENV.out,{bg:0x2c3a58,n:12,f:80,h:.34});
@@ -800,7 +800,7 @@ const ZA=(()=>{
     const near=menu||mode!=='zombie'?0:sm(4.6,2.6,Math.hypot(e.x-P.x,e.z-P.z)+Math.abs(e.y-P.y)*2);
     const g=gait(e,a,mv,near),s=Math.sin(e.t),c=Math.cos(e.t),amp=g.leg*a.amp*mv;
     // [V44] a mega's roar (rears back with open arms, then bellows forward), leap (crouch, both fists overhead) and landing
-    const mp=e.tough&&!e.boss?e.mgP||0:0;if(mp!==a.mp){a.mp=mp;a.mt=0}a.mt=(a.mt||0)+dt;const mt=a.mt,fly=mp===2&&mt>.16,sq=mp===2&&!fly?sm(0,.14,mt):mp===3?1-sm(.3,.72,mt):0;
+    const mp=e.tough&&!e.boss?e.mgP||0:0;if(mp!==a.mp){a.mp=mp;a.mt=0}a.mt=(a.mt||0)+dt;const mt=a.mt,fly=mp===2&&mt>.16,sl=fly&&slams.find(q=>q.id===e.id),dn=fly&&(sl?sl.T-sl.t<.24:mt>.66),sq=mp===2&&!fly?sm(0,.14,mt):mp===3?1-sm(.3,.72,mt):0;
     // legs: the foot in the air folds up and reaches forward, the planted one stays long
     const leg=(m)=>{const q=m?-1:1,sn=s*q,cn=c*q,air=Math.max(0,-cn),lame=g.lame===m;return lame?[sn*amp*.55+.06,.06+air*.12*mv]:[sn*amp-air*.32*mv*(g.leg>.9?1.5:1)-.05,.14+(1-mv)*.06+g.knee*mv*Math.pow(air,1.25)+Math.max(0,sn)*.18*mv]};
     if(mp)a.lw=Math.min(1,(a.lw||0)+dt*12);else a.lw=Math.max(0,(a.lw||0)-dt*7);const mleg=m=>mp===1?[m?.16:-.3,m?.2:.34]:fly?[m?-.35:-.95,m?1.25:1.5]:[-1.0*sq+(m?.05:-.1),1.75*sq+.15];
@@ -811,7 +811,7 @@ const ZA=(()=>{
     let lean=g.lean,twist=g.tw,side=g.side+turn*-.05,w=7.5,z=.42;
     if(aw){lean+=-.38*up+.12;twist+=hd*.62*up;w=17;z=.55}
     const pk=e.zr&&e.zr.m.J.fist?PO.key(e,a,dt,at,slam):null;if(pk&&(aw||a.fo>0||slam||a.sl>0)){lean=pk.ln+Math.sin(a.t*1.6)*.02;twist=pk.tw;side*=.4;w=24;z=.85}else if(slam){lean=e.slamT>.62?-.42:.62;w=15}if(wind){lean=.62;twist=0;w=11}if(rush){lean=.8;w=12}if(spit)lean=-.5;
-    const rear=mp===1&&mt<.38,bel=mp===1&&!rear,shk=bel?Math.sin(mt*38)*.05:0;if(mp){side*=.15;twist=shk*1.3;lean=rear?-.34:bel?.34+shk:mp===2?(fly?(mt<.62?-.34:.5):.75):.25+.72*sq;w=mp===1?13:20;z=.6}
+    const rear=mp===1&&mt<.38,bel=mp===1&&!rear,shk=bel?Math.sin(mt*38)*.05:0;if(mp){side*=.15;twist=shk*1.3;lean=rear?-.34:bel?.34+shk:mp===2?(fly?(dn?.5:-.34):.75):.25+.72*sq;w=mp===1?13:20;z=.6}
     lean+=Math.sin(e.t*2-.9)*g.bend*mv+Math.sin(a.t*1.6+a.ph)*.03;
     const hurt=e.stagT>0?.6:1;const bx=spring(sp,'bx',lean,w*hurt,z,dt)*k,by=spring(sp,'by',twist,w*.9*hurt,z,dt)*k,bz=spring(sp,'bz',side,w*.9*hurt,z*.9,dt)*k;
     // the hips drop, rise and sway over the planted foot
@@ -822,7 +822,7 @@ const ZA=(()=>{
     const ar=[0,0],el=[0,0],oz=[0,0],aS=e.runner?11:6.5;
     for(const m of[0,1]){let t=g.arm[m]-bx*.55,q=g.el[m],o=g.out[m],ww=aS,zz=.3;const me=m===a.hand;
       if(aw){if(me){t=up>0?mix(t,-2.75,up):mix(-1.5,-.55,Math.min(1,-up));q=up>0?-1.1*up:-.15;o=up>0?.35:-.35;ww=25;zz=.6}else{t=mix(t,-.35,.6);ww=11}}
-      if(slam){t=e.slamT>.62?-2.95:-.9;q=e.slamT>.62?-.5:-.1;ww=20;zz=.6;o=.15}if(wind||rush){t=.75;q=-.6;o=.4;ww=10}if(spit){t=.4;o=.5;q=-.7}if(mp===1){t=rear?-.75:.25+shk*2;o=rear?.55:1.0;q=rear?-1.5:-.95;ww=14;zz=.6}else if(mp===2){t=fly?(mt<.66?-2.9:-1.5):.9;q=fly?-.45:-.5;o=.14;ww=fly?20:16;zz=.65}else if(mp===3){t=mix(-.35,-.95,sq);q=-.12-.3*(1-sq);o=.3;ww=26;zz=.7}
+      if(slam){t=e.slamT>.62?-2.95:-.9;q=e.slamT>.62?-.5:-.1;ww=20;zz=.6;o=.15}if(wind||rush){t=.75;q=-.6;o=.4;ww=10}if(spit){t=.4;o=.5;q=-.7}if(mp===1){t=rear?-.75:.25+shk*2;o=rear?.55:1.0;q=rear?-1.5:-.95;ww=14;zz=.6}else if(mp===2){t=fly?(dn?-1.5:-2.9):.9;q=fly?-.45:-.5;o=.14;ww=fly?20:16;zz=.65}else if(mp===3){t=mix(-.35,-.95,sq);q=-.12-.3*(1-sq);o=.3;ww=26;zz=.7}
       ar[m]=spring(sp,'a'+m,t,ww,zz,dt);el[m]=Math.min(.05,spring(sp,'e'+m,q-(sp['a'+m].v)*.035,ww*1.25,.32,dt));oz[m]=spring(sp,'o'+m,o+Math.abs(turn)*.06,aS,.3,dt)}
     // heavy heads: they loll, lag behind turns and look up from under a hunched back
     const hx=spring(sp,'hx',g.hx-bx*.72-.05+(aw?.25*up:0)+(rear?.25:bel?-.42+shk:fly?-.15:0),9,.26,dt),hy=spring(sp,'hy',-by*.75-turn*.07,8,.28,dt),hz=spring(sp,'hz',g.hz-bz*.6+Math.sin(a.t*1.3+a.ph)*.07,6.5,.24,dt);
@@ -936,10 +936,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=c4653603a3');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+MERGEP('z-'+(m.pic||m.k))+'.webp?v=c4653603a3'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=ea418a099f');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+MERGEP('z-'+(m.pic||m.k))+'.webp?v=ea418a099f'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+MERGEP('z-'+m.k+'-fine')+'.webp?v=c4653603a3'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+MERGEP('z-'+m.k+'-fine')+'.webp?v=ea418a099f'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -1396,7 +1396,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=c4653603a3'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=ea418a099f'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows

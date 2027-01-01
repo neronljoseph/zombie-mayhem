@@ -521,20 +521,24 @@ function koTick(dt){if(!(P.koT>0))return;P.koT=P.down||P.dead?0:P.koT-dt;swapT=M
   gun.visible=P.koT<=.35;if(!(P.koT>0)){P.koT=0;gun.visible=!P.dead;koShow(false)}}
 /* [V44] the mega's two moves, both announced by a roar. e.mgP: 1 roars, 2 crouches and flies, 3 has just landed; e.mgN: what follows the roar (1 a charge, 2 the leap).
    The leap ends in a ground slam (startSlam draws the ring where it will come down, hits when it lands and dies with the mega). It comes on a long timer, e.leapCd */
-const MG={roar:1.15,up:.2,T:.9,rest:.75,r:4.5,hop:1.25};
+const MG={roar:1.15,up:.2,T:.9,rest:.75,r:4.5,hop:1.25,min:5,max:20,far:18};
 function megaRoar(e,next,dx,dz){e.mgP=1;e.mgN=next;e.mgT=MG.roar;e.atkT=0;e.rdx=dx;e.rdz=dz;roarAt(e)}
 function roarAt(e){sfx('brute',{x:e.x,z:e.z,y:e.y,v:1.9,r:.62,j:.03});const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<16)shake=Math.max(shake,.34*(1-d/18))}
 // where the leap comes down: on the target or a little short of it, on open floor at the same height, with nothing in the way
 function leapSpot(e){let x=TP.x+clamp(TP.vx||0,-4,4)*.3,z=TP.z+clamp(TP.vz||0,-4,4)*.3;const dx=x-e.x,dz=z-e.z,d=Math.hypot(dx,dz)||1;
-  for(const k of[Math.min(1-1/d,10.5/d),.8,.65]){x=e.x+dx*k;z=e.z+dz*k;if(Math.hypot(x-e.x,z-e.z)<2.2)return null;if(Math.abs(heightAt(x,z,e.y+.4)-e.y)>.3||walkBlocked(e.x,e.z,x,z,e.y,e.y)||blockedLine(e.x,e.z,x,z,e.y+1.6,e.y+1.6))continue;
+  for(const k of[Math.min(1-1.95/d,MG.far/d),.8*Math.min(1,MG.far/d),.65*Math.min(1,MG.far/d)]){x=e.x+dx*k;z=e.z+dz*k;if(Math.hypot(x-e.x,z-e.z)<2.2)return null;if(Math.abs(heightAt(x,z,e.y+.4)-e.y)>.3||walkBlocked(e.x,e.z,x,z,e.y,e.y)||blockedLine(e.x,e.z,x,z,e.y+1.6,e.y+1.6))continue;
     if(boxes.some(b=>!b.see&&b.y1>e.y+.3&&b.y0<e.y+2.6&&Math.abs(x-b.x)<b.hx+.9&&Math.abs(z-b.z)<b.hz+.9))continue;return[x,z]}
   return null}
+// the further, the longer and higher it flies; a low ceiling anywhere on the way keeps it low
+function leapArc(e,x,z){const d=Math.hypot(x-e.x,z-e.z),far=clamp((d-6)/12,0,1);let low=false;
+  for(let i=0;i<=8;i++){const X=e.x+(x-e.x)*i/8,Z=e.z+(z-e.z)*i/8;if(SLABS.some(s=>X>=s.x0&&X<=s.x1&&Z>=s.z0&&Z<=s.z1&&s.y>e.y+2&&s.y<e.y+8)||boxes.some(b=>b.y0>e.y+2&&b.y0<e.y+7&&Math.abs(X-b.x)<b.hx+.6&&Math.abs(Z-b.z)<b.hz+.6)){low=true;break}}
+  return{T:MG.T+.5*far,hop:low?MG.hop:MG.hop+1.5*far}}
 function megaMove(e,dt,d,dx,dz,same){const face=Math.atan2(dx,dz);e.leapCd-=dt;
   if(e.mgP===1){e.mgT-=dt;if(e.mgT>0)return[0,0,face,0];
     const to=e.mgN===2&&same?leapSpot(e):null;
-    if(to){e.mgP=2;e.lp={t:0,x0:e.x,z0:e.z,y:e.y,x1:to[0],z1:to[1],ry:Math.atan2(to[0]-e.x,to[1]-e.z)};e.leapCd=rr(17,24);e.rushCd=Math.max(e.rushCd||0,4);const m={x:R1(to[0]),y:R1(e.y),z:R1(to[1]),i:e.id};startSlam(m.x,m.y,m.z,m.i);if(NET)netSend({t:'sl',...m});return[0,0,e.lp.ry,0]}
+    if(to){e.mgP=2;const A=leapArc(e,to[0],to[1]);e.lp={t:0,T:A.T,hop:A.hop,x0:e.x,z0:e.z,y:e.y,x1:to[0],z1:to[1],ry:Math.atan2(to[0]-e.x,to[1]-e.z)};e.leapCd=rr(17,24);e.rushCd=Math.max(e.rushCd||0,4);const m={x:R1(to[0]),y:R1(e.y),z:R1(to[1]),i:e.id,T:+A.T.toFixed(2)};startSlam(m.x,m.y,m.z,m.i,m.T);if(NET)netSend({t:'sl',...m});return[0,0,e.lp.ry,0]}
     e.mgP=0;if(e.mgN===2)e.leapCd=rr(3,5);e.rushT=1.5;e.rdx=dx/d;e.rdz=dz/d;return null}
-  if(e.mgP===2){const L=e.lp,u=clamp(((L.t+=dt)-MG.up)/(MG.T-MG.up),0,1);e.x=L.x0+(L.x1-L.x0)*u;e.z=L.z0+(L.z1-L.z0)*u;e.y=L.y+4*MG.hop*u*(1-u);e.vy=0;e.kb=null;
+  if(e.mgP===2){const L=e.lp,u=clamp(((L.t+=dt)-MG.up)/(L.T-MG.up),0,1);e.x=L.x0+(L.x1-L.x0)*u;e.z=L.z0+(L.z1-L.z0)*u;e.y=L.y+4*L.hop*u*(1-u);e.vy=0;e.kb=null;
     if(u>=1){e.y=L.y;e.lp=null;e.mgP=3;e.mgT=MG.rest;for(const o of enemies){if(o===e||!o.zombie||o.tough||o.hound||o.kind==='crawl'||o.bar||o.jmp||o.clb||o.downT>0||Math.abs(o.y-e.y)>1)continue;const ox=o.x-e.x,oz=o.z-e.z,od=Math.hypot(ox,oz)||.01;if(od<2.6){o.downT=1.5;o.kb=[ox/od*1.8,oz/od*1.8];o.atkT=0}}}
     return[0,0,L.ry,0]}
   if(e.mgP===3){e.mgT-=dt;if(e.mgT>0)return[0,0,e.g.rotation.y,0];e.mgP=0;e.atkCd=.5}
@@ -550,7 +554,7 @@ function zombieThink(e,dt,d,dx,dz){
   if(e.boss){e.slamCd-=dt;if(e.slamT>0){e.slamT-=dt;return[0,0,e.g.rotation.y,0]}
     if(e.slamCd<=0&&d<7&&Math.abs(TP.y-e.y)<1.5&&!(e.rushT>0&&d>3)){e.slamCd=rr(6,9);e.slamT=1.1;e.atkT=e.rushT=0;startSlam(e.x,e.y,e.z);if(NET)netSend({t:'sl',x:R1(e.x),y:R1(e.y),z:R1(e.z)});return[0,0,Math.atan2(dx,dz),0]}}
   if(e.tough&&!e.boss){const sm=Math.abs(TP.y-e.y)<1.2,r=megaMove(e,dt,d,dx,dz,sm);if(r)return r;
-    if(e.leapCd<=0&&!(e.atkT>0)&&!(e.rushT>0)&&sm&&d>3.4&&d<12&&!(e.slim>0)){if(enemies.some(o=>o!==e&&o.tough&&(o.mgP||o.boss&&o.slamT>0))||slams.length)e.leapCd=rr(1.5,4);else if(leapSpot(e)){megaRoar(e,2,dx/d,dz/d);return[0,0,Math.atan2(dx,dz),0]}e.leapCd=.6}}
+    if(e.leapCd<=0&&!(e.atkT>0)&&!(e.rushT>0)&&sm&&d>MG.min&&d<MG.max&&!(e.slim>0)){if(enemies.some(o=>o!==e&&o.tough&&(o.mgP||o.boss&&o.slamT>0))||slams.length)e.leapCd=rr(1.5,4);else if(leapSpot(e)){megaRoar(e,2,dx/d,dz/d);return[0,0,Math.atan2(dx,dz),0]}e.leapCd=.6}}
   const base=.8*e.s+.5+.5,reach=barrelBetween(e)?base+.7:base,same=TP.y-e.y<(e.kind==='crawl'?.9:2)&&e.y-TP.y<1.3;let mx=0,mz=0,spd=1;const face=Math.atan2(dx,dz);
   // [Z31] voices live in soundTick()
   if(e.bloat&&(e.fuse>0||d<2.4&&same&&!e.bar)){if(!(e.fuse>0))lightFuse(e);e.fuse=Math.min(1,(e.fuse||0)+dt/FUSE_T);e.atkT=0;e.rushT=e.windT=0;return[0,0,face,0]}   // [Z48]
