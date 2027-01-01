@@ -93,7 +93,7 @@ ${MERGED?`   #ifndef USE_MAP
     if(p>0&&e>R.length&&B.includes('if ( directLight.visible && receiveShadow )'))C.lights_fragment_begin=A+B+S.slice(e);else console.warn('VIS: light shortcut not applied')}
   const nzR=new THREE.WebGLRenderTarget(1024,1024,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,format:THREE.RGBAFormat,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:false});nzR.texture.clone=()=>nzR.texture;
   for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.nzT={value:nzR.texture};
-  if(MERGED){const sfX=new THREE.TextureLoader().load('models/mix/surf.webp?v=e224c2f165');sfX.wrapS=sfX.wrapT=THREE.RepeatWrapping;sfX.anisotropy=8;sfX.clone=()=>sfX;for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.sfT={value:sfX}}
+  if(MERGED){const sfX=new THREE.TextureLoader().load('models/mix/surf.webp?v=d851c5104f');sfX.wrapS=sfX.wrapT=THREE.RepeatWrapping;sfX.anisotropy=8;sfX.clone=()=>sfX;for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.sfT={value:sfX}}
   // --- atmosphere per zone (read every frame by updateEnv)
   Object.assign(ENV.in,MERGED?{bg:0x6f7d96,n:6,f:58,h:.34,s:.10}:{bg:0x2b2c4a,n:12,f:70,h:.30});Object.assign(ENV.dark,{bg:0x1f2440,n:7,f:44,h:.22});Object.assign(ENV.out,{bg:0x3b4a78,n:22,f:140,h:.40,s:.36});
   Object.assign(HOUND_ENV.in,{bg:0x25304a,n:8,f:42,h:.26});Object.assign(HOUND_ENV.dark,{bg:0x1f2a40,n:6,f:34,h:.22});Object.assign(HOUND_ENV.out,{bg:0x2c3a58,n:12,f:80,h:.34});
@@ -937,10 +937,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=e224c2f165');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+MERGEP('z-'+(m.pic||m.k))+'.webp?v=e224c2f165'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=d851c5104f');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+MERGEP('z-'+(m.pic||m.k))+'.webp?v=d851c5104f'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+MERGEP('z-'+m.k+'-fine')+'.webp?v=e224c2f165'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+MERGEP('z-'+m.k+'-fine')+'.webp?v=d851c5104f'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -1085,12 +1085,12 @@ const WA=(()=>{
   // ---------- the look of each gun: hand places, mag path, kick, flash
   // r right hand, l left hand [pos,rot,shape]; mg [axis the magazine slides along, where the hand holds it]; k kick [back,up,twist,stiffness,damping]; f flash [shape,size,life,tongue length]; c casing [size,port]; t tracer [width,length,colour,speed]
   const two=[[-.012,-.078,.046],[-.25,.25,0],'wide'],SP=[
-    {r:[0,-.066,.066,-.3],l:two,mg:[[0,-.93,.37],[0,-.128,.074],[-.38,.1,0]],k:[.8,1.3,.5,420,17],f:['star',.30,.06,.16],c:[.8,[.014,.026,.01]],t:[.012,2.6,0xffe27a,190]},
+    {r:[0,-.066,.066,-.3],l:two,mg:[[0,-.93,.37],[0,-.128,.074],[-.38,.1,0]],k:[1.3,2.9,.5,620,36],f:['star',.30,.06,.16],c:[.8,[.014,.026,.01]],t:[.012,2.6,0xffe27a,190]},
     {r:[0,-.06,.087,-.25],l:[[0,-.03,-.16],AX,'wide'],k:[1.1,1.1,.6,230,11],f:null},
     {r:[0,-.093,.074,-.28],l:[[0,-.01,-.215],AX,'wide'],mg:[[0,-.94,-.34],[0,-.17,-.075],[.2,.1,0]],k:[.45,.55,1.1,620,20],f:['spike',.26,.045,.2],c:[.75,[.02,.03,.03]],t:[.009,1.6,0xfff2a8,210]},
     {r:[0,-.086,.09,-.26],l:[[0,-.02,-.225],AX,'wide'],mg:[[0,-.95,-.31],[0,-.150,-.060],[.16,.1,0]],k:[.75,.8,.7,520,18],f:['tri',.36,.05,.42],c:[1.1,[.018,.014,.03]],t:[.013,4,0xffd45a,240]},
     {r:[0,-0.06,0.12,-0.3],l:[[0,-.009,-.24],AX,'fist'],k:[1.5,1.9,1.1,190,13],f:['blast',.62,.09,.7],t:[.009,1.3,0xffc36b,170]},
-    {r:[0,-.06,.098,-.34],l:[[-.012,-.07,.078],[-.28,.25,0],'wide'],k:[1.3,3.1,1.2,190,12],f:['nova',.52,.085,.4],t:[.022,5,0xffe9b0,240]},
+    {r:[0,-.06,.098,-.34],l:[[-.012,-.07,.078],[-.28,.25,0],'wide'],k:[1.6,3.7,1.2,330,25],f:['nova',.52,.085,.4],t:[.022,5,0xffe9b0,240]},
     {r:[0,-.088,.092,-.26],l:[[0,-.02,-.225],AX,'wide'],k:[.95,.6,1.3,430,15],f:['ragged',.50,.055,.6],c:[1.25,[.024,.01,.0]],t:[.017,5.5,0xff9a3c,230]},
     {r:[0,-.07,.068,-.29],l:[[-.012,-.078,.05],[-.25,.25,0],'wide'],k:[.8,1,.4,260,9],f:['volt',.46,.12,0],col:0x5dff9a},
     {r:[0,-.076,.057,-.24],l:[[0,-.052,-.1],[.2,.1,0],'fist'],mg:[[0,-.97,-.2],[0,-.15,.105],[.18,.1,0]],k:[.7,.7,.5,560,18],f:['cross',.32,.05,.34],c:[1,[.021,.012,.1]],t:[.012,3.4,0xbfe6ff,250]},
@@ -1106,6 +1106,27 @@ const WA=(()=>{
   SP.forEach((s,i)=>{const d=UPG[i];s.r=[0,s.r[1]+d*Math.cos(s.r[3]),s.r[2]+d*Math.sin(s.r[3]),s.r[3]];const z=HS[i],tr=[(TRG[i][0]-d*10)/z,TRG[i][1]/z];const R=[[s.r[0],s.r[1],s.r[2]],[s.r[3],0,0]];rest(i,guns[i]);fit('r'+i,i,R[0],R[1],false,null,{trig:true,tr,...RO[i]});s.rk='r'+i;
     if(i===0)fit('s0',0,[0,.028,.066],OV,true,[guns[0].userData.slide],{win:[-.7,.7,-.7,.7],len:.8});const two=i===0||i===5||i===7;fit('l'+i,i,s.l[0],s.l[1],true,null,two?{over:'r'+i,overM:R,all:true,len:1.05,...LO[i]}:LO[i]);s.l=[s.l[0],s.l[1],'l'+i];
     if(s.mg&&guns[i].userData.mag){fit('m'+i,i,s.mg[1],s.mg[2],true,[guns[i].userData.mag],{win:[-.7,.7,-.8,.8]})}});
+  // [V47] two-handed pistol hold (Neron's reference): right hand high with the web under the slide and its fingers round the front, left fingers laid over the right ones, both thumbs forward on the left side.
+  // Written in millimetres of the gun (x right, y up, z back). o: top of the front strap [y,z], lean of the grip, D depth, w half width, bt tail [y,z], th thumb height, wf half width of the frame, tr trigger [y,z], gb underside of the guard
+  function duo(i,o){const z=HS[i],s=SP[i],L=Math.hypot(1,o.lean),c=1/L,q=o.lean/L,P=(x,d,b)=>[x,o.o[0]-d*c+b*q,o.o[1]+d*q+b*c],w=o.w,u=100*z;
+    const put=(name,p,r,left,G,K,wr)=>{inH.compose(new THREE.Vector3(...p),new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)),new THREE.Vector3((left?-.1:.1)*z,.1*z,.1*z)).invert();
+      const v=new THREE.Vector3(),h=a=>v.set(a[0]/1e3,a[1]/1e3,a[2]/1e3).applyMatrix4(inH).toArray(),cap=l=>l.map(([a,ra,b,rb,k])=>[h(a),ra/u,h(b),rb/u,k===undefined?.03:k]);const g=cap(G),k=cap(K);WR[name]=h(wr);FG[name]=()=>merge([[g,0,GLV,.042,(x,y,z,nx,ny)=>ny<-.5?.76:1],[k,0,SKIN,.036]]);FITQ.push(name)};
+    // a finger: points with their radius; the glove covers the first n pieces
+    const fing=(G,K,A,n)=>{for(let j=1;j<A.length;j++)(j<=n?G:K).push([A[j-1][0],A[j-1][1]+(j<=n?.5:-.3),A[j][0],A[j][1]+(j<=n?.5:-.3),.02])};
+    const t=o.tr,right=pull=>{const G=[],K=[],wr=[w+10,o.bt[0]-24,o.bt[1]+38],F=[10,26.5,42.5];
+      F.forEach((d,j)=>{const r=[8.6,8.4,7.5][j],e=[26,24,16][j];fing(G,K,[[P(w+10,d,20),r+1.6],[P(w+7,d,1),r+.4],[P(w-3,d,-r-.6),r],[P(-w+3,d,-r-.6),r-.3],[P(-w-7,d,2),r-.6],[P(-w-7.6,d,e),r-1.4]],2);G.push([P(w+10,d,20),r+2,P(w+8,d+2,o.D-2),11.5,.08],[P(w+8,d+2,o.D-2),11.5,wr,15,.1])});
+      const b=o.bt;fing(G,K,[[[w+9,o.o[0]-1,o.o[1]+17],10],[[w+7,(o.o[0]+t[0])/2+1,(o.o[1]+t[1])/2+2],8.2],[[w+2,t[0]+.5,t[1]-5+pull],7.3],[[w-9,t[0],t[1]-10+pull],6.6],[[-3,t[0]-.5,t[1]-10.5+pull],6.2]],1);
+      G.push([[w+9,o.o[0]-1,o.o[1]+17],10,[w+5,b[0]-8,b[1]-6],12,.08],[[w+5,b[0]-8,b[1]-6],12,wr,15.5,.1],[[w+5,b[0]-8,b[1]-6],11,[1,b[0]-6,b[1]+9],9.5,.06],[[1,b[0]-6,b[1]+9],9.5,[-w-5,b[0]-3,b[1]-7],9.5,.06],[P(w+2,18,o.D+6),11,P(w-5,46,o.D+5),11.5,.08],[P(w-5,46,o.D+5),11.5,wr,13,.12],[P(w+9,43,17),8.5,P(w+5,54,o.D-6),11.5,.1],[P(w+5,54,o.D-6),11.5,wr,13,.1],[[1,b[0]-6,b[1]+9],10,P(w+2,18,o.D+6),11,.08]);
+      const x=-o.wf-8.2;fing(G,K,[[[-w-5,b[0]-3,b[1]-7],9.5],[[-w-7.5,(b[0]+o.th)/2-1,b[1]-17],9.3],[[x-1.5,o.th-1,b[1]-36],8.8],[[x,o.th+1,b[1]-54],8],[[x+.5,o.th+1,b[1]-66],6.8]],1);return[G,K,wr]};
+    for(const[n,a]of[['r'+i,0],['p'+i,3.5]]){const[G,K,wr]=right(a);put(n,s.r.slice(0,3),[s.r[3],0,0],false,G,K,wr)}
+    const G=[],K=[],wr=P(-w-32,62,o.D+22),hl=P(-w-11,26,o.D-13),d0=Math.max(18,(o.o[0]-o.gb+9-26*q)/c);
+    [0,16,31.5,45.5].forEach((e,j)=>{const d=d0+e,r=[8.4,8.6,8.3,7.4][j],f=j===3?-3:0,A=[[P(-w-24,d,7),r+1.8],[P(-w-16,d,-16-f),r+.5],[P(-w+2,d,-25.5-f),r],[P(w-2,d,-25.5-f),r-.3],[P(w+14,d-1,-17-f),r-.8],[P(w+22,d-2,-2),r-1.6]];fing(G,K,A,2);G.push([A[0][0],r+2.4,hl,13,.1],[A[0][0],r+2,P(-w-22,46,o.D-6),14,.1])});
+    G.push([hl,13,P(-w-3,38,o.D+2),11.5,.08],[P(-w-3,38,o.D+2),11.5,P(-w-20,46,o.D-4),14,.08],[hl,13,P(-w-20,46,o.D-4),15,.1],[P(-w-20,46,o.D-4),15,wr,15.5,.1],[hl,12,wr,15,.1]);
+    const x=-o.wf-8,y=o.th-15;fing(G,K,[[hl,12],[[x-13,y-5,o.o[1]+38],9.8],[[x-12,y-2,o.o[1]+24],9.2],[[x-9.5,y+1,o.o[1]+4],8.4],[[x-3,y+5,o.o[1]-17],7.6],[[x,y+6.5,o.o[1]-28],6.5]],1);
+    put('l'+i,s.l[0],s.l[1],true,G,K,wr)}
+  duo(0,{o:[-38,18.5],lean:.38,D:60,w:15,bt:[-34,86],th:-25,wf:13,tr:[-41,-8],gb:-57});
+  duo(5,{o:[-44,64],lean:.32,D:46,w:14,bt:[-24,110],th:-24,wf:14,tr:[-40,31],gb:-57});
+  duo(7,{o:[-44,26],lean:.3,D:38,w:14,bt:[-36,76],th:-28,wf:15,tr:[-42,11],gb:-55});
   fit('b6',6,[-.034,-.09,-.03],[0,.1,0],true,[X.box],{win:[-.9,.9,-1.2,1.2],wo:.1});
   // ---------- drawn flashes, one sheet per gun type: a full frame, then a breaking-up frame
   const INKC='#14141f',cvs=(w,h,fn)=>{return drawnTex(w,h,fn,4)};let sd=91;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -1284,7 +1305,7 @@ const WA=(()=>{
       if(rb<.99){ST.L=[add(ST.L[0],[0,0,u.pump.position.z*(1-rb)]),ST.L[1],ST.L[2]]}}
     else if(rl){REL[i](k,g,ST);lastK=k}
     const B=ST.B,w=(1-hm)*(rl||rb>.01?1:0);g.position.x+=B[0]*w;g.position.y+=B[1]*w;g.position.z+=B[2]*w;g.rotation.x+=B[3]*w;g.rotation.y+=B[4]*w;g.rotation.z+=B[5]*w;
-    const kr=.1+.9*h;g.position.z+=K.z*(.3+.7*h);g.rotation.x+=K.x*kr*(1-hm);g.rotation.z+=K.r*kr*.5*(1-hm);g.position.y+=K.x*.05*h;
+    const duo=i===0||i===5,kr=duo?.5+.5*h:.1+.9*h;g.position.z+=K.z*(duo?.8+.2*h:.3+.7*h);g.rotation.x+=K.x*kr*(1-hm);g.rotation.z+=K.r*kr*.5*(1-hm);g.position.y+=K.x*.05*h;
     {const R=RUN[i],want=P.sprintK>.45&&!rl&&rb<.02&&hm<.02&&ak<.02&&swapT<=0&&!out&&SW.p>=1&&since>.45&&meleeT<=0;RN.k=clamp(RN.k+(want?dt/.2:-dt/(rl||ak>.02||since<.45||hm>.02?.08:.17)),0,1);
       const e=ss(RN.k,0,1);RN.e=e;if(e>0){const a=P.bob*.5,q=Math.sin(a),c=-Math.cos(2*a);const th=Math.tan(camera.fov*PI/360);g.position.x+=R.free?0:.3*(th*camera.aspect-1.545)*e;g.position.y-=.3*(th-.869)*e;pose(g,R.p.map((v,j)=>v+R.a[j]*(j===1||j===3?c:q)),e)}}
     // the next gun comes out once the last one is gone
@@ -1296,8 +1317,9 @@ const WA=(()=>{
     if(X.zg)X.zg.color.setRGB(.13*ST.zap+(ST.zap>1?ST.zap-1:0),Math.min(1.4,ST.zap),.32*ST.zap+(ST.zap>1?ST.zap-1:0));
     // hands
     if(!out){own(i);hi=i;const show=!(u.hair&&ak>.55),S=m.scale.x;for(const H of[RH,LH])H.h.visible=H.a.visible=H.b.visible=show;
-    if(show){mats(g,m);if(SW.p<1&&!rl)ST.L=away(ST.L,1-ss(SW.p,.4,.95));if(typeof KNF!=='undefined'&&KNF.k>0)ST.L=away(ST.L,ss(KNF.k,0,.55));let rp=[s.r[0],s.r[1],s.r[2]],rq=[s.r[3],0,0],kd=s.rk;if(ST.bolt>0&&u.bolt){const bt=u.bolt,a=bt.rotation.z,p=[bt.position.x+.045*Math.cos(a)+.013*Math.sin(a)+.006,bt.position.y+.045*Math.sin(a)-.013*Math.cos(a)+.004,bt.position.z+.02];const v=ST.bolt;p[0]+=.012;rp=rp.map((x,j)=>x+(p[j]-x)*v);rp[0]+=.08*Math.sin(v*PI);rq=mixR(rq,[-1.1,-.3,0],v);if(v>.5)kd='tight'}
+    if(show){mats(g,m);if(SW.p<1&&!rl)ST.L=away(ST.L,1-ss(SW.p,.4,.95));if(typeof KNF!=='undefined'&&KNF.k>0)ST.L=away(ST.L,ss(KNF.k,0,.55));let rp=[s.r[0],s.r[1],s.r[2]],rq=[s.r[3],0,0],kd=since<.1&&!rl&&WR['p'+i]?'p'+i:s.rk;if(ST.bolt>0&&u.bolt){const bt=u.bolt,a=bt.rotation.z,p=[bt.position.x+.045*Math.cos(a)+.013*Math.sin(a)+.006,bt.position.y+.045*Math.sin(a)-.013*Math.cos(a)+.004,bt.position.z+.02];const v=ST.bolt;p[0]+=.012;rp=rp.map((x,j)=>x+(p[j]-x)*v);rp[0]+=.08*Math.sin(v*PI);rq=mixR(rq,[-1.1,-.3,0],v);if(v>.5)kd='tight'}
       {const q=s.aim?ak:0;place(RH,rp,rq,kd,S,q?[[.3,-.42,.1].map((v,j)=>v+(s.aim[0][j]-v)*q),[.75,-.6,.1].map((v,j)=>v+(s.aim[1][j]-v)*q)]:[[.3,-.42,.1],[.75,-.6,.1]])}const ov=ss(t1.set(0,1,0).applyEuler(E.set(...ST.L[1])).z,.35,.95);if(RN.e>0&&RUN[i].free){const q=-Math.sin(P.bob*.5),e=RN.e;t2.set(-.2+.05*q,-.315+.05*q+.03*Math.sin(e*PI),-.4-.12*q).applyMatrix4(IM);q1.setFromRotationMatrix(mR.extractRotation(IM)).multiply(q2.setFromEuler(E.set(-.5+.3*q,.5,-.35)));E.setFromQuaternion(q1);const l=ST.L;ST.L=[l[0].map((v,j)=>v+(t2.getComponent(j)-v)*e),mixR(l[1],[E.x,E.y,E.z],e),e>.3?'tight':l[2]]}
+      if(WR['p'+i]&&ST.L[2]==='l'+i&&Math.hypot(...ST.L[0].map((v,j)=>v-s.l[0][j]))>.01)ST.L=[ST.L[0],ST.L[1],'fist'];   // off the gun the hand closes
       place(LH,ST.L[0],ST.L[1],ST.L[2],S,[[-.3-.12*ov,-.42,.1],[-.8,-.55,0]])}}
     // muzzle flash: a full frame, then the breaking-up frame; small while aiming
     const f=F.g;F.t+=dt;const live=f&&F.t<=f[2]+dt*.5&&hm<.5;FL.visible=!!live&&!(u.hair&&ak>.55);for(const t of TG)t.visible=false;
@@ -1397,7 +1419,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=e224c2f165'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=d851c5104f'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows

@@ -4,6 +4,9 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-pistolgrip',title:'A proper pistol grip',date:'January 1, 2027',at:'2027-01-01T19:37Z',items:[
+  'The Pistol, Magnum and Zapper are now held with a real two-handed grip, from the hip and while aiming.',
+  'The Pistol and Magnum kick up and settle with every shot, and you can see the trigger finger pull.']},
 {id:'2027-01-01-roundstart',title:'Smoother round starts',date:'January 1, 2027',at:'2027-01-01T19:13Z',items:[
   'Fixed: the game could drop frames when the first zombies of each round came in.',
   'Anti-aliasing now goes off by itself if the game can\'t keep up, instead of causing a stop.']},
