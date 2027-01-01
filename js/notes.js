@@ -4,6 +4,17 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-vending',title:'Perk vending machines',date:'December 31, 2026',at:'2027-01-01T01:44Z',items:[
+  'Perks now come from vending machines, each in its own color with its own badge. They light up when the power is on.',
+  'The ammo crate and the mystery box have new models.',
+  'A glowing gun now floats out of the mystery box instead of a flat card.',
+  'In the Warehouse, the ammo crate moved clear of the container.']},
+{id:'2027-01-01-wallguns',title:'Guns on the wall',date:'January 1, 2027',at:'2027-01-01T01:36Z',items:[
+  'Wall buys now show the real gun on the board.',
+  'In the school, three boards moved off the windows.']},
+{id:'2026-12-31-smoother-sound',title:'Smoother sound',date:'December 31, 2026',at:'2027-01-01T01:33Z',items:[
+  'Less chance of sound breaking up on a busy computer.',
+  'Music no longer skips when a frame is slow.']},
 {id:'2027-01-01-spitsmoke',title:'Smoking spit',date:'January 1, 2027',at:'2027-01-01T01:28Z',items:[
   'Spitters now cough up a puff of green smoke when they fire, and their spit leaves smoke where it lands.']},
 {id:'2026-12-31-nohitch',title:'Fewer sudden stutters',date:'December 31, 2026',at:'2027-01-01T01:27Z',items:[

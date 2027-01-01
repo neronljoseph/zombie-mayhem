@@ -107,7 +107,7 @@ const ARS=(()=>{
     else if(x.k==='st'&&(x.f==='burn'||x.f==='frost'))status(enemyById(x.id|0),x.f,clamp(x.lv|0,1,3),from);
     else if(x.k==='ga'&&ok(x.p)&&ok(x.d))blow(v3(x.p),v3(x.d).normalize(),clamp(x.lv|0,0,3),from);
     else if(x.k==='mk'&&ok(x.p)){const q=DECOYS.find(q=>q.id===x.id&&q.vis);if(q)land(q,+x.p[0]||0,+x.p[1]||0,+x.p[2]||0)}}
-  return{toss,give,net,monk,proc,status,arc}
+  return{toss,give,net,monk,toy,proc,status,arc}
 })();
 PRESET.up={pKill:0,pHurt:0,pMin:0,pMax:0,eKill:0,eHurt:2.8,eDmg:3,bonus:0,chain:2};
 PRESET.monk={pKill:0,pHurt:4,pMin:8,pMax:35,eKill:6.5,eHurt:8.5,eDmg:20,mega:.25,bonus:0,chain:6};

@@ -9,11 +9,11 @@ const SVOL={g:.62,g_bow:.8,g_launcher:1,g_zap:.5,g_pistol:.5,g_smg:.46,g_burst:.
 const SRNG={coil_hop:34,mk_yell:40,mk_wind:20,mk_note:38,mk_clap:34,up_shock:28,up_burn:26,up_burst:36,up_frost:26,knife:12,knife_hit:22,plank_set:24,hammer:34,hammer_last:34,g:70,boom:90,bang:60,thunder:200,boss:60,howl:80,slam:50,brute:34,board_break:32,step:16,shuffle:11,stomp:26,casing:10,chopper:80};     // how far each one carries, in metres (default 26)
 let ac=null,muted=false,master=null;
 const AU={buf:null,base:0,fail:false,last:{},at:{},live:0,amb:{}};
-(async()=>{try{const r=await fetch('sound/pack4.mp3?v=08f2089cd1');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
+(async()=>{try{const r=await fetch('sound/pack4.mp3?v=683d4deb1d');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
   const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.35)i++;if(i>b.sampleRate)throw 0;AU.base=i/b.sampleRate;AU.buf=b}catch(e){AU.fail=true}})(); // a click at the start marks zero, since browsers pad MP3s differently
 function audioInit(){ // from a click or key press
   try{const s=navigator.audioSession;if(s&&s.type!=='playback')s.type='playback'}catch(e){}   // iPhone: play even with the ringer switched to silent
-  if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'})}catch(e){return}}
+  if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)({latencyHint:matchMedia('(pointer:coarse)').matches?'interactive':.05})}catch(e){return}}   // computers get a roomier buffer, so a busy machine doesn't break up the sound
   audioWake();mout();}
 function audioWake(){if(ac&&ac.state!=='running'&&ac.state!=='closed')ac.resume().catch(()=>{})}   // iPhone says 'interrupted', not 'suspended', after a lock, call or app switch
 for(const t of['pointerdown','pointerup','keydown','touchend','click'])addEventListener(t,audioInit,{capture:true,passive:true});
@@ -104,8 +104,8 @@ function mus(n,t,v,semi=0,dur){const[o,d]=SMAP[n][0],r=Math.pow(2,semi/12),s=ac.
 function musicHeat(){if(state==='menu')return 0;if(state==='over')return -1;const boss=!!theBoss();return boss?3:houndRound&&enemies.length||obj.step===2?2:enemies.length>7?2:enemies.length>1?1:0}
 function updateMusic(){
   if(!ac||!master||!AU.buf)return;const now=ac.currentTime,play=state==='play',h=musicHeat();AU.mus.gain.setTargetAtTime(SET.mus/100*(state==='menu'?.95:play||state==='draft'?.4:.3),now,.4);
-  if(muted||SET.mus<=0||ac.state!=='running'){MU.next=0;return}if(MU.next<now-.3)MU.next=now+.08;
-  while(MU.next<now+.2){const i=MU.i%8,bar=Math.floor(MU.i/8)%4,four=Math.floor(MU.i/32),t=MU.next,step=[.33,.36,.27,.2,.235][h+1],sw=i%2?step*.16:0,T=t+sw,hum=()=>rr(.85,1.1);MU.i++;MU.next+=step;
+  if(muted||SET.mus<=0||ac.state!=='running'){MU.next=0;return}if(MU.next<now)MU.next=now+.08;   // late: skip ahead, never fire the missed notes in a clump
+  while(MU.next<now+.5){/* booked half a second ahead, so a slow frame leaves no hole */const i=MU.i%8,bar=Math.floor(MU.i/8)%4,four=Math.floor(MU.i/32),t=MU.next,step=[.33,.36,.27,.2,.235][h+1],sw=i%2?step*.16:0,T=t+sw,hum=()=>rr(.85,1.1);MU.i++;MU.next+=step;
     if(h<0){if(i===0)mus('m_bow',T,.22,MCH[bar][0]-(bar?0:0),step*9);if(i%4===0)mus('m_bass',T,.35,MBASS[bar][0]||0);continue}
     const b=(h>=2?MWALK:MBASS)[bar][i];if(b!==null)mus('m_bass',T,(h>=2?.5:.6)*hum()*(i%4?.8:1),h===3?b-(b>2?12:0):b);
     if(h===0){if(i===0)MU.mot=Math.random()<.7?pick(MTUNE):null;const m=MU.mot&&MU.mot[i];if(m!==null&&m!==undefined&&four%4!==3)mus('m_pizz',T,.3*hum(),m-12+(bar===2?-4:0)*0);if(i%2===0)mus('tick',T,i%4?.05:.09);if(i===0&&bar%2===0)mus('m_bow',T,.1,MCH[bar][1]+0,step*16)}
