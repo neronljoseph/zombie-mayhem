@@ -4,6 +4,9 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-aimfix',title:'Controller headshots and tablet fix',date:'January 1, 2027',at:'2027-01-01T21:20Z',items:[
+  'Controller aim assist no longer moves the spot that counts as a headshot. Shots at the head you see now count.',
+  'The tablet map can no longer be opened while you are knocked down.']},
 {id:'2027-01-01-getup',title:'Back on your feet',date:'January 1, 2027',at:'2027-01-01T20:15Z',items:[
   'Players and zombies now get up properly after being knocked down: they sit up, push off the floor and stand.',
   'The team map is now a tablet you hold in your hands.']},

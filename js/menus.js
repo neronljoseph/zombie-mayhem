@@ -15,7 +15,7 @@ const pad={on:false,b:[],x:0,y:0,foc:0},padAt=c=>padBtn(c),touch={on:false,mx:0,
 const AA={e:null,yaw:0,pitch:0,ads:false,los:0,clear:false,ray:new THREE.Raycaster(),v:new THREE.Vector3(),d:new THREE.Vector3()};
 const aaWrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 function aaPoint(e){                                  // the chest: between the feet and the head, wherever the head is (crawlers, dogs)
-  const h=AA.head;h.set(e.x,e.y+1.2,e.z);const m=(e.hits||[]).find(p=>p.userData.head);if(m){m.getWorldPosition(h);h.set(e.x+(h.x-e.x)*.6,e.y+(h.y-e.y)*.72,e.z+(h.z-e.z)*.6)}return h}
+  const h=AA.head;h.set(e.x,e.y+1.2,e.z);const m=(e.hits||[]).find(p=>p.userData.head);if(m){h.setFromMatrixPosition(m.matrixWorld);h.set(e.x+(h.x-e.x)*.6,e.y+(h.y-e.y)*.72,e.z+(h.z-e.z)*.6)}return h}
 AA.head=new THREE.Vector3();
 function aaFind(){                                    // the zombie nearest the crosshair: angles to it, and how wide it looks
   let best=null,bs=1e9;const c=camera.position;

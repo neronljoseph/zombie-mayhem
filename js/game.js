@@ -56,16 +56,26 @@ function startGame(m){mode=m;state='play';resetGame();beginPlay()}   // [Z45] st
 /* ---------- [Z4] developer mode: start Zombies on any round (optionally a hound round) with chosen cash ---------- */
 function devJump(N,hound,money){
   for(const e of enemies)scene.remove(e.g);enemies.length=0;
-  N=clamp(N|0,1,99);wave=N-1;toSpawn=0;waveTotal=0;waveDone=true;waveDelay=1.2;houndRound=false;bossDue=false;clearHazards();
+  N=clamp(N|0,1,99);devHeld=0;wave=N-1;toSpawn=0;waveTotal=0;waveDone=true;waveDelay=1.2;houndRound=false;bossDue=false;clearHazards();
   nextHound=hound?N:N+4+Math.floor(Math.random()*3);if(money>=0)cash=money|0;
   hud();callout('DEV: ROUND '+N+(hound?' (HOUNDS)':''),'#b197fc');
 }
 let devGo=null,devUnlocked=false;
 function devGod(){return!NET&&mode==='zombie'&&$('dev-on').checked&&devOpen()}
+/* [Z81] developer mode extras (Neron), for walking through a map: no zombies, and every door open. Solo Zombies only, like devGod */
+let devHeld=0;
+function devWalk(){
+  if(!devGod())return;
+  if($('dev-doors').checked)for(const o of DOBJ)if(!o.open)clearDoor(o);
+  if(!$('dev-noz').checked)return;
+  // the round starts as usual (so the mystery box is placed), then its zombies are taken away and it stays on that round
+  if(toSpawn>0||enemies.length){for(const e of enemies){scene.remove(e.g);if(e.laser)scene.remove(e.laser)}enemies.length=0;toSpawn=0;waveTotal=0;waveDone=true;bossDue=false;houndRound=false;devHeld=wave;hud()}
+  if(wave>0&&devHeld===wave)waveDelay=8}
 function devHash(t){let x=2166136261;for(const c of 'wm-dev:'+t)x=Math.imul(x^c.charCodeAt(0),16777619)>>>0;return x}
 function devOpen(set){if(set!==undefined){devUnlocked=set;try{sessionStorage.setItem('wm-devok',set?'1':'')}catch(e){}}try{return devUnlocked||sessionStorage.getItem('wm-devok')==='1'}catch(e){return devUnlocked}}
-(()=>{const D=$('dev'),on=$('dev-on'),mixL=document.createElement('label'),mix=document.createElement('input');mix.type='checkbox';mix.id='dev-mix';mixL.append(mix,' Merged art style (test)');$('dev-body').insertBefore(mixL,$('dev-go'));try{const v=JSON.parse(localStorage.getItem('wm-dev')||'{}');on.checked=!!v.on&&devOpen();if(v.r)$('dev-round').value=v.r;$('dev-hound').checked=!!v.h;mix.checked=!!v.mix;if(v.c!=null)$('dev-cash').value=v.c}catch(e){}
-  const save=()=>{D.classList.toggle('on',on.checked);try{localStorage.setItem('wm-dev',JSON.stringify({on:on.checked,r:+$('dev-round').value,h:$('dev-hound').checked,c:+$('dev-cash').value,mix:mix.checked}))}catch(e){}};
+(()=>{const D=$('dev'),on=$('dev-on'),mixL=document.createElement('label'),mix=document.createElement('input');mix.type='checkbox';mix.id='dev-mix';mixL.append(mix,' Merged art style (test)');$('dev-body').insertBefore(mixL,$('dev-go'));
+  const tick=(id,text)=>{const l=document.createElement('label'),i=document.createElement('input');i.type='checkbox';i.id=id;l.append(i,' '+text);$('dev-body').insertBefore(l,mixL);return i},noz=tick('dev-noz','No zombies'),doors=tick('dev-doors','All doors open');try{const v=JSON.parse(localStorage.getItem('wm-dev')||'{}');on.checked=!!v.on&&devOpen();if(v.r)$('dev-round').value=v.r;$('dev-hound').checked=!!v.h;mix.checked=!!v.mix;noz.checked=!!v.nz;doors.checked=!!v.od;if(v.c!=null)$('dev-cash').value=v.c}catch(e){}
+  const save=()=>{D.classList.toggle('on',on.checked);try{localStorage.setItem('wm-dev',JSON.stringify({on:on.checked,r:+$('dev-round').value,h:$('dev-hound').checked,c:+$('dev-cash').value,mix:mix.checked,nz:noz.checked,od:doors.checked}))}catch(e){}};
   // [Z52] switching developer mode on asks for a password; it stays unlocked until switched off or the tab closes
   const lock=document.createElement('div');lock.style.cssText='display:none;gap:8px;align-items:center;margin-top:8px';
   lock.innerHTML='<input type="password" id="dev-pass" placeholder="Password" autocomplete="off" style="width:120px"><button class="btn" id="dev-unlock" style="margin:0;font-size:15px;padding:5px 14px">Unlock</button><span id="dev-wrong"></span>';
@@ -75,7 +85,7 @@ function devOpen(set){if(set!==undefined){devUnlocked=set;try{sessionStorage.set
   on.addEventListener('change',()=>{if(on.checked&&!devOpen()){on.checked=false;ask(lock.style.display==='none');if(lock.style.display!=='none')pw.focus()}else{ask(false);if(!on.checked)devOpen(false)}});
   lock.querySelector('#dev-unlock').addEventListener('click',unlock);
   pw.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')unlock()});
-  save();for(const el of[on,$('dev-round'),$('dev-hound'),$('dev-cash')])el.addEventListener('change',save);
+  save();for(const el of[on,noz,doors,$('dev-round'),$('dev-hound'),$('dev-cash')])el.addEventListener('change',save);
   // the style is built while the page loads, so a change starts the game again
   const restyle=()=>{save();const want=on.checked&&mix.checked;if(want!==MERGED&&!NET){if(state==='menu')location.reload();else popup('The style changes the next time you are on the main menu','#b197fc')}};mix.addEventListener('change',restyle);on.addEventListener('change',()=>{if(MERGED&&!on.checked||mix.checked)restyle()});
   $('dev-go').addEventListener('click',()=>{if(state==='menu'){save();openMaps('dev')}else devGo()});
@@ -191,6 +201,7 @@ function updateWorld(dt){
   const sim=!NET||NET.host;
   // waves
   if(sim&&mode!=='dm'){
+  devWalk();
   if(toSpawn===0&&enemies.length===0){
     if(wave>0&&!waveDone){waveDone=true;onWaveCleared()}
     waveDelay-=dt;

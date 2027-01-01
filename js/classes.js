@@ -45,7 +45,7 @@ function rewardTick(dt){
 // The map [C5, Z78]: an item you scroll to after your guns. Everyone gets it and sees their teammates, up or down. The Student
 // also sees everything that can be bought or used except doors, and power-ups on the ground. 30 s of battery each round, used only while held.
 const MINI={held:false,t:0,wave:0,c:null,bg:null,at:0,r:null};
-const mapCan=()=>mode==='zombie'&&!P.dead&&!P.down;
+const mapCan=()=>mode==='zombie'&&!P.dead&&!P.down&&!(P.koT>0);
 function mapHold(on){
   if(on===MINI.held||on&&!mapCan())return;MINI.held=on;
   document.body.classList.toggle('map',on);
