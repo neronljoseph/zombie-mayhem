@@ -31,7 +31,7 @@ const NOTES=[
   'Standing close to a wall no longer makes your gun sink into it.']},
 {id:'2027-01-01-knock',title:'The Foreman hits harder',date:'December 31, 2026',at:'2027-01-01T04:08Z',items:[
   'A hit from the Foreman\'s pole now throws you flat on your back. You get a moment of safety to get clear.',
-  'The Sniper Rifle drops a big zombie with one headshot. The Foreman still takes two.',
+  'The Sniper Rifle drops a big zombie with one headshot. The Foreman is as tough as before.',
   'Buying a door now opens every door between those two areas.']},
 {id:'2027-01-01-box',title:'The mystery box is back early',date:'December 31, 2026',at:'2027-01-01T01:51Z',items:[
   'The mystery box now shows up from round 3. It no longer needs the power.',

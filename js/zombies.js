@@ -152,9 +152,8 @@ function zHit(e,head,d,w,s){
   if(W.wipe)return Math.max(d,e.hp);                                                               // [W3] a direct zapper hit kills
   if(e.tough){
     if(W.megaHit)return Math.max(d,e.maxHp*W.megaHit*1.001*s);
-    if(head&&W.mega===1&&!e.boss)return Math.max(d,e.hp);                                         // the Sniper: one headshot drops a mega at any round or range
-    const n=W.mega===1?2:W.mega;                                                                  // the Foreman still counts it as two
-    return head&&n?Math.max(d,e.maxHp*1.001/n/(1+MEGA_GROW*Math.max(0,wave-10))*s):d}
+    if(head&&W.mega===1)return Math.max(d,e.hp);                                                  // the Sniper: one headshot drops a mega at any round or range (the Foreman never gets here)
+    return head&&W.mega?Math.max(d,e.maxHp*1.001/W.mega/(1+MEGA_GROW*Math.max(0,wave-10))*s):d}
   if(!head)return d;
   if(W.hk)return e.hp;
   const v=Math.max(d*(W.hx||3),e.maxHp*.2*s);return wave>=8?Math.min(v,e.maxHp*.6):v}              // from round 8 never a one-shot
@@ -505,7 +504,7 @@ function barrelBetween(e){const dx=TP.x-e.x,dz=TP.z-e.z,l=dx*dx+dz*dz;if(l>16||l
 const FOREMAN_WIND=.6;
 // thrown by the pole like a blasted zombie (same flight: gravity 9.8, about 4 m back): KO_T seconds from the hit to standing (no moving or fighting, nothing can hurt you), then KO_SAFE more seconds to get clear
 const KO_T=2.7,KO_RISE=.8,KO_SAFE=2,KO_FLY=.8;
-function knockDown(sx,sz){P.koT=KO_T;invulnT=Math.max(invulnT,KO_T+KO_SAFE);P.slideT=0;reloading=false;mapHold(false);shake=.9;
+function knockDown(sx,sz){P.koF=P.air&&P.j0!==undefined?P.j0:P.y;P.koT=KO_T;invulnT=Math.max(invulnT,KO_T+KO_SAFE);P.slideT=0;reloading=false;mapHold(false);shake=.9;
   const dx=P.x-sx,dz=P.z-sz,d=Math.hypot(dx,dz)||1,f=4.4+Math.random()*.8;P.vx=dx/d*f;P.vz=dz/d*f;P.vy=4.1;P.air=true;P.j0=P.y;P.koYaw=Math.atan2(dx,dz);P.koLand=undefined;P.koSide=Math.random()<.5?-1:1;koShow(true)}
 // 0 standing, 1 flat on the floor
 function koK(){if(!(P.koT>0))return 0;const u=KO_T-P.koT;if(u<KO_FLY)return (u/KO_FLY)*(u/KO_FLY);if(P.koT>KO_RISE)return 1;const k=P.koT/KO_RISE;return k*k*(3-2*k)}

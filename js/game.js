@@ -102,7 +102,10 @@ function update(dt){
   else if(P.slideT>0){P.slideT-=dt;const f=Math.exp(-dt*1.6);P.vx*=f;P.vz*=f}
   else{const k=1-Math.exp(-dt*(P.air?3:(fx||fz?14:10)));P.vx+=(tx-P.vx)*k;P.vz+=(tz-P.vz)*k}
   const bx0=P.x,bz0=P.z;
-  {const n=Math.max(1,Math.ceil(Math.hypot(P.vx,P.vz)*dt/.2));for(let i=0;i<n;i++){P.x+=P.vx*dt/n;P.z+=P.vz*dt/n;{const y=P.y;P.y=jumpFeet();collide(P,.5);P.y=y}}}
+  {const n=Math.max(1,Math.ceil(Math.hypot(P.vx,P.vz)*dt/.2));for(let i=0;i<n;i++){const px=P.x,pz=P.z;P.x+=P.vx*dt/n;P.z+=P.vz*dt/n;
+    if(P.koT>0){const o={x:P.x,z:P.z,y:Math.min(jumpFeet(),P.koF)};collide(o,.5);   // thrown: anything in the way at the height you stood stops you short, so you never land inside a prop or clear a railing
+      if(Math.hypot(o.x-P.x,o.z-P.z)>.02){P.x=px;P.z=pz;P.vx=P.vz=0;break}P.x=o.x;P.z=o.z}
+    else{const y=P.y;P.y=jumpFeet();collide(P,.5);P.y=y}}}
   zBlock(dt,Math.hypot(P.vx,P.vz)*dt,!!(fx||fz),bx0,bz0);
   // vertical: jump + gravity, land on floors, ramps and props
   if(keys.Space&&!P.air&&!P.jumpHeld&&P.crouch<.6&&!P.down&&!(P.koT>0)){P.j0=P.y;P.vy=7.4*(CLS.has('athlete')?Math.SQRT2:1);P.air=true;P.slideT=0;sfx('jump',{dry:true})}

@@ -171,7 +171,7 @@ for(const f of['g','u','b']){
         wallRun(ax,cw,a,b,y0,roofOnly?y0+3.1:y1,y0,op,skinOf(f,s.lo),f==='b'&&lid==='pump'&&!s.hi&&c===88?FL.basin:skinOf(f,s.hi),f,s.lo,s.hi||(f==='b'&&c===88&&lid==='pump'?0:s.hi));
         for(const w of bar){const n=scene.children.length;makeBarrier(ax,cw,T,w);for(const m of scene.children.slice(n))m.userData.tag=RID[f+w.room]+''}
         // dark window panes on outside walls
-        if(f!=='b'&&(!s.lo||!s.hi)&&!roofOnly){const r=s.lo||s.hi,sd=s.lo?-1:1;if(!/^(rest|shop|kitch|gymv|audv|aud|poolv|gym)$/.test(r.id))for(let q=W(s.a)+2.2;q<W(s.b)-1.8;q+=3.6)if(!op.some(o=>q+1.4>o[0]&&q-1.4<o[1]))fakeWin(ax,cw,sd,q,y0+2.2,2.2,1.7)}
+        if(f!=='b'&&(!s.lo||!s.hi)&&!roofOnly){const r=s.lo||s.hi,sd=s.lo?-1:1;if(!/^(rest|shop|kitch|gymv|audv|aud|poolv|gym)$/.test(r.id))for(let q=W(s.a)+2.2;q<W(s.b)-1.8;q+=3.6)if(!op.some(o=>q+1.4>o[0]&&q-1.4<o[1])&&!(f==='g'&&r.id==='lib'&&ax==='x'&&Math.abs(q-X(81))<1.8))fakeWin(ax,cw,sd,q,y0+2.2,2.2,1.7)}
       }}}}
 function fakeWin(ax,c,s,p,y,w,h){const o=c+s*(T/2+.03),ry=ax==='x'?(s>0?0:Math.PI):(s>0?Math.PI/2:-Math.PI/2);flat(paneM,w,h,ax==='x'?p:o,y,ax==='x'?o:p,ry);
   const fr=(dp,dy,ww,hh)=>ax==='x'?deco(p+dp,y+dy,o,ww,hh,.1,M(0xf4efe2),false,false):deco(o,y+dy,p+dp,.1,hh,ww,M(0xf4efe2),false,false);fr(0,h/2,w+.16,.1);fr(0,-h/2,w+.16,.1);fr(-w/2,0,.1,h);fr(w/2,0,.1,h);fr(0,0,.07,h);fr(0,0,w,.07)}
@@ -249,7 +249,7 @@ function tree(f,x,y,s=1){const a=(x*3+y*5)%6;PROPS.put('rp',3,X(x),FY[f],Z(y),s,
 /* ---------- where the guns, perks and machines hang: [plan x, plan y, wall] ---------- */
 const at=(f,r,s,p,off)=>{const[a,b]=onW(f,r,s,p,off);TOK.push([f,a,b]);return[X(a),Z(b),RYv[s],FY[f]]};
 const gunAt=(i,f,r,s,p)=>({i,at:at(f,r,s,p,.34)}),perk=(f,r,s,p)=>at(f,r,s,p,.72),boxAt=(f,r,s,p,n)=>{const a=at(f,r,s,p,.85);return[ZN[f+r],a[0],a[1],a[2],a[3],n]};
-const GUNS=[gunAt(0,'g','lobby','w',80),gunAt(10,'g','shall','n',52.75),gunAt(4,'g','nhall','s',52.75),gunAt(2,'g','halla','s',28),gunAt(8,'g','girls','n',104),gunAt(9,'g','lib','s',68),gunAt(3,'u','lounge','n',46.3),gunAt(1,'u','bio','n',32.5),gunAt(2,'u','gal','w',35),gunAt(4,'u','roof','s',78.5),gunAt(3,'b','boil','s',56),gunAt(8,'b','rec','n',57)];
+const GUNS=[gunAt(0,'g','lobby','w',80),gunAt(10,'g','shall','n',52.75),gunAt(4,'g','nhall','s',52.75),gunAt(2,'g','halla','s',28),gunAt(8,'g','girls','n',104),gunAt(9,'g','lib','s',81),gunAt(3,'u','lounge','n',46.3),gunAt(1,'u','bio','n',32.5),gunAt(2,'u','gal','w',35),gunAt(4,'u','roof','s',78.5),gunAt(3,'b','boil','s',56),gunAt(8,'b','rec','n',57)];
 const PERKAT={quick:perk('g','cafe','n',78),shield:perk('g','pool','w',20),scav:perk('g','shop','s',2.2),wind:perk('g','aud','s',31.5),rapid:perk('u','det','s',37),feet:perk('u','balc','s',27.5),pockets:perk('b','pump','s',66.5),tough:perk('b','shel','n',12)};
 const BOXES=[boxAt('g','gym','s',116.5,'the gymnasium'),boxAt('g','artr','s',18.3,'the art room'),boxAt('u','c203','s',12.5,'Room 203'),boxAt('u','lib','w',65.2,'the library'),boxAt('u','roof','w',3,'the roof'),boxAt('b','pump','s',85,'the pump room')];
 const POWER_AT=[X(45.5),Z(22.55),Math.PI,FY.b],BENCH=at('b','shel','e',52,.8),RADIO=at('g','princ','w',80.5,.7),AMMO=at('g','gym','n',99,1);
