@@ -468,7 +468,7 @@ function ejectShell(){
 }
 function updateShells(dt){
   for(let i=shells.length-1;i>=0;i--){const s=shells[i];s.t+=dt;
-    if(s.b<4){s.v.y-=14*dt;s.m.position.addScaledVector(s.v,dt);s.m.rotation.x+=s.w.x*dt;s.m.rotation.y+=s.w.y*dt;s.m.rotation.z+=s.w.z*dt;
+    if(s.b<4){s.v.y-=14*lowG(s.m.position.x,s.m.position.z,s.m.position.y)*dt;s.m.position.addScaledVector(s.v,dt);s.m.rotation.x+=s.w.x*dt;s.m.rotation.y+=s.w.y*dt;s.m.rotation.z+=s.w.z*dt;
       const gy=heightAt(s.m.position.x,s.m.position.z,s.m.position.y+.3)+.013;
       if(s.m.position.y<gy&&s.v.y<0){s.m.position.y=gy;s.b++;s.v.y=-s.v.y*.32;s.v.x*=.55;s.v.z*=.55;s.w.multiplyScalar(.5);
         if(s.b<3&&Math.hypot(s.m.position.x-P.x,s.m.position.z-P.z)<8)sfx('casing',{x:s.m.position.x,z:s.m.position.z,y:s.m.position.y,v:1.4/(s.b+1),r:.7,j:.1});
@@ -588,9 +588,9 @@ function knifeTarget(){ // the closest one in front of you, within the old melee
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);let best=null,bs=1e9;const L=enemies.slice();if(NET&&NET.mode==='dm')for(const r of rps.values())if(!r.dead&&r.lt&&!(NET.teams&&r.tm===NET.tm))L.push(r);
   for(const e of L){const dx=e.x-P.x,dz=e.z-P.z,d=Math.hypot(dx,dz),c=(dx*fx+dz*fz)/(d||1);if(d>=2.4||Math.abs(e.y-P.y)>=1.4||c<=.35)continue;const s=d+(1-c)*3;if(s<bs){bs=s;best=e}}return best}
 function knifeStick(e){ // where the blade goes in: under the crosshair if that is on the body, else the middle of the body
-  camera.updateMatrixWorld(true);e.g.updateMatrixWorld(true);knfRay.setFromCamera({x:0,y:0},camera);knfRay.far=5;let h=knfRay.intersectObjects(e.hits,false)[0];
-  if(!h){let b=null,bd=1e9;for(const o of e.hits){if(o.userData.head)continue;o.getWorldPosition(knfA);const q=knfA.clone().project(camera),d=Math.hypot(q.x,q.y);if(d<bd){bd=d;b=o}}
-    if(b){b.getWorldPosition(knfA);knfRay.set(camera.position,knfA.clone().sub(camera.position).normalize());h=knfRay.intersectObjects(e.hits,false)[0]}}
+  camera.updateMatrixWorld(true);/* the shot shapes stay where the last picture drew them: asking three.js for fresh positions here would put them back in the undrawn pose */knfRay.setFromCamera({x:0,y:0},camera);knfRay.far=5;let h=knfRay.intersectObjects(e.hits,false)[0];
+  if(!h){let b=null,bd=1e9;for(const o of e.hits){if(o.userData.head)continue;knfA.setFromMatrixPosition(o.matrixWorld);const q=knfA.clone().project(camera),d=Math.hypot(q.x,q.y);if(d<bd){bd=d;b=o}}
+    if(b){knfA.setFromMatrixPosition(b.matrixWorld);knfRay.set(camera.position,knfA.clone().sub(camera.position).normalize());h=knfRay.intersectObjects(e.hits,false)[0]}}
   if(h)KNF.off.copy(h.point);else KNF.off.set(e.x,e.y+1.1,e.z);e.g.worldToLocal(KNF.off)}
 function knifeAt(o){return camera.worldToLocal(KNF.tg.g.localToWorld(o.copy(KNF.off)))}
 function knifeOut(hit){ // blade comes out: damage, blood, and they stumble back
@@ -688,7 +688,7 @@ for(const b of BARS){const add=(u,lat,w,d,h)=>{const m=new THREE.Mesh(new THREE.
 function nadeStart(){const dir=new THREE.Vector3(0,0,-1).applyQuaternion(camera.quaternion);let r=.6;gRay.set(camera.position,dir);gRay.far=.75;const h=gRay.intersectObjects(nadeSolids(),false)[0];if(h)r=Math.max(0,h.distance-.15); // never start on the far side of a wall
   return{p:camera.position.clone().addScaledVector(dir,r),v:dir.clone().multiplyScalar(17).add(new THREE.Vector3(P.vx*.6,3.2,P.vz*.6))}}
 function nadeStep(p,v,dt,solid){let hit=0;
-  v.y-=20*dt;const step=v.clone().multiplyScalar(dt),dist=step.length();
+  v.y-=20*lowG(p.x,p.z,p.y)*dt;const step=v.clone().multiplyScalar(dt),dist=step.length();
   if(dist>1e-4){gRay.set(p,step.clone().divideScalar(dist));gRay.far=dist+.15;
     const h=gRay.intersectObjects(solid,false)[0];
     if(h&&h.face){const nn=h.face.normal.clone().transformDirection(h.object.matrixWorld);v.reflect(nn).multiplyScalar(.45);

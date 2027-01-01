@@ -1,6 +1,6 @@
 /* nav.js: navigation grids and sight lines. */
 /* ---------- navigation: one grid per level, linked where ramps share a surface ---------- */
-const[GX0,GZ0,GW,GH]=SCHOOL?[-64,-46,128,92]:[-26,-26,98,58],GN=GW*GH,NL=3;
+const[GX0,GZ0,GW,GH]=SCHOOL?SCHOOL.GRID||[-64,-46,128,92]:[-26,-26,98,58],GN=GW*GH,NL=3;
 const WALK=new Uint8Array(GN*NL),SY=new Float32Array(GN*NL),ND=new Int16Array(GN*NL),NQ=new Int32Array(GN*NL);let fieldT=0;
 const cellOf=(x,z)=>[clamp(Math.floor(x-GX0),0,GW-1),clamp(Math.floor(z-GZ0),0,GH-1)];
 const cellX=k=>GX0+k%GW+.5,cellZ=k=>GZ0+Math.floor(k/GW)+.5;
@@ -127,6 +127,7 @@ function spawnPoint(T=P){
     if(ok){spawnFails=0;return[x,z,y]}}
   spawnFails++;return null;
 }
+const lowG=(x,z,y)=>SCHOOL&&SCHOOL.low?SCHOOL.low(x,z,y):1;      // share of normal gravity here: 1 everywhere but in the shuttle's cargo bay
 function settle(o,dt){
   const g=heightAt(o.x,o.z,o.y);
   if(g<-50){o.vy=(o.vy||0)-22*dt;o.y+=o.vy*dt;return}

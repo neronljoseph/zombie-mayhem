@@ -153,7 +153,7 @@ const PERKS=[
 // POWER: perk machines and the upgrade bench stay dead until someone throws the switch (PSW.at: x, z, facing, floor)
 let POWER=false;const psw={dim:[]},PERK_LOSS=true;   // PERK_LOSS false = keep your perks when you go down
 const POWER_COST=2500;
-const PSW=SCHOOL?{at:SCHOOL.POWER,where:'Boiler Room'}:MAP==='mall'?{at:[45,30,Math.PI,BASE],where:'Parking Garage'}:{at:[19,4.2,0,BASE],where:'Basement'};
+const PSW=SCHOOL?{at:SCHOOL.POWER,where:SCHOOL.POWERIN||'Boiler Room'}:MAP==='mall'?{at:[45,30,Math.PI,BASE],where:'Parking Garage'}:{at:[19,4.2,0,BASE],where:'Basement'};
 function showPower(){for(const[m,c,k=.28]of psw.dim)m.color.setHex(POWER?c:new THREE.Color(c).multiplyScalar(k).getHex());if(psw.lever){psw.lever.rotation.x=POWER?.6:2.5;psw.lamp.color.setHex(POWER?0x3ddc84:0xff3b3b)}}
 function setPower(on){if(POWER===on)return;POWER=on;showPower();if(on){callout('POWER IS ON!','#ffd166');sfx('wrench',{ui:true});sfx('m_bell',{ui:true,d:.25,r:1.5,j:0})}}
 function buildPowerSwitch(){
@@ -186,7 +186,7 @@ function debrisCeil(x,z,dy){let c=1e9;for(const sl of SLABS)if(sl.y>dy+.5&&sl.y<
 const zObjs=[],interacts=[];let zBuilt=false;
 const FONT='bold 24px Fredoka, system-ui, sans-serif';
 function buildZombieProps(){
-  zBuilt=true;buildAmmoStation();buildExtras();buildPowerSwitch();
+  zBuilt=true;buildAmmoStation();buildExtras();buildPowerSwitch();if(SHUTTLE)SHUTTLE.props();
   for(const b of BARS)interacts.push({x:b.ix,z:b.iz,y:b.fy,r:2.1,bar:b,label:()=>'Rebuild barrier  '+b.boards+'/6   '+(paidBoards<BUILD_CAP?'(+$'+boardPay()+' per board, '+(BUILD_CAP-paidBoards)+' paid left this round)':'(no more pay this round)'),cost:()=>0,can:()=>b.boards<6&&zoneOpen(b.zone),
     use:()=>{const t=performance.now();if(HAM.t<HAM_T||KNF.t<KNF.end||t-b.rebT<HAM_T*(CLS.has('builder')?675:900))return false;b.rebT=t;rebuildBoard(b,true);if(NET)netSend({t:'hm',i:b.idx,n:b.boards});score+=10;if(paidBoards<BUILD_CAP){paidBoards++;cash+=boardPay();popup('REBUILD +$'+boardPay(),'#b5e48c')}hud();if(NET&&!NET.host)netSend({t:'rb',i:b.idx})}});
   for(const wb of WALLBUYS){const W=WEAPONS[wb.i];
@@ -242,7 +242,7 @@ function buildAmmoStation(){
     use:()=>{for(let i=0;i<WEAPONS.length;i++)if(owned[i]){reserve[i]=Math.min(resMax(i),(isFinite(reserve[i])?reserve[i]:0)+Math.ceil(resMax(i)/2));ammoW[i]=magOf(i)}ammo=magOf(cw);reloading=false;P.gren=NADES;popup('All ammo refilled','#74c0fc');hud()}});
 }
 // one payment opens every pile between the same two areas, and either side of the courtyard opens both into the hallways (Neron). doorArea: which piles go together
-const doorArea=o=>o.zones.includes('Courtyard')?'Courtyard':o.zones.slice().sort().join('|');
+const doorArea=o=>SCHOOL&&SCHOOL.doorArea?SCHOOL.doorArea(o):o.zones.includes('Courtyard')?'Courtyard':o.zones.slice().sort().join('|');
 function clearDoor(o){o.open=true;o.grp.visible=false;
   const bi=boxes.indexOf(o.box);if(bi>=0)boxes.splice(bi,1);const si=shootables.indexOf(o.hit);if(si>=0)shootables.splice(si,1);buildNav(o.box);
   puff(new THREE.Vector3(o.x,o.dy+1,o.z),0xb07d4f,20,6)}
@@ -492,21 +492,21 @@ function buildExtras(){
     interacts.push({x:x+Math.sin(ry)*.9,z:z+Math.cos(ry)*.9,y,r:2.3,label:()=>upg[cw]?'Upgrade '+gunName(cw)+' (damage x'+UPDMG[upg[cw]+1]+', stronger effect)':'Turn the '+WEAPONS[cw].name+' into the '+UPL[cw].n+' ('+UPL[cw].d+', damage x'+UPDMG[1]+')',cost:()=>UPCOST[upg[cw]||0],can:()=>(upg[cw]||0)<3&&ZB.gunLock!==1,
       use:()=>{upg[cw]=(upg[cw]||0)+1;tintGun(cw);reserve[cw]=resMax(cw);ammo=magOf(cw);reloading=false;callout(gunName(cw).toUpperCase()+' UPGRADED!','#ff922b');sfx('wrench',{dry:true});sfx('bolt',{d:1.2});hud()}})
     interacts[interacts.length-1].power=1;}   /* [Z46] the bench needs power */
-  { // radio
+  if(!SHUTTLE){ // radio, its parts and the way out (the shuttle has the escape pod instead)
     const[x,z,ry,y]=SITES.radio,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;const J=(n,px=0,py=0,pz=0)=>{const m=PROPS.mesh('j-'+n,7);m.position.set(px,py,pz);return m},lit=new THREE.Mesh(PROPS.R['j-rl'],new THREE.MeshBasicMaterial({color:0x6b5a3a}));grp.add(J('ro'),lit);
     obj.fit=[J('pa',.4,1.41,-.12),J('pb_',0,.385,0),J('pc',-.27,1.44,-.04)];obj.fit.forEach(m=>{m.visible=false;grp.add(m)});obj.lit=lit;   // [V42] found parts are seen on the radio
     face3(sign3('RADIO','NEEDS 3 PARTS','#22223b','#b5e48c'),.56,.21,0,.7,.33,grp);scene.add(grp);solidProp(grp,x,z,y,1.4,1.4,.7,ry);
     interacts.push({x:x+Math.sin(ry)*.8,z:z+Math.cos(ry)*.8,y,r:2,label:()=>'Fix the radio and call for rescue',cost:()=>0,can:()=>obj.step===1,use:()=>objAct('radio')});interacts[interacts.length-1].power=1;   /* [Z56] the radio needs power */
     obj.rt={x:x+Math.sin(ry)*.8,z:z+Math.cos(ry)*.8,y,vx:0,vz:0,ND:new Int16Array(GN*NL).fill(-1)};
     interacts.push({x:obj.rt.x,z:obj.rt.z,y,r:2,label:()=>'Repair the radio',cost:()=>0,can:()=>obj.step===2&&obj.hp<60,use:()=>objAct('mend')})}
-  obj.g=[0,1,2].map(i=>{const g=new THREE.Group(),add=(geo,col,x,y,z,line=true)=>{const m=new THREE.Mesh(geo,toon(col));if(line)outlined(m,.08);m.position.set(x,y,z);g.add(m);return m},B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+  if(!SHUTTLE)obj.g=[0,1,2].map(i=>{const g=new THREE.Group(),add=(geo,col,x,y,z,line=true)=>{const m=new THREE.Mesh(geo,toon(col));if(line)outlined(m,.08);m.position.set(x,y,z);g.add(m);return m},B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
     {const m=PROPS.mesh('j-'+['pa','pb_','pc'][i],7);m.position.y=i?0:-.38;if(i===2)m.rotation.x=.5;g.add(m)}
     const l=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),acidM);l.position.set(.16,.2,.1);g.add(l);const bm=lightBeam(0xb5e48c,2.6,.18);bm.position.y=.9;g.add(bm);scene.add(g);
     interacts.push({get x(){return g.position.x},get z(){return g.position.z},get y(){return g.position.y-.5},r:2,label:()=>'Pick up the '+PART[i].toLowerCase(),cost:()=>0,can:()=>obj.step===0&&!(obj.mask>>i&1)&&(i<2||!!(obj.mask&8)),use:()=>objAct('part',i)});return g});
-  { const c=new THREE.Group(),bar=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),toon(0x6c757d));m.position.set(x,y,z);c.add(m)};
+  if(!SHUTTLE){ const c=new THREE.Group(),bar=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),toon(0x6c757d));m.position.set(x,y,z);c.add(m)};
     for(const x of[-.45,-.15,.15,.45])for(const z of[-.45,.45]){bar(.04,1,.04,x,0,z);bar(.04,1,.04,z,0,x)}for(const y of[-.5,.5]){for(const z of[-.45,.45]){bar(.94,.05,.05,0,y,z);bar(.05,.05,.94,z,y,0)}}scene.add(c);obj.cage=c;
     interacts.push({get x(){return c.position.x},get z(){return c.position.z},get y(){return c.position.y-.5},r:2,label:()=>'Unlock the circuit board cage',cost:()=>CAGE,can:()=>obj.step===0&&!(obj.mask&12),use:()=>objAct('cage')})}
-  {const g=new THREE.Group(),n=snapWalk(SITES.exit[1],SITES.exit[2],SITES.exit[3]);g.position.set(cellX(n%GN),SY[n],cellZ(n%GN));const r=new THREE.Mesh(new THREE.CircleGeometry(2.4,30),new THREE.MeshBasicMaterial({color:0x06d6a0,transparent:true,opacity:.35,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=.04;g.add(r,lightBeam(0x06d6a0,30,1.2));scene.add(g);g.visible=false;obj.exit=g;
+  if(!SHUTTLE){const g=new THREE.Group(),n=snapWalk(SITES.exit[1],SITES.exit[2],SITES.exit[3]);g.position.set(cellX(n%GN),SY[n],cellZ(n%GN));const r=new THREE.Mesh(new THREE.CircleGeometry(2.4,30),new THREE.MeshBasicMaterial({color:0x06d6a0,transparent:true,opacity:.35,depthWrite:false}));r.rotation.x=-Math.PI/2;r.position.y=.04;g.add(r,lightBeam(0x06d6a0,30,1.2));scene.add(g);g.visible=false;obj.exit=g;
     interacts.push({x:g.position.x,z:g.position.z,y:g.position.y,r:2.4,label:()=>'Escape and end the match',cost:()=>0,can:()=>obj.step===3,ask:()=>true,use:()=>objAct('exit')})}
 }
 function useBox(){
@@ -582,8 +582,9 @@ function voteTick(dt,sim){
   el.replaceChildren(head,...obj.cand.map(([id,parts],i)=>{const r=document.createElement('div');r.textContent=(i+1)+'.  '+pName(id)+' ('+parts+(parts===1?' part)':' parts)')+(obj.voted===i?'  \u2713':'');r.style.cssText='cursor:pointer;margin-top:4px';r.addEventListener('pointerdown',()=>castVote(i));return r}))}
 let objKey='';
 function updateObj(dt,sim){
+  if(SHUTTLE)SHUTTLE.tick(dt,sim);
   if(mode!=='zombie'){if(objKey){objKey='';$('objective').textContent=''}return}
-  if(sim&&obj.step===2&&wave>0){const T=obj.rt,near=r=>Math.hypot(r.x-T.x,r.z-T.z)<8&&Math.abs(r.y-T.y)<2.5;
+  if(!SHUTTLE&&sim&&obj.step===2&&wave>0){const T=obj.rt,near=r=>Math.hypot(r.x-T.x,r.z-T.z)<8&&Math.abs(r.y-T.y)<2.5;
     const chew=enemies.filter(e=>e.zombie&&Math.hypot(e.x-T.x,e.z-T.z)<2.6&&Math.abs(e.y-T.y)<1.5).length;obj.hp=Math.max(0,obj.hp-Math.min(chew,4)*3*dt);
     obj.idle=obj.hp<=0?1:(!P.down&&!P.dead&&near(P))||(NET&&[...rps.values()].some(r=>!r.down&&!r.dead&&r.lt&&near(r)))?0:2;   // the clock only runs with the radio working and someone near it
     if(!obj.idle)obj.t-=dt;if(!waveDone&&enemies.length+toSpawn<14){toSpawn+=4;waveTotal+=4}if(obj.t<=0){objSet(obj.mask,3);voteStart()}}
@@ -592,12 +593,12 @@ function updateObj(dt,sim){
   if(obj.step===2&&obj.hp<=0){if(!obj.broke){obj.broke=true;callout('RADIO DAMAGED! REPAIR IT','#ff5d73');sfx('deny',{ui:true,j:0})}}else obj.broke=false;
   voteTick(dt,sim);
   if(obj.g){for(const g of obj.g)g.rotation.y+=dt*1.6}
-  const t=obj.step===0?'Escape: find radio parts '+partsGot()+'/3':obj.step===1?'Escape: fix the radio '+(SITES.radioAt||(MAP==='mall'?'in Center Court':'on the Warehouse Floor')):obj.step===2?(obj.hp<=0?'Radio damaged! Repair it ('+Math.ceil(obj.t)+'s left)':(obj.idle===2?'Get back to the radio: ':'Hold out: ')+Math.ceil(obj.t)+'s, radio '+Math.ceil(obj.hp)+'%'):obj.step===3?'Escape at the green light ('+SITES.exit[0]+'), or stay and keep playing':'';
+  const t=SHUTTLE?PODQ.task():obj.step===0?'Escape: find radio parts '+partsGot()+'/3':obj.step===1?'Escape: fix the radio '+(SITES.radioAt||(MAP==='mall'?'in Center Court':'on the Warehouse Floor')):obj.step===2?(obj.hp<=0?'Radio damaged! Repair it ('+Math.ceil(obj.t)+'s left)':(obj.idle===2?'Get back to the radio: ':'Hold out: ')+Math.ceil(obj.t)+'s, radio '+Math.ceil(obj.hp)+'%'):obj.step===3?'Escape at the green light ('+SITES.exit[0]+'), or stay and keep playing':'';
   const pw='Turn on the power',all=obj.step+'|'+obj.mask+'|'+t+'|'+POWER+'|'+obj.rev;          // [Z53] tasks: finished ones stay, crossed out; the power has its own line
   if(all!==objKey){objKey=all;const el=$('objective'),line=(text,done)=>{const n=document.createElement(done?'s':'span');n.textContent=text;n.style.cssText='display:block'+(done?';opacity:.65;text-decoration-thickness:2px':'');return n};
-    const past=['Escape: find radio parts 3/3','Escape: fix the radio','Escape: hold out for rescue'].slice(0,Math.min(obj.step,3)).map(x=>line(x,true));
+    const past=(SHUTTLE?PODQ.past():['Escape: find radio parts 3/3','Escape: fix the radio','Escape: hold out for rescue'].slice(0,Math.min(obj.step,3))).map(x=>line(x,true));
     const now=line(t,obj.step>3);
-    if(obj.step===0){now.append(' (');[0,1,2].forEach(i=>{const n=document.createElement(obj.mask>>i&1?'s':'span');n.textContent=PART[i]+': '+SITES.parts[obj.picks[i]][0]+(i===2&&!(obj.mask&12)?' (locked)':'');if(obj.mask>>i&1)n.style.cssText='opacity:.65;text-decoration-thickness:2px';now.append(i?', ':'',n)});now.append(')')}   // [Z55] each part crosses off as it is found
+    if(obj.step===0&&!SHUTTLE){now.append(' (');[0,1,2].forEach(i=>{const n=document.createElement(obj.mask>>i&1?'s':'span');n.textContent=PART[i]+': '+SITES.parts[obj.picks[i]][0]+(i===2&&!(obj.mask&12)?' (locked)':'');if(obj.mask>>i&1)n.style.cssText='opacity:.65;text-decoration-thickness:2px';now.append(i?', ':'',n)});now.append(')')}   // [Z55] each part crosses off as it is found
     el.replaceChildren(...past,now,line(pw,POWER),...(obj.rev?[line('Self-revive ready')]:[]))}
   // mystery box
   if(ZB){if(ZB.st===1){ZB.t-=dt;ZB.sw-=dt;if(ZB.sw<=0){ZB.sw=.09+(3-ZB.t)*.06;BOXGUN.set((BOXGUN.i+1+Math.floor(Math.random()*(WEAPONS.length-1)))%WEAPONS.length);sfx('tick',{x:ZB.o.box.x,z:ZB.o.box.z,v:1.3})}if(ZB.t<=0){ZB.st=2;ZB.t=10;BOXGUN.set(ZB.gun,true);sfx('stamp',{x:ZB.o.box.x,z:ZB.o.box.z,v:1.5});sfx('m_pizz2',{ui:true,j:0});sfx('m_pizz2',{ui:true,d:.1,r:1.5,j:0})}}

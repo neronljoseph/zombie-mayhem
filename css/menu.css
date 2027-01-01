@@ -21,9 +21,9 @@
 #modes b{display:block;font-size:21px;line-height:1.15}#modes span{display:block;font-size:14px;line-height:1.35;opacity:.85}
 #modes #m-zombie{background:var(--blood)}#modes #m-zombie:hover{background:#de433b}
 
-#maps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}#mapfor{font-size:17px;margin-top:4px}
+#maps{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:16px}#mapfor{font-size:17px;margin-top:4px}
 #ov #maps .mapb{padding:0;overflow:hidden;background:#22302a;text-align:left;font-weight:700;font-size:21px;outline:3px solid transparent;transition:outline-color .12s,transform .12s}#ov #maps .mapb:hover,#ov #maps .mapb:focus-visible{outline-color:var(--slime);transform:translateY(-4px)}#maps small{display:block;font-size:14px;font-weight:500;line-height:1.35;margin-top:2px;opacity:.85}
-#maps .mapb i,#mapgo i{display:block;aspect-ratio:16/9;background:#0b120f center/cover}#mapgo i{border-radius:10px;margin-top:16px;max-height:46vh;width:100%}#mapp.ready #maps{display:none}#mapp.ready #mapgo{display:block}#mapp.ready #map-back{display:none}#maps .mapb span{display:block;padding:10px 14px 12px}
+#maps .mapb i,#mapgo i{display:block;aspect-ratio:16/9;background:#0b120f center/cover}#maps .mapb i{max-height:21vh}#mapgo i{border-radius:10px;margin-top:16px;max-height:46vh;width:100%}#mapp.ready #maps{display:none}#mapp.ready #mapgo{display:block}#mapp.ready #map-back{display:none}#maps .mapb span{display:block;padding:10px 14px 12px}
 .mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid #33443a;font-size:15px}.mrow span{min-width:0}
 #ov .mrow .btn{margin:0;padding:5px 16px;font-size:16px}#mplist .none,#mpstat{font-size:14px;line-height:1.4;opacity:.85}
 #meta{margin-top:16px;font-weight:700;font-size:15px}#meta small{display:block;font-size:14px;font-weight:500;opacity:.85;margin-top:5px}
@@ -122,7 +122,7 @@ body.padding #ov .padfoc,body.padding #ov button:focus{outline:4px solid #2f6b8c
 #ov #lookp .lfoot{padding-top:6px;gap:6px}#ov #lookp .lfoot .btn{font-size:14px;padding:3px 10px;margin:0;min-height:32px}
 #ov .lturn .btn{font-size:15px;padding:3px 10px}
 #ov.sub:not(.look) #card{padding:12px 18px;margin:auto}#ov.sub #card>#ov-title{font-size:26px}
-#maps .mapb i{aspect-ratio:auto;height:20vh}#ov #mapp .btn{margin-top:6px}#ov #maps .mapb span{line-height:1.15;padding-top:2px;padding-bottom:4px}#maps{margin-top:8px;gap:10px}#ov #maps .mapb{font-size:17px}#maps .mapb small{font-size:12px}#mapfor{font-size:14px;margin-top:0}
+#maps .mapb i{aspect-ratio:auto;height:13vh}#ov #mapp .btn{margin-top:6px}#ov #maps .mapb span{line-height:1.15;padding-top:2px;padding-bottom:4px}#maps{margin-top:8px;gap:10px}#ov #maps .mapb{font-size:17px}#maps .mapb small{font-size:12px}#mapfor{font-size:14px;margin-top:0}
 #ov.pause:not(.sub) #dev{display:none}#ov.pause:not(.sub) h1,#ov.over:not(.sub) h1{margin:0}
 #ov:not(.menu):not(.sub) #card{padding-top:8px;padding-bottom:8px}#ov:not(.menu):not(.sub) #ov-msg{margin:2px 0;line-height:1.25}#ov:not(.menu):not(.sub) #meta{margin-top:4px}#ov:not(.menu):not(.sub) #ov-btns .btn{margin-top:6px}
 #ov #acc>div{padding:6px 14px;width:min(92vw,520px)}#ov #acc p{font-size:13px;margin:2px 0}#ov #acc input{font-size:16px;padding:2px;min-height:32px}#ov #acc button{font-size:15px;padding:3px 12px;margin-top:4px;min-height:32px}#ov #acc b{font-size:20px}

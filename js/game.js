@@ -1,7 +1,7 @@
 /* game.js: starting and ending a game, developer mode, the update loop. */
 /* ---------- game flow ---------- */
 // [C4] the Athlete jumps twice as high, but what a jump can get over or onto is what a normal jump can (1.245 m up), so doors, walls and floors can't be skipped
-function jumpFeet(){return P.air&&P.j0!==undefined?Math.min(P.y,P.j0+1.245):P.y}
+function jumpFeet(){return P.air&&P.j0!==undefined?Math.min(P.y,P.j0+(lowG(P.x,P.z,P.y)<1?3.1:1.245)):P.y}
 function resetGame(){
   if(NET){NET.synced=!!NET.host;NET.lastW=null;NET.dw=0;P.k=0;P.deaths=0}P.down=false;P.dead=false;P.revT=0;
   for(const e of enemies){scene.remove(e.g);if(e.laser)scene.remove(e.laser)}enemies.length=0;
@@ -122,7 +122,7 @@ function update(dt){
   if(keys.Space&&!P.air&&!P.jumpHeld&&P.crouch<.6&&!P.down&&!(P.koT>0)){P.j0=P.y;P.vy=7.4*(CLS.has('athlete')?Math.SQRT2:1);P.air=true;P.slideT=0;sfx('jump',{dry:true})}
   P.jumpHeld=!!keys.Space;
   {const g=heightAt(P.x,P.z,jumpFeet());
-   if(P.air||P.y>g+.5){P.vy-=(P.koT>0?9.8:22)*dt;P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){if(P.vy<-6){P.land=Math.min(.18,-P.vy*.015);sfx('land',{dry:true,v:clamp(-P.vy/12,.5,1.2)})}P.y=g;P.vy=0;P.air=false;P.j0=undefined}else P.air=true}
+   if(P.air||P.y>g+.5){P.vy-=(P.koT>0?9.8:22)*lowG(P.x,P.z,P.y)*dt;P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){if(P.vy<-6){P.land=Math.min(.18,-P.vy*.015);sfx('land',{dry:true,v:clamp(-P.vy/12,.5,1.2)})}P.y=g;P.vy=0;P.air=false;P.j0=undefined}else P.air=true}
    else{if(Math.abs(g-P.y)>.2)P.lift=clamp((P.lift||0)+g-P.y,-.7,.7);P.y=g;P.vy=0}   // [Z51] onto a low prop: the view follows over a few frames instead of jumping
    const c=rampOver(P.x,P.z,P.y);if(P.y+1.75>c&&P.y>g){P.y=Math.max(g,c-1.75);P.vy=Math.min(0,P.vy)}}   // head against the underside of the escalator
    if(P.air&&P.j0!==undefined)for(const f of SLABS)if(f.y>P.j0+1.9&&f.y<P.y+1.75&&P.x>=f.x0&&P.x<=f.x1&&P.z>=f.z0&&P.z<=f.z1){P.y=f.y-1.75;P.vy=Math.min(0,P.vy)}   // [C4] a high jump stops under the floor above
@@ -308,7 +308,7 @@ function updateFx(dt){
   for(let i=corpses.length-1;i>=0;i--){const c=corpses[i];c.t+=dt;const k=Math.min(1,c.t/.4);c.g.rotation.x=-k*k*1.45;if(c.t>2)c.g.position.y-=dt*.7;if(c.t>3.2){scene.remove(c.g);corpses.splice(i,1)}}
   updateBoomFx(dt);
   for(let i=parts.length-1;i>=0;i--){
-    const p=parts[i];p.v.y-=14*dt;p.m.position.addScaledVector(p.v,dt);p.life-=dt;
+    const p=parts[i];p.v.y-=14*lowG(p.m.position.x,p.m.position.z,p.m.position.y)*dt;p.m.position.addScaledVector(p.v,dt);p.life-=dt;
     if(p.m.position.y<.08){p.m.position.y=.08;p.v.multiplyScalar(.3)}
     p.m.scale.setScalar(Math.max(.01,p.life/p.max));p.m.rotation.x+=dt*5;
     if(p.life<=0){scene.remove(p.m);parts.splice(i,1)}

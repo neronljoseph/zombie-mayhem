@@ -5,7 +5,7 @@
    Deathmatch: no AI; each player is the authority on their own health. */
 let ROOM=null,roomState='wait',NET=null,NID=0,TP=P;
 const PCOL=['#ff5d73','#4dabf7','#06d6a0','#ffd166','#b197fc','#ff922b','#f783ac','#74c0fc'];
-const MODE_NAME={zombie:'Co-op zombies',tdm:'Team deathmatch',dm:'Deathmatch'},MAP_NAME={warehouse:'Warehouse',mall:'Mayhem Mall',school:'Mayhem High'},TEAM_COL=['#ff5d73','#4dabf7'],TEAM_NAME=['Red','Blue'],TDM_GOAL=30;
+const MODE_NAME={zombie:'Co-op zombies',tdm:'Team deathmatch',dm:'Deathmatch'},MAP_NAME={warehouse:'Warehouse',mall:'Mayhem Mall',school:'Mayhem High',shuttle:'Space Shuttle'},TEAM_COL=['#ff5d73','#4dabf7'],TEAM_NAME=['Red','Blue'],TDM_GOAL=30;
 const DM_GOAL=15,PVP=[20,55,16,25,14,48,24,38,26,90,11,40,0,0]; // shotgun: per pellet, with distance falloff
 const DM_SPAWNS=SCHOOL?SCHOOL.DM:MAP==='mall'?[[17,10,0],[2,-8,0],[32,-8,0],[-20,3,0],[-4,13,0],[-20,26,0],[14,23,0],[31,26,0],[46,-20,BASE],[62,18,BASE],[38,6,BASE],[52,-8,0],[48,18,0],[-20,-14,LOFT],[28,-14,LOFT],[-9,3,LOFT],[2,10,LOFT],[32,8,LOFT]]:[[-4,16,0],[18,-8,0],[-18,-19,5],[-20,15,5],[0,8,-4.5],[18,20,-4.5],[60,0,0],[33,24,0],[-20,-6,0],[12,-19,0],[0,-19,5],[14,10,0],[48,-10,0],[30,-5,0]];
 const PRESET={gl:{pKill:0,pHurt:4.5,pMin:8,pMax:55,eKill:3,eHurt:4.8,eDmg:4,bonus:0,chain:3},zap:{pKill:0,pHurt:2.2,pMin:3,pMax:12,eKill:0,eHurt:3,eDmg:16,bonus:0,chain:2,late:0},nade:{pKill:1.2,pHurt:5,pMin:10,pMax:60,eKill:3.6,eHurt:5.5,eDmg:4,bonus:0,chain:4},bolt:{pKill:0,pHurt:3.5,pMin:8,pMax:45,eKill:2.2,eHurt:4,eDmg:3,bonus:25,chain:2.5}};
@@ -200,6 +200,7 @@ function netHandle(x,from,rp){
     case 'sl':startSlam(+x.x||0,+x.y||0,+x.z||0,x.i|0,clamp(+x.T||.9,.5,2));break;
     case 'boss':callout('THE FOREMAN HAS ARRIVED!','#ff5d73');sfx('sting_boss',{ui:true,j:0});sfx('boss',{v:.8,d:.7});break;
     case 'ob':if(NET.host)objDo(String(x.a),clamp(x.i|0,0,7),from);break;
+    case 'air':if(SHUTTLE&&mode==='zombie')SHUTTLE.blow();break;
     case 'door':if(mode==='zombie')openDebrisIdx(x.i|0,true);break;
     case 'ml':if(rp){rp.knf=0;rp.knfH=!!x.h;sfx(SMAP.knife?'knife':'melee',{x:rp.x,y:rp.y,z:rp.z});const e=x.id>=0&&enemyById(x.id|0);if(e){sfx('knife_hit',{x:e.x,y:e.y,z:e.z,d:.15});if(NET.host){e.stagT=.5;e.atkT=0;e.atkCd=Math.max(e.atkCd||0,.6)}}}break; // a teammate stabs
     case 'hm':{if(rp)rp.ham=.8;const b=BARS[x.i|0],n=clamp(x.n|0,1,6);if(b&&!NET.host&&b.boards<n){setBoards(b,n);b.rebT=performance.now();hammerBoard(b)}}break; // a teammate is hammering

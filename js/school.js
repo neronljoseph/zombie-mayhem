@@ -416,4 +416,4 @@ function cull(){
 const cullV=new THREE.Vector3();
 return{X,Z,ROOMS,RL,POOL,cull,tag:(top,c)=>top.userData.tag!==undefined?top.userData.tag:tagAt(c.x+60,c.z+42,c.y),get parts(){return parts},start:[X(58),Z(77)],WALLBUYS:WALLBUYS_,DEBRIS:DEBRIS_,PERKAT,POWER:POWER_AT,SITES:SITES_,AMMO,HOUNDS,DM:DM_,ZN,SKIP,F,
   area(){const r=room(P.x,P.z,P.y);if(r)last=r;return last.name},env(){const r=room(P.x,P.z,P.y);if(r)last=r;return OUTD[last.id]?'out':P.y<-1.6&&last.id!=='pool'?'dark':'in'},
-  soft:/Library|Auditorium|Balcony|lounge|office/i}})():null;
+  soft:/Library|Auditorium|Balcony|lounge|office/i}})():SHUTTLE;   // shuttle.js builds the same kind of object

@@ -69,9 +69,10 @@ function miniItems(){
   for(const w of WALLBUYS)add('gun',w.at[0],w.at[1],w.at[3]);
   {const a=SCHOOL?SCHOOL.AMMO:[64.5,MAP==='mall'?0:3];add('ammo',a[0],a[1],0)}
   add('bench',SITES.bench[0],SITES.bench[1],SITES.bench[3]);
+  if(SHUTTLE)PODQ.marks(add);else{
   if(obj.step===0&&obj.g)obj.g.forEach((o,i)=>{if(!(obj.mask>>i&1))add('part',o.position.x,o.position.z,o.position.y-.5)});
   if(obj.step===1||obj.step===2)add('radio',SITES.radio[0],SITES.radio[1],SITES.radio[3]);
-  if(obj.step===3)add('exit',SITES.exit[1],SITES.exit[2],SITES.exit[3]);
+  if(obj.step===3)add('exit',SITES.exit[1],SITES.exit[2],SITES.exit[3]);}
   for(const d of drops)add('drop',d.x,d.z,d.y);
   return out}
 const miniMates=()=>NET?[...rps.values()].filter(r=>!r.dead):[];

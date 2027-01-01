@@ -9,7 +9,7 @@ const drawnTex=(()=>{let L=[],K=1;const ref=t=>typeof WeakRef==='function'?new W
 function signTex(w,h,fn){return drawnTex(w,h,fn)}
 /* ---------- world: 3-floor warehouse + basement + sewer + yard ---------- */
 const ARENA=24,CEIL=10,LOFT=5,BASE=-4.5;
-const MAP=(()=>{try{const m=localStorage.getItem('wm-map');return m==='mall'||m==='city'?'mall':m==='school'?m:'warehouse'}catch(e){return'warehouse'}})(); // [Z14]
+const MAP=(()=>{try{const m=localStorage.getItem('wm-map');return m==='mall'||m==='city'?'mall':m==='school'||m==='shuttle'?m:'warehouse'}catch(e){return'warehouse'}})(); // [Z14]
 const boxes=[],shootables=[],clouds=[],SLABS=[],RAMPS=[];
 const edgeMat=new THREE.LineBasicMaterial({color:0x22223b});
 const hitMat=new THREE.MeshBasicMaterial({visible:false});
