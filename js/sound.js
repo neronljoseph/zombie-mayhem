@@ -9,7 +9,7 @@ const SVOL={g:.62,g_bow:.8,g_launcher:1,g_zap:.5,g_pistol:.5,g_smg:.46,g_burst:.
 const SRNG={coil_hop:34,mk_yell:40,mk_wind:20,mk_note:38,mk_clap:34,up_shock:28,up_burn:26,up_burst:36,up_frost:26,knife:12,knife_hit:22,plank_set:24,hammer:34,hammer_last:34,g:70,boom:90,bang:60,thunder:200,boss:60,howl:80,slam:50,brute:34,board_break:32,step:16,shuffle:17,stomp:26,casing:10,chopper:80};     // how far each one carries, in metres (default 26)
 let ac=null,muted=false,master=null;
 const AU={buf:null,base:0,fail:false,last:{},at:{},live:0,amb:{}};
-(async()=>{try{const r=await fetch('sound/pack4.mp3?v=c3f673dad6');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
+(async()=>{try{const r=await fetch('sound/pack4.mp3?v=4dab81d5c5');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
   const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.35)i++;if(i>b.sampleRate)throw 0;AU.base=i/b.sampleRate;AU.buf=b}catch(e){AU.fail=true}})(); // a click at the start marks zero, since browsers pad MP3s differently
 function audioInit(){ // from a click or key press
   try{const s=navigator.audioSession;if(s&&s.type!=='playback')s.type='playback'}catch(e){}   // iPhone: play even with the ringer switched to silent
@@ -98,6 +98,23 @@ function ambience(dt,play,t){
 {const btn=e=>e.target&&e.target.closest&&e.target.closest('button:not(:disabled)');let over=null;
  document.addEventListener('pointerover',e=>{const b=btn(e);if(b&&b!==over&&e.pointerType!=='touch'&&!b.closest('#touch'))sfx('scribble',{ui:true,j:.12,gap:.05});over=b});
  document.addEventListener('click',e=>{const b=btn(e);if(b&&!b.closest('#touch'))sfx('stamp',{ui:true,j:.04})})}
+/* ---------- announcer: an old school-speaker voice for the hound wave and the power-ups (sound/voice2.mp3, cut up by VMAP) ---------- */
+const VMAP={"intro":[0.2,7.345],"hounds":[7.695,1.8346],"ammo":[9.6796,1.7843],"insta":[11.6139,1.7368],"dbl":[13.5007,1.6657],"nuke":[15.3165,1.3217],"carp":[16.7882,1.666],"sale":[18.6042,1.6663]};
+const VO={buf:null,base:0};
+(async()=>{try{const r=await fetch('sound/voice2.mp3?v=4dab81d5c5');if(!r.ok)throw 0;const raw=await r.arrayBuffer(),O=window.OfflineAudioContext||window.webkitOfflineAudioContext,b=await new Promise((y,n)=>{const p=new O(1,44100,44100).decodeAudioData(raw,y,n);if(p&&p.then)p.then(y,n)});
+  const d=b.getChannelData(0);let i=0;while(i<d.length&&Math.abs(d[i])<.35)i++;if(i>b.sampleRate)throw 0;VO.base=i/b.sampleRate;VO.buf=b}catch(e){}})();
+function voPlay(n,at,v){const[o,d]=VMAP[n],s=ac.createBufferSource(),g=ac.createGain();s.buffer=VO.buf;g.gain.value=v;s.connect(g);g.connect(AU.ui);s.onended=()=>g.disconnect();s.start(at,VO.base+o,d);return d}
+// say a line, d seconds from now; lines queue up rather than talk over each other, and music dips under them
+function announce(n,d=.35){
+  if(!ac||muted||ac.state!=='running'||!VO.buf||!VMAP[n])return;const now=ac.currentTime,at=Math.max(now+d,(AU.voEnd||0)+.1);if(at-now>6)return;
+  const end=at+voPlay(n,at,1.25);const w=AU.world.gain;w.cancelScheduledValues(now);w.setTargetAtTime(.6,at,.05);w.setTargetAtTime(1,end-.7,.25);   // gunfire and zombies step back while it talks
+  AU.voEnd=end-.5;const g=AU.duck.gain;g.cancelScheduledValues(now);g.setTargetAtTime(.4,at,.05);g.setTargetAtTime(1,end-.6,.3)}
+// the hound wave opening: storm, drums and howls, then the voice
+function houndIntro(){
+  if(!ac||muted||ac.state!=='running')return;
+  if(!VO.buf){sfx('thunder',{v:1.1,j:0});sfx('howl',{v:1.6,d:.9,gap:.5});sfx('howl',{v:1,d:1.7,r:1.18,pan:.6,gap:.5});return}
+  voPlay('intro',ac.currentTime,.7);announce('hounds',1.5)}
+
 /* ---------- [Z31] music: a sneaky plucked-string tune in A minor that wakes up with the fight ---------- */
 const MU={i:0,next:0,mot:0};
 // one bar = 8 steps, in semitones above low A; null is a rest
@@ -121,7 +138,7 @@ function updateMusic(){
 
 /* ---------- gunshots [Z31]: WEAPONS[i].snd names a 'g_...' sound in the pack; music and room tone dip under them ---------- */
 function gunSnd(kind,vol=1){const n='g_'+kind;sfx(SMAP[n]?n:'g_pistol',{v:vol,j:.035,gap:.02});gunDuck(.55);if(!/shotgun|dbarrel|bow|launcher|zap|sniper|magnum/.test(kind))sfx('casing',{d:rr(.38,.5),v:rr(.5,1),j:.12,gap:.05})}
-function gunDuck(k){if(!AU.duck)return;const g=AU.duck.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(k,t,.012);g.setTargetAtTime(1,t+.12,.35)}
+function gunDuck(k){if(!AU.duck||ac.currentTime<(AU.voEnd||0))return;const g=AU.duck.gain,t=ac.currentTime;g.cancelScheduledValues(t);g.setTargetAtTime(k,t,.012);g.setTargetAtTime(1,t+.12,.35)}
 function gunAt(kind,x,z,vol=1){const n='g_'+kind;sfx(SMAP[n]?n:'g_pistol',{x,z,v:vol,j:.035,gap:.02})}
 const clack=(f=1500,v=.15)=>sfx(f>1700?'bolt':f<1200?'mag_out':'shell_in',{v:clamp(v*5,.2,1)});   // older calls
 function bowSnd(){sfx('g_bow')}

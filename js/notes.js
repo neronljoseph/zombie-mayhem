@@ -4,6 +4,11 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-benchboom',title:'Benchmark tests explosions',date:'January 1, 2027',at:'2027-01-01T19:54Z',items:[
+  'The benchmark has a fifth part: explosions going off around the full horde and teammates. A run now takes a bit over a minute.']},
+{id:'2027-01-01-announcer',title:'An announcer arrives',date:'January 1, 2027',at:'2027-01-01T19:53Z',items:[
+  'An old school speaker calls out the thunder hounds and every power-up you grab.',
+  'Hound rounds have a new stormy opening.']},
 {id:'2027-01-01-rewards',title:'Level rewards',date:'January 1, 2027',at:'2027-01-01T19:45Z',items:[
   'Fixed: players who joined someone else\'s match got none of their level rewards.',
   'From level 7 you start Zombies with the Magnum in your hand. The Pistol is your second gun.',

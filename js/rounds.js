@@ -362,7 +362,7 @@ function updateDrops(dt){
     if(!d.req&&!P.dead&&Math.hypot(d.x-P.x,d.z-P.z)<1.6&&Math.abs(d.y-P.y)<1.5){if(!NET){scene.remove(d.g);drops.splice(i,1);collectPU(d.p)}else if(NET.host)hostPickup(d.id);else{d.req=1;netSend({t:'pu',id:d.id})}}else if(d.t>20&&(!NET||NET.host)){scene.remove(d.g);drops.splice(i,1)}}
 }
 function collectPU(p){
-  callout(p.name+'!',p.css);sfx('page',{ui:true});[0,3,7,12].forEach((n,i)=>sfx('m_pizz2',{ui:true,d:.05+i*.08,r:Math.pow(2,n/12),j:0,v:1.2,gap:0}));if(p.id==='carp')for(let i=0;i<5;i++)sfx('board_fix',{d:.4+i*.17});
+  callout(p.name+'!',p.css);sfx('page',{ui:true});announce(p.id,p.id==='nuke'?.7:.35);[0,3,7,12].forEach((n,i)=>sfx('m_pizz2',{ui:true,d:.05+i*.08,r:Math.pow(2,n/12),j:0,v:1.2,gap:0}));if(p.id==='carp')for(let i=0;i<5;i++)sfx('board_fix',{d:.4+i*.17});
   if(p.id==='ammo'){for(let i=0;i<WEAPONS.length;i++)if(owned[i]){reserve[i]=resMax(i);ammoW[i]=magOf(i)}ammo=magOf(cw);reloading=false;P.gren=4;if(P.mkOwn)P.monk=MONKS}
   else if(p.id==='insta')pu.insta=15;else if(p.id==='dbl')pu.dbl=20;else if(p.id==='sale')pu.sale=30;else if(p.id==='carp'){for(const b of BARS)setBoards(b,6);cash+=200}
   else if(p.id==='nuke'){if(!NET||NET.host)for(const e of enemies.slice())if(e.boss)e.hp=Math.max(1,e.hp-e.maxHp*.2);else killEnemy(e,'nuke');award(400,null,null,false);shake=1;sfx('boom',{r:.75});sfx('thunder',{d:.2,r:.8});const v=$('vig');v.style.background='rgba(255,255,255,.8)';v.classList.add('on');setTimeout(()=>{v.classList.remove('on');v.style.background=''},120)}
