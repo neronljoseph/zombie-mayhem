@@ -203,6 +203,8 @@ function ZG(){return _zg||(_zg={box:new THREE.BoxGeometry(1,1,1),ball:new THREE.
 // [Z44] kinds of regular zombie: crawl drags itself (never climbs props), sprint is always at full speed, slow never hurries.
 // ty = number sent to co-op players, cad = steps per metre for e.t. visuals.js dresses and animates them by e.kind
 const KINDS={crawl:{ty:17,v:.8,cad:5.8,hp:.8},sprint:{ty:18,v:6.6,cad:1.5,hp:1},slow:{ty:19,v:.75,cad:5.2,hp:1.3}},KIND_TY={17:'crawl',18:'sprint',19:'slow'};
+// megas show up 60% less often (Neron). A spawn that would have been one is a random special that fits the round instead
+const MEGA_CUT=.4,specials=w=>['runner','crawl',...w>=5?['sprint']:[],...w>=6?['spit']:[],...w>=8?['bloat']:[]];
 function pickKind(brute){const r=Math.random();if(brute)return;if(wave>=3&&r<.1)return'crawl';if(wave>=5&&r>.92)return'sprint'}
 /* ---------- [Z47] four stages by round ----------
    e.stage 1-4 (rounds 1-4, 5-9, 10-14, 15+). visuals.js dresses by it. Behaviour adds up: 1 slow, no lunges, stumbles when shot ·
@@ -215,11 +217,11 @@ function spawnZombie(o,mkBoss){
   if(o?o.ty===13:houndRound&&!mkBoss)return spawnHound(o);
   const boss=o?o.ty===16:!!mkBoss;
   let bar=null;const sp0=o?[o.x,o.z,o.y]:boss?houndSpawnPoint():(bar=stage>=4?packBarrier():pickBarrier())?barrierSpawn(bar):null;if(!sp0)return false;const x=sp0[0],z=sp0[1];
-  const brute=boss?true:o?o.ty===12:wave>=3&&Math.random()<Math.min(.08+wave*.025,.25);
-  let kind=o?KIND_TY[o.ty]:pickKind(brute);
-  const runner=o?o.ty===11||kind==='sprint':kind?kind==='sprint':!brute&&wave>=2&&Math.random()<Math.min(.12+wave*.04,wave>LATE?.45+(wave-LATE)*.02:.45,.75);
-  const spit=o?o.ty===14:!kind&&!brute&&!runner&&wave>=6&&Math.random()<Math.min(.08+wave*.012,.28),bloat=o?o.ty===15:!kind&&!brute&&!runner&&!spit&&wave>=8&&Math.random()<Math.min(.06+wave*.01,.25);
-  if(!o&&!kind&&!brute&&!runner&&!spit&&!bloat&&Math.random()<.25)kind='slow';const KD=KINDS[kind];
+  const mr=o||boss||wave<3?1:Math.random(),mp=Math.min(.08+wave*.025,.25),brute=boss?true:o?o.ty===12:mr<mp*MEGA_CUT,swap=!brute&&mr<mp?pick(specials(wave)):null;
+  let kind=o?KIND_TY[o.ty]:swap?(swap==='crawl'||swap==='sprint'?swap:undefined):pickKind(brute);
+  const runner=o?o.ty===11||kind==='sprint':swap?swap==='runner'||swap==='sprint':kind?kind==='sprint':!brute&&wave>=2&&Math.random()<Math.min(.12+wave*.04,wave>LATE?.45+(wave-LATE)*.02:.45,.75);
+  const spit=o?o.ty===14:swap?swap==='spit':!kind&&!brute&&!runner&&wave>=6&&Math.random()<Math.min(.08+wave*.012,.28),bloat=o?o.ty===15:swap?swap==='bloat':!kind&&!brute&&!runner&&!spit&&wave>=8&&Math.random()<Math.min(.06+wave*.01,.25);
+  if(!o&&!swap&&!kind&&!brute&&!runner&&!spit&&!bloat&&Math.random()<.25)kind='slow';const KD=KINDS[kind];
   const s=boss?1.7:brute?1.35:bloat?1.15:1;
   const skinC=boss?0x7d8f69:spit?0xa58fc9:bloat?0xb9d14a:pick([0x8fc46a,0x9ccf7e,0x7fb58a,0xa6b96a,0x93b98f]);
   const skin=toon(skinC),shirt=toon(boss?0xe07b1f:spit?0x4b3a6b:bloat?0x7d8c3a:brute?0x7a2e2e:pick([0x6c757d,0x8d6e63,0x5c7a99,0x9c8f6e,0x7d6b8f,0xb5a07a])),

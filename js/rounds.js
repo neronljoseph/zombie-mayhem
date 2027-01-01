@@ -241,8 +241,8 @@ function buildAmmoStation(){
   interacts.push({x:AX+Math.sin(AR)*1.1,z:AZ+Math.cos(AR)*1.1,y:0,r:2.3,label:()=>'Refill every weapon and grenades',cost:()=>Math.round(1200*CLS.ammoPrice()),can:()=>P.gren<NADES||owned.some((o,i)=>o&&reserve[i]<resMax(i)),
     use:()=>{for(let i=0;i<WEAPONS.length;i++)if(owned[i]){reserve[i]=Math.min(resMax(i),(isFinite(reserve[i])?reserve[i]:0)+Math.ceil(resMax(i)/2));ammoW[i]=magOf(i)}ammo=magOf(cw);reloading=false;P.gren=NADES;popup('All ammo refilled','#74c0fc');hud()}});
 }
-// one payment opens every pile between the same two areas (Neron). doorArea: the areas a pile joins
-const doorArea=o=>o.zones.slice().sort().join('|');
+// one payment opens every pile between the same two areas, and either side of the courtyard opens both into the hallways (Neron). doorArea: which piles go together
+const doorArea=o=>o.zones.includes('Courtyard')?'Courtyard':o.zones.slice().sort().join('|');
 function clearDoor(o){o.open=true;o.grp.visible=false;
   const bi=boxes.indexOf(o.box);if(bi>=0)boxes.splice(bi,1);const si=shootables.indexOf(o.hit);if(si>=0)shootables.splice(si,1);buildNav(o.box);
   puff(new THREE.Vector3(o.x,o.dy+1,o.z),0xb07d4f,20,6)}
@@ -373,7 +373,8 @@ function collectPU(p){
 const LATE=15;                                                   // from this round headshots and explosions stop being instant kills
 const BUILD_CAP=10,boardPay=()=>CLS.has('builder')?75:50;let paidBoards=0;                             // boards that pay cash, per player per round
 const nPlayers=()=>NET&&NET.coop?1+[...rps.values()].filter(r=>r.lt).length:1;
-function zCount(w){return Math.min(120,Math.round((w<=13?6+w*3:45+(w-13)*2.5)*(1+.35*(nPlayers()-1))))}
+function zCount(w){const ease=1-.33*Math.max(0,(10-w)/9);   // fewer in the early rounds: a third less in round 1, back to full by round 10
+  return Math.min(120,Math.round((w<=13?6+w*3:45+(w-13)*2.5)*ease*(1+.35*(nPlayers()-1))))}
 const zHurt=n=>Math.round(n*clamp(1+(wave-12)*.03,1,1.75));
 const upg=[],UPCOST=[5000,10000,15000],UPDMG=[1,2,3.5,6],UPCOL=[0,0x3a1466,0x0b4a5c,0x6b3a00];
 const dmgOf=i=>WEAPONS[i].dmg*UPDMG[upg[i]||0];
@@ -492,15 +493,14 @@ function buildExtras(){
       use:()=>{upg[cw]=(upg[cw]||0)+1;tintGun(cw);reserve[cw]=resMax(cw);ammo=magOf(cw);reloading=false;callout(gunName(cw).toUpperCase()+' UPGRADED!','#ff922b');sfx('wrench',{dry:true});sfx('bolt',{d:1.2});hud()}})
     interacts[interacts.length-1].power=1;}   /* [Z46] the bench needs power */
   { // radio
-    const[x,z,ry,y]=SITES.radio,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;grp.add(deco(0,.45,0,1.4,.9,.7,0x6d6875,false));grp.add(deco(0,1.15,0,1,.5,.45,0x2b8a3e,false));
-    const an=new THREE.Mesh(new THREE.CylinderGeometry(.015,.015,1.2,6),toon(0xadb5bd));an.position.set(.4,1.9,0);grp.add(an);face3(sign3('RADIO','NEEDS 3 PARTS','#22223b','#b5e48c'),.9,.34,0,1.17,.235,grp);scene.add(grp);solidProp(grp,x,z,y,1.4,1.4,.7,ry);
+    const[x,z,ry,y]=SITES.radio,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;const J=(n,px=0,py=0,pz=0)=>{const m=PROPS.mesh('j-'+n,7);m.position.set(px,py,pz);return m},lit=new THREE.Mesh(PROPS.R['j-rl'],new THREE.MeshBasicMaterial({color:0x6b5a3a}));grp.add(J('ro'),lit);
+    obj.fit=[J('pa',.4,1.41,-.12),J('pb_',0,.385,0),J('pc',-.27,1.44,-.04)];obj.fit.forEach(m=>{m.visible=false;grp.add(m)});obj.lit=lit;   // [V42] found parts are seen on the radio
+    face3(sign3('RADIO','NEEDS 3 PARTS','#22223b','#b5e48c'),.56,.21,0,.7,.33,grp);scene.add(grp);solidProp(grp,x,z,y,1.4,1.4,.7,ry);
     interacts.push({x:x+Math.sin(ry)*.8,z:z+Math.cos(ry)*.8,y,r:2,label:()=>'Fix the radio and call for rescue',cost:()=>0,can:()=>obj.step===1,use:()=>objAct('radio')});interacts[interacts.length-1].power=1;   /* [Z56] the radio needs power */
     obj.rt={x:x+Math.sin(ry)*.8,z:z+Math.cos(ry)*.8,y,vx:0,vz:0,ND:new Int16Array(GN*NL).fill(-1)};
     interacts.push({x:obj.rt.x,z:obj.rt.z,y,r:2,label:()=>'Repair the radio',cost:()=>0,can:()=>obj.step===2&&obj.hp<60,use:()=>objAct('mend')})}
   obj.g=[0,1,2].map(i=>{const g=new THREE.Group(),add=(geo,col,x,y,z,line=true)=>{const m=new THREE.Mesh(geo,toon(col));if(line)outlined(m,.08);m.position.set(x,y,z);g.add(m);return m},B=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
-    if(i===0){add(new THREE.CylinderGeometry(.03,.03,.8,6),0xced4da,0,.2,0);for(const[y,w]of[[.55,.44],[.38,.34],[.21,.24]])add(B(w,.035,.035),0xced4da,0,y,0);add(B(.16,.1,.16),0x495057,0,-.2,0)}
-    else if(i===1){add(B(.4,.28,.24),0x343a40,0,0,0);add(B(.4,.08,.24),0xffd166,0,.04,0,false);for(const x of[-.12,.12])add(B(.07,.08,.07),x<0?0xe03131:0xadb5bd,x,.18,0)}
-    else{add(B(.46,.04,.34),0x2b8a3e,0,0,0);for(const[x,z,w]of[[-.1,-.07,.13],[.11,.05,.09],[-.08,.1,.07]])add(B(w,.05,w),0x212529,x,.045,z,false);add(B(.34,.02,.02),0xffd166,0,.03,-.14,false);g.rotation.x=.5}
+    {const m=PROPS.mesh('j-'+['pa','pb_','pc'][i],7);m.position.y=i?0:-.38;if(i===2)m.rotation.x=.5;g.add(m)}
     const l=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),acidM);l.position.set(.16,.2,.1);g.add(l);const bm=lightBeam(0xb5e48c,2.6,.18);bm.position.y=.9;g.add(bm);scene.add(g);
     interacts.push({get x(){return g.position.x},get z(){return g.position.z},get y(){return g.position.y-.5},r:2,label:()=>'Pick up the '+PART[i].toLowerCase(),cost:()=>0,can:()=>obj.step===0&&!(obj.mask>>i&1)&&(i<2||!!(obj.mask&8)),use:()=>objAct('part',i)});return g});
   { const c=new THREE.Group(),bar=(w,h,d,x,y,z)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),toon(0x6c757d));m.position.set(x,y,z);c.add(m)};
@@ -558,7 +558,7 @@ function objSet(mask,step){
   if(mask&~pm&8){popup('The cage is open','#b5e48c');sfx('wrench',{ui:true})}
   if(step!==ps){if(step===2){callout('HOLD OUT FOR RESCUE!','#ff922b');sfx('sting_boss',{ui:true,j:0})}if(step===3){obj.rev=true;callout('RESCUE IS HERE! ESCAPE OR STAY','#06d6a0');popup('Everyone gets one self-revive','#b5e48c');sfx('sting_round',{ui:true,j:0})}if(step===4)objWin()}
   objShow()}
-function objShow(){if(!obj.g)return;const z=mode==='zombie';obj.g.forEach((g,i)=>{const s=SITES.parts[obj.picks[i]],n=snapWalk(s[1],s[2],s[3]);if(n!==null)g.position.set(cellX(n%GN),SY[n]+.5,cellZ(n%GN));g.visible=z&&obj.step===0&&!(obj.mask>>i&1)});if(obj.cage){obj.cage.position.copy(obj.g[2].position);obj.cage.visible=z&&obj.step===0&&!(obj.mask&12)}obj.exit.visible=z&&obj.step===3}
+function objShow(){if(!obj.g)return;const z=mode==='zombie';obj.g.forEach((g,i)=>{const s=SITES.parts[obj.picks[i]],n=snapWalk(s[1],s[2],s[3]);if(n!==null)g.position.set(cellX(n%GN),SY[n]+.5,cellZ(n%GN));g.visible=z&&obj.step===0&&!(obj.mask>>i&1)});if(obj.fit){obj.fit.forEach((m,i)=>m.visible=z&&!!(obj.step||obj.mask>>i&1));obj.lit.material.color.setHex(z&&obj.step>1?0xffc65c:0x6b5a3a)}if(obj.cage){obj.cage.position.copy(obj.g[2].position);obj.cage.visible=z&&obj.step===0&&!(obj.mask&12)}obj.exit.visible=z&&obj.step===3}
 function objWin(){state='over';[0,4,7,12,16].forEach((n,i)=>sfx('m_pizz2',{ui:true,d:i*.13,r:Math.pow(2,n/12),j:0,v:1.4,gap:0}));if(document.pointerLockElement)document.exitPointerLock();const gain=Math.round(score/10)+wave*25+1500,before=levelInfo(xp).lv;addXp(gain);saveBest();const after=levelInfo(xp).lv;
   screen('over','You escaped!','Rescued on round '+wave+' with '+kills+' kills.<br>Score <b>'+score+'</b><br><b style="color:#2b8a3e">+'+gain+' XP</b> (includes a 1500 escape bonus)'+(after>before?' &middot; <b style="color:#ff5d73">LEVEL UP! Level '+after+'</b>':''));
   $('ov-keep').style.display=NET?'none':''}

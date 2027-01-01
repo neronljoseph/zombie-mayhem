@@ -4,6 +4,21 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-moves',title:'New moves, new mess, new radio',date:'January 1, 2027',at:'2027-01-01T05:04Z',items:[
+  'Teammates walk, run, sidestep and back up with real footsteps. They crouch on a bent knee, tuck their legs when they jump and sink when they land.',
+  'New things lie around on every map: notes, newspapers, crushed cans, cups, bottles, snack bags and trash bags.',
+  'The escape radio has a new model. Parts you find now show up on it.']},
+{id:'2027-01-01-map',title:'A map for everyone',date:'December 31, 2026',at:'2027-01-01T04:53Z',items:[
+  'In Zombies, everyone now carries a map: swap past your last gun. It shows your teammates, up or down, for 30 seconds of battery each round.',
+  'The Student\'s map also shows the mystery box, power switch, perk machines, wall guns, ammo, upgrade bench and radio parts.',
+  'The map screen and your weapons no longer flash over each other.']},
+{id:'2027-01-01-ramp',title:'A gentler start',date:'December 31, 2026',at:'2027-01-01T04:55Z',items:[
+  'Fewer zombies in the early rounds. Round 1 has 6 instead of 9, and it is back to full numbers by round 10.',
+  'Big zombies show up far less often. Runners, crawlers and other special zombies take their place.',
+  'Buying either courtyard door at school opens both sides into the hallways.']},
+{id:'2026-12-31-directional-sound',title:'Hear what is behind you',date:'December 31, 2026',at:'2027-01-01T04:50Z',items:[
+  'Sounds behind you are now muffled, so you can tell front from back.',
+  'Zombie footsteps are louder and carry further.']},
 {id:'2027-01-01-login',title:'Log in and benchmark',date:'December 31, 2026',at:'2027-01-01T04:17Z',items:[
   'The game now opens on a log in screen: your player name and code, or Play as guest. (Not on the claude.ai copy.)',
   'New in Settings, Visuals: Benchmark. It plays the same scene for about a minute, then shows how fast your device ran each part.']},
