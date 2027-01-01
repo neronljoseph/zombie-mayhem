@@ -31,11 +31,15 @@ function machineAt(){const from={x:START[0],z:START[1],y:0,ND:new Int16Array(GN*
       if(!open(x+ax*.9,z+az*.9,y,.45)||!open(x,z,y,.3))continue;let bx=x,bz=z;for(let r=0;r<1.6&&open(bx-ax*.05,bz-az*.05,y,.26);r+=.05){bx-=ax*.05;bz-=az*.05}best={x:bx,y,z:bz,ax,az};bd=d;break}}
   return best}
 // the host chooses where the machine stands (near the match start); joined players build it where the snapshot says
+// out of Zombies the machine goes away whole: picture, collider, bullet target and the paths around it
+function show(on){if(!shop)return;shop.g.visible=on;if(shop.on===on)return;shop.on=on;
+  if(on){boxes.push(shop.box);shootables.push(shop.hit);scene.add(shop.hit)}else{boxes.splice(boxes.indexOf(shop.box),1);shootables.splice(shootables.indexOf(shop.hit),1);scene.remove(shop.hit)}
+  buildNav(shop.box)}
 function build(){
   if(mode==='zombie')catArt().g;
-  if(shop){shop.g.visible=mode==='zombie';return}if(mode!=='zombie')return;
+  if(shop){show(mode==='zombie');return}if(mode!=='zombie')return;
   const m=host()?machineAt():hostShop;if(!m)return;const g=looks().machine();g.position.set(m.x,m.y,m.z);g.rotation.y=Math.atan2(m.ax,m.az);scene.add(g);shop={g,...m};
-  collider(m.x,m.z,m.ax?.45:.7,1.6,m.ax?.7:.45,m.y);buildNav(boxes[boxes.length-1]);
+  collider(m.x,m.z,m.ax?.45:.7,1.6,m.ax?.7:.45,m.y);shop.on=true;shop.box=boxes[boxes.length-1];shop.hit=shootables[shootables.length-1];buildNav(shop.box);
   interacts.push({x:m.x+m.ax*.8,z:m.z+m.az*.8,y:m.y,r:1.4,label:()=>'Buy cat treats',cost:()=>PRICE,can:()=>!S.treat&&S.st>0&&S.st<4,use:()=>{act('buy');return true}});
   interacts.push({get x(){return S.x},get z(){return S.z},get y(){return S.y},r:2.2,label:()=>S.treat?'Give Mr Biscuit a treat':'Mr Biscuit wants treats',cost:()=>0,can:()=>S.st===3,use:()=>{if(!S.treat){popup('Buy a tin at the treat machine','#ff8fab');return false}act('feed');P.hp=Math.max(1,P.hp-5);sfx('cat_hiss',{x:S.x,z:S.z,y:S.y});popup('Mr Biscuit bit you!','#ff8fab');return true}})}
 function catArt(){if(!art){art=looks().cat();scene.add(art.g);art.g.position.set(S.x,S.y,S.z)}return art}
@@ -63,7 +67,7 @@ function hostTick(dt){
 // ---- everyone
 let was=0;
 function tick(dt){
-  if(mode!=='zombie'||state==='menu'){if(art)art.g.visible=false;if(shop)shop.g.visible=false;return}
+  if(mode!=='zombie'||state==='menu'){if(art)art.g.visible=false;show(false);return}
   build();if(host()&&state==='play')hostTick(dt);
   if(!S.st){catArt().g.visible=false;was=0;return}
   const a=catArt(),g=a.g,k=Math.hypot(g.position.x-S.x,g.position.z-S.z);g.visible=true;
@@ -78,7 +82,7 @@ function tick(dt){
   if((meowT-=dt)<=0){meowT=S.st<4?rr(3.5,6):rr(9,16);sfx('cat_meow',{x:S.x,z:S.z,y:S.y,v:S.st<4?1:.5});mouth=0}
   if(was===4&&!fed){fed=1;eat=1.6}}
 const tk=updateObj;updateObj=function(dt,sim){tk(dt,sim);tick(dt)};
-const reset0=resetExtras;resetExtras=function(){S=fresh();trail=[];was=0;fed=0;eat=0;meowT=2;if(art)art.g.visible=false;reset0()};
+const reset0=resetExtras;resetExtras=function(){S=fresh();trail=[];was=0;fed=0;eat=0;meowT=2;if(art)art.g.visible=false;show(false);reset0()};
 const snap0=netSnapshot;netSnapshot=function(){const o=snap0();o.mb=[S.st,R1(S.x),R1(S.y),R1(S.z),R1(S.ry),S.treat,S.who,S.run,S.next,shop?[shop.x,shop.y,shop.z,shop.ax,shop.az]:0];return o};
 const apply0=applyWorld;applyWorld=function(W){apply0(W);const m=W.mb;if(Array.isArray(m)&&Array.isArray(m[9])){const v=m[9].map(Number);if(v.every(Number.isFinite))hostShop={x:v[0],y:v[1],z:v[2],ax:Math.sign(v[3]),az:Math.sign(v[4])}}
   if(Array.isArray(m))S={st:clamp(m[0]|0,0,4),x:+m[1]||0,y:+m[2]||0,z:+m[3]||0,ry:+m[4]||0,treat:m[5]?1:0,who:String(m[6]||'').slice(0,40),run:m[7]?1:0,next:m[8]|0}};
