@@ -16,7 +16,7 @@ function resetGame(){
   pendingBooms.length=0;shake=0;for(const sc of scorches)scene.remove(sc);scorches.length=0;
   restockBarrels();setZombieProps(mode==='zombie');for(const b of BARS)setBoards(b,6);curArea='';houndRound=false;nextHound=5+Math.floor(Math.random()*3);lastHound=null;
   combo=comboT=multiN=multiT=0;cash=mode==='zombie'?500:0;pu.insta=pu.dbl=0;secondWind=false;invulnT=0;waveHurt=false;waveDone=false;pendingDraft=false;for(const k in perksOwned)delete perksOwned[k];renderPerks();curInteract=null;
-  score=0;wave=0;waveTotal=0;toSpawn=0;waveDelay=1.5;kills=0;pu.sale=0;resetExtras();if(state!=='menu')applyRewards();showGun();
+  score=0;wave=0;waveTotal=0;toSpawn=0;waveDelay=1.5;kills=0;pu.sale=0;resetExtras();if(state!=='menu'||NET&&!NET.lobby)applyRewards();showGun();
   if(NET&&NET.mode==='dm')dmSpawn();
   hud();
 }
@@ -49,6 +49,7 @@ function beginPlay(){
   audioInit();
   state='play';$('ov').classList.add('hide');$('hud').style.visibility='';
   lock();goFull();setTimeout(tip,300);   // the mouse is grabbed first: full screen uses up the click
+  if(rewardSay){const t=rewardSay;rewardSay='';setTimeout(()=>{if(state==='play'&&mode==='zombie')rewardShow(t)},1200)}
   if(pendingDraft&&mode==='base'){pendingDraft=false;setTimeout(()=>{if(state==='play')openDraft()},400)}
 }
 function startGame(m){mode=m;state='play';resetGame();beginPlay()}   // [Z45] state first, so level rewards apply from the menu too

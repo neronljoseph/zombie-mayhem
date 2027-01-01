@@ -4,6 +4,10 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-rewards',title:'Level rewards',date:'January 1, 2027',at:'2027-01-01T19:45Z',items:[
+  'Fixed: players who joined someone else\'s match got none of their level rewards.',
+  'From level 7 you start Zombies with the Magnum in your hand. The Pistol is your second gun.',
+  'Each Zombies match now starts by saying which rewards your level gives you.']},
 {id:'2027-01-01-pistolgrip',title:'A proper pistol grip',date:'January 1, 2027',at:'2027-01-01T19:37Z',items:[
   'The Pistol, Magnum and Zapper are now held with a real two-handed grip, from the hip and while aiming.',
   'The Pistol and Magnum kick up and settle with every shot, and you can see the trigger finger pull.']},

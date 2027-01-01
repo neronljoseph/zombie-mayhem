@@ -612,8 +612,11 @@ function resetExtras(){
 const REWARDS=[[2,'+$250 starting cash in Zombies'],[3,'Start with an extra grenade'],[5,'+$250 more starting cash'],[7,'Start Zombies with the Magnum'],[9,'Health regenerates 20% faster'],[12,'Start Zombies with a random perk'],[15,'Mystery box costs $1200']];
 function addXp(n){xp+=n;try{localStorage.setItem('wm-xp',xp)}catch(e){}}
 function saveBest(){const nb=score>bests[mode];if(nb){bests[mode]=score;try{localStorage.setItem(BEST_KEY[mode],score)}catch(e){}}if(wave>bestWave[mode]){bestWave[mode]=wave;try{localStorage.setItem('wm-bestwave-'+mode,wave)}catch(e){}}return nb}
-function applyRewards(){const L=levelInfo(xp).lv;if(mode==='dm')return;if(L>=3)P.gren++;if(L>=9)MOD.regenRate*=1.2;
-  if(mode==='zombie'){cash+=(L>=2?250:0)+(L>=5?250:0);if(L>=7){owned[5]=true;reserve[5]=24;ammoW[5]=magOf(5)}if(L>=12){const p=pick(PERKS);perksOwned[p.id]=true;p.apply();renderPerks()}}}
+let rewardSay='';   // [V48] what the level gives, said once as the match starts
+function rewardShow(t){const e=document.createElement('div');e.textContent=t;e.style.cssText='position:absolute;left:25%;right:25%;bottom:16%;text-align:center;font-size:clamp(15px,2.3vw,24px);line-height:1.2;font-weight:700;color:#ffd166;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;pointer-events:none';$('hud').appendChild(e);e.animate([{opacity:0},{opacity:1,offset:.08},{opacity:1,offset:.85},{opacity:0}],4500).onfinish=()=>e.remove()}
+function applyRewards(){const L=levelInfo(xp).lv;rewardSay='';if(mode==='dm')return;if(L>=3)P.gren++;if(L>=9)MOD.regenRate*=1.2;
+  if(mode==='zombie'){cash+=(L>=2?250:0)+(L>=5?250:0);if(L>=7){owned[5]=true;reserve[5]=24;ammoW[5]=magOf(5);cw=5;ammo=ammoW[5];wheelReset()}let pk='';if(L>=12){const p=pick(PERKS);perksOwned[p.id]=true;p.apply();renderPerks();pk=p.name}
+    if(L>=2)rewardSay='Level '+L+' rewards: '+[L>=7?'Magnum':'',pk?pk+' perk':'',L>=5?'+$500':'+$250',L>=3?'+1 grenade':'',L>=9?'faster healing':'',L>=15?'cheaper mystery box':''].filter(Boolean).join(', ')}}
 
 /* ---------- explosions ---------- */
 const pendingBooms=[],booms=[],scorches=[];let shake=0;
