@@ -9,7 +9,7 @@ function resetGame(){
   for(const s of shots)scene.remove(s.m);shots.length=0;
   for(const h of hearts)scene.remove(h.m);hearts.length=0;
   for(const p of parts)scene.remove(p.m);parts.length=0;
-  [P.x,P.z]=START;P.y=0;P.vy=0;P.vx=P.vz=0;P.gren=2;P.crouch=0;P.slideT=0;P.air=false;P.land=0;P.j0=undefined;
+  [P.x,P.z]=START;P.y=0;P.vy=0;P.vx=P.vz=0;P.koT=0;koShow(false);P.gren=2;P.crouch=0;P.slideT=0;P.air=false;P.land=0;P.j0=undefined;
   for(const n of nades)scene.remove(n.m);nades.length=0;P.hp=100;P.regenT=0;P.yaw=0;P.pitch=0;
   CLS.start();resetMods();P.hp=MOD.maxHp;setupLoadout();reloading=false;swapT=0;cd=0;camera.fov=SET.fov;camera.updateProjectionMatrix();adsK=0;adsHeld=false;showGun();
   for(const a of arrows)scene.remove(a.m);arrows.length=0;
@@ -63,18 +63,20 @@ let devGo=null,devUnlocked=false;
 function devGod(){return!NET&&mode==='zombie'&&$('dev-on').checked&&devOpen()}
 function devHash(t){let x=2166136261;for(const c of 'wm-dev:'+t)x=Math.imul(x^c.charCodeAt(0),16777619)>>>0;return x}
 function devOpen(set){if(set!==undefined){devUnlocked=set;try{sessionStorage.setItem('wm-devok',set?'1':'')}catch(e){}}try{return devUnlocked||sessionStorage.getItem('wm-devok')==='1'}catch(e){return devUnlocked}}
-(()=>{const D=$('dev'),on=$('dev-on');try{const v=JSON.parse(localStorage.getItem('wm-dev')||'{}');on.checked=!!v.on&&devOpen();if(v.r)$('dev-round').value=v.r;$('dev-hound').checked=!!v.h;if(v.c!=null)$('dev-cash').value=v.c}catch(e){}
-  const save=()=>{D.classList.toggle('on',on.checked);try{localStorage.setItem('wm-dev',JSON.stringify({on:on.checked,r:+$('dev-round').value,h:$('dev-hound').checked,c:+$('dev-cash').value}))}catch(e){}};
+(()=>{const D=$('dev'),on=$('dev-on'),mixL=document.createElement('label'),mix=document.createElement('input');mix.type='checkbox';mix.id='dev-mix';mixL.append(mix,' Merged art style (test)');$('dev-body').insertBefore(mixL,$('dev-go'));try{const v=JSON.parse(localStorage.getItem('wm-dev')||'{}');on.checked=!!v.on&&devOpen();if(v.r)$('dev-round').value=v.r;$('dev-hound').checked=!!v.h;mix.checked=!!v.mix;if(v.c!=null)$('dev-cash').value=v.c}catch(e){}
+  const save=()=>{D.classList.toggle('on',on.checked);try{localStorage.setItem('wm-dev',JSON.stringify({on:on.checked,r:+$('dev-round').value,h:$('dev-hound').checked,c:+$('dev-cash').value,mix:mix.checked}))}catch(e){}};
   // [Z52] switching developer mode on asks for a password; it stays unlocked until switched off or the tab closes
   const lock=document.createElement('div');lock.style.cssText='display:none;gap:8px;align-items:center;margin-top:8px';
   lock.innerHTML='<input type="password" id="dev-pass" placeholder="Password" autocomplete="off" style="width:120px"><button class="btn" id="dev-unlock" style="margin:0;font-size:15px;padding:5px 14px">Unlock</button><span id="dev-wrong"></span>';
   D.appendChild(lock);const pw=lock.querySelector('#dev-pass'),wrong=lock.querySelector('#dev-wrong');
   const ask=show=>{lock.style.display=show?'flex':'none';pw.value='';wrong.textContent=''};
-  const unlock=()=>{if(devHash(pw.value)!==2338285310){wrong.textContent='Wrong password';pw.select();return}devOpen(true);ask(false);on.checked=true;save()};
+  const unlock=()=>{if(devHash(pw.value)!==2338285310){wrong.textContent='Wrong password';pw.select();return}devOpen(true);ask(false);on.checked=true;save();if(mix.checked&&!MERGED)location.reload()};
   on.addEventListener('change',()=>{if(on.checked&&!devOpen()){on.checked=false;ask(lock.style.display==='none');if(lock.style.display!=='none')pw.focus()}else{ask(false);if(!on.checked)devOpen(false)}});
   lock.querySelector('#dev-unlock').addEventListener('click',unlock);
   pw.addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter')unlock()});
   save();for(const el of[on,$('dev-round'),$('dev-hound'),$('dev-cash')])el.addEventListener('change',save);
+  // the style is built while the page loads, so a change starts the game again
+  const restyle=()=>{save();const want=on.checked&&mix.checked;if(want!==MERGED&&!NET){if(state==='menu')location.reload();else popup('The style changes the next time you are on the main menu','#b197fc')}};mix.addEventListener('change',restyle);on.addEventListener('change',()=>{if(MERGED&&!on.checked||mix.checked)restyle()});
   $('dev-go').addEventListener('click',()=>{if(state==='menu'){save();openMaps('dev')}else devGo()});
   devGo=(()=>{const N=+$('dev-round').value||1,h=$('dev-hound').checked,c=+$('dev-cash').value;save();
     if(state==='paused'&&mode==='zombie'){devJump(N,h,c);beginPlay()}else{startGame('zombie');devJump(N,h,c)}});
@@ -82,6 +84,7 @@ function devOpen(set){if(set!==undefined){devUnlocked=set;try{sessionStorage.set
 /* ---------- update ---------- */
 function update(dt){
   if(P.dead){mapHold(false);P.downK=0;if(!SPEC.cam(dt)){camera.position.set(P.x,P.y+2.6,P.z);P.yaw+=dt*.15;camera.rotation.set(-.45,P.yaw,0)}updateArrows(dt);updateNades(dt);updateWorld(dt);return}
+  koTick(dt);
   // look via arrows
   if(keys.ArrowLeft)P.yaw+=2*dt;if(keys.ArrowRight)P.yaw-=2*dt;
   if(keys.ArrowUp)P.pitch+=1.5*dt;if(keys.ArrowDown)P.pitch-=1.5*dt;
@@ -93,18 +96,19 @@ function update(dt){
   const crouchWant=keys.KeyC||P.slideT>0||P.down;P.crouch+=((crouchWant?1:0)-P.crouch)*Math.min(1,dt*12);
   const sprinting=!P.down&&(keys.ShiftLeft||keys.ShiftRight)&&adsK<.3&&P.crouch<.5&&fz<0;
   if(sprinting)speedBurst(); // Athlete: sprinting sets off the burst when it is ready, otherwise it is a plain sprint
-  const l=Math.hypot(fx,fz)||1,sp=(an&&an<1?an:1)*(sprinting?11*(CLS.flaw('officer')?.9:1):7*(1-.4*adsK)*(1-.45*P.crouch))*(CLS.burst>0?1.35:1)*MOD.speed*(P.down?.35:1)*((P.slowT=Math.max(0,(P.slowT||0)-dt))>0?.6:1),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
+  const l=Math.hypot(fx,fz)||1,sp=(an&&an<1?an:1)*(sprinting?11*(CLS.flaw('officer')?.9:1):7*(1-.4*adsK)*(1-.45*P.crouch))*(CLS.burst>0?1.35:1)*MOD.speed*(P.down?.35:1)*((P.slowT=Math.max(0,(P.slowT||0)-dt))>0?.6:1)*(P.koT>0?0:1),sy=Math.sin(P.yaw),cy=Math.cos(P.yaw);
   const tx=(fx*cy+fz*sy)/l*sp*(fx||fz?1:0),tz=(-fx*sy+fz*cy)/l*sp*(fx||fz?1:0);
-  if(P.slideT>0){P.slideT-=dt;const f=Math.exp(-dt*1.6);P.vx*=f;P.vz*=f}
+  if(P.koT>0){if(!P.air){const f=Math.exp(-dt*6);P.vx*=f;P.vz*=f}}   // thrown: carries through the air, then skids to a stop
+  else if(P.slideT>0){P.slideT-=dt;const f=Math.exp(-dt*1.6);P.vx*=f;P.vz*=f}
   else{const k=1-Math.exp(-dt*(P.air?3:(fx||fz?14:10)));P.vx+=(tx-P.vx)*k;P.vz+=(tz-P.vz)*k}
   const bx0=P.x,bz0=P.z;
   {const n=Math.max(1,Math.ceil(Math.hypot(P.vx,P.vz)*dt/.2));for(let i=0;i<n;i++){P.x+=P.vx*dt/n;P.z+=P.vz*dt/n;{const y=P.y;P.y=jumpFeet();collide(P,.5);P.y=y}}}
   zBlock(dt,Math.hypot(P.vx,P.vz)*dt,!!(fx||fz),bx0,bz0);
   // vertical: jump + gravity, land on floors, ramps and props
-  if(keys.Space&&!P.air&&!P.jumpHeld&&P.crouch<.6&&!P.down){P.j0=P.y;P.vy=7.4*(CLS.has('athlete')?Math.SQRT2:1);P.air=true;P.slideT=0;sfx('jump',{dry:true})}
+  if(keys.Space&&!P.air&&!P.jumpHeld&&P.crouch<.6&&!P.down&&!(P.koT>0)){P.j0=P.y;P.vy=7.4*(CLS.has('athlete')?Math.SQRT2:1);P.air=true;P.slideT=0;sfx('jump',{dry:true})}
   P.jumpHeld=!!keys.Space;
   {const g=heightAt(P.x,P.z,jumpFeet());
-   if(P.air||P.y>g+.5){P.vy-=22*dt;P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){if(P.vy<-6){P.land=Math.min(.18,-P.vy*.015);sfx('land',{dry:true,v:clamp(-P.vy/12,.5,1.2)})}P.y=g;P.vy=0;P.air=false;P.j0=undefined}else P.air=true}
+   if(P.air||P.y>g+.5){P.vy-=(P.koT>0?9.8:22)*dt;P.y+=P.vy*dt;if(P.y<=g&&P.vy<=0){if(P.vy<-6){P.land=Math.min(.18,-P.vy*.015);sfx('land',{dry:true,v:clamp(-P.vy/12,.5,1.2)})}P.y=g;P.vy=0;P.air=false;P.j0=undefined}else P.air=true}
    else{if(Math.abs(g-P.y)>.2)P.lift=clamp((P.lift||0)+g-P.y,-.7,.7);P.y=g;P.vy=0}   // [Z51] onto a low prop: the view follows over a few frames instead of jumping
    const c=rampOver(P.x,P.z,P.y);if(P.y+1.75>c&&P.y>g){P.y=Math.max(g,c-1.75);P.vy=Math.min(0,P.vy)}}   // head against the underside of the escalator
    if(P.air&&P.j0!==undefined)for(const f of SLABS)if(f.y>P.j0+1.9&&f.y<P.y+1.75&&P.x>=f.x0&&P.x<=f.x1&&P.z>=f.z0&&P.z<=f.z1){P.y=f.y-1.75;P.vy=Math.min(0,P.vy)}   // [C4] a high jump stops under the floor above
@@ -115,6 +119,8 @@ function update(dt){
   if(shake>0){camera.position.x+=rr(-1,1)*shake*.18;camera.position.y+=rr(-1,1)*shake*.18;shake=Math.max(0,shake-dt*2.5)}
   P.roll+=((-fx*.022*(1-adsK))+(P.slideT>0?.05:0)-P.roll)*Math.min(1,dt*8);
   camera.rotation.set(P.pitch,P.yaw,P.roll+.2*P.downK);
+  {const k=koK();if(k){const l=P.koLand===undefined?-1:KO_T-P.koT-P.koLand,up=l<0?.5:.42+.3*Math.max(0,1-l*4);
+    camera.position.y+=-1.25*k+(l>=0?Math.abs(Math.sin(Math.min(Math.PI,l*9)))*.14:0);camera.rotation.set(P.pitch+(up-P.pitch)*Math.min(1,k*1.8),P.yaw,P.roll+.42*(P.koSide||1)*k)}}   // thrown and floored: sky, thud, looking up
   P.sprintK+=((sprinting&&spd>6?1:0)-P.sprintK)*Math.min(1,dt*6);
   // gun
   CLS.tick(dt);if(CLS.burst>0)P.regenT=0;const rdt=dt*(CLS.burst>0?1.5:1);

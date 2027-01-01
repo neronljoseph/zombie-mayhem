@@ -19,7 +19,7 @@ const IT={},JSN=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return
 function open(d,im){const raw=Uint8Array.from(atob(d.b),c=>c.charCodeAt(0)).buffer,n=d.n;let o=0;const take=(T,k)=>{const l=k*T.BYTES_PER_ELEMENT,a=new T(raw,o,k);o+=l;return a};
  return{n,p:take(Int16Array,n*3),uv:take(Uint16Array,n*2),l:d.l.map(k=>take(Uint16Array,k)),nr:take(Int8Array,n*6),s:take(Uint8Array,n*9),d:(d.sc||[]).map(k=>({k,a:take(Int8Array,n*3)})),cov:d.cov?Uint8Array.from(atob(d.cov),c=>c.charCodeAt(0)):null,meta:d.meta||{},im,px:new Map()}}
 const NOPIC=/^(hair|head|beard)/;
-const get=n=>{let t=IT[n];if(!t){t=IT[n]={};t.w=Promise.all([again(()=>JSN('models/w-'+n+'.json?v=683d4deb1d')),NOPIC.test(n)?null:again(()=>pic('models/w-'+n+'.webp?v=683d4deb1d'))]).then(([d,im])=>{t.v=open(d,im);return t.v})}return t};
+const get=n=>{let t=IT[n];if(!t){t=IT[n]={};t.w=Promise.all([again(()=>JSN('models/w-'+n+'.json?v=f3e8f99b24')),NOPIC.test(n)?null:again(()=>pic('models/w-'+n+'.webp?v=f3e8f99b24'))]).then(([d,im])=>{t.v=open(d,im);return t.v})}return t};
 // what a look is made of: [item, place in the picture, colour 1, 2, 3]
 const lum=c=>((c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11)/255,sat=c=>{const a=[c>>16&255,c>>8&255,c&255];return(Math.max(...a)-Math.min(...a))/255};
 function parts(L){const s=LOOK.spec(L),K=[],cls=L.cls,hat=L.hat|0,tr=sat(s.topC)>.30?s.topC:C3[0],trim=lum(s.topC)>.62||sat(s.topC)<.12?C3[0]:C3[1];
@@ -30,17 +30,17 @@ function parts(L){const s=LOOK.spec(L),K=[],cls=L.cls,hat=L.hat|0,tr=sat(s.topC)
  if(cls==='student')K.push(['gear1','gear',0x2f7fe0,0x5a9bea,0x2c2b38]);else if(L.gear&&!gm)K.push(['gear'+L.gear,'gear',s.gearC,s.gearC,s.gearC]);
  if(cls==='builder')K.push(['cls_vest','cls',0xff7a12,0xf4ffd0,0x2a2430]);if(cls==='athlete')K.push(['cls_band','cls',0xd6f52a,0xd6f52a,0xd6f52a]);if(cls==='officer')K.push(['cls_sling','cls',0x23222e,0xd8a83e,0xf4d98a]);return{K,s}}
 // the picture
-const SHC=[.63,.52,.64],SHS=[.83,.66,.66];
+const SHC=MERGED?[.60,.52,.74]:[.63,.52,.64],SHS=MERGED?[.88,.64,.68]:[.83,.66,.66];
 function planes(t,px){let q=t.px.get(px);if(q)return q;const c=document.createElement('canvas');c.width=c.height=px;const g=c.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';const W=t.im.width/3,H=t.im.height/2,R=k=>{g.clearRect(0,0,px,px);g.drawImage(t.im,(k%3)*W,(k>2?1:0)*H,W,H,0,0,px,px);return g.getImageData(0,0,px,px).data};
  const f=R(0),m=[R(1),R(2),R(3)],l=R(4),n=px*px;q=new Uint8Array(n*7);for(let i=0;i<n;i++){const a=i*4,b=i*7;q[b]=f[a];q[b+1]=f[a+1];q[b+2]=f[a+2];q[b+3]=m[0][a];q[b+4]=m[1][a];q[b+5]=m[2][a];q[b+6]=l[a]}
  t.px.set(px,q);t.at=++clock;if(clock%8===0){let n=0;const L=Object.values(IT).map(x=>x.v).filter(v=>v&&v.px.size).sort((a,b)=>b.at-a.at);for(const v of L)for(const k of v.px.keys()){n+=k*k*7;if(n>28e6&&v!==t)v.px.delete(k)}}return q}
 let clock=0;
 function paintAt(out,S,rc,t,cols,skin){const k=S/2048,px=Math.round(rc[2]*k),x0=Math.round(rc[0]*k),y0=Math.round(rc[1]*k),q=planes(t,px),sh=skin?SHS:SHC,C=cols.map(c=>[(c>>16&255)/255,(c>>8&255)/255,(c&255)/255]),[A,B,D]=C;
- for(let y=0;y<px;y++){let i=y*px*7,o=((S-1-y0-y)*S+x0)*4;for(let x=0;x<px;x++,i+=7,o+=4){const l=q[i+6]/255,a=q[i+3],b=q[i+4],d=q[i+5];for(let j=0;j<3;j++){const v=(q[i+j]+a*A[j]+b*B[j]+d*D[j])*(sh[j]+(1-sh[j])*l);out[o+j]=v>255?255:v}out[o+3]=255}}}
+ for(let y=0;y<px;y++){let i=y*px*7,o=((S-1-y0-y)*S+x0)*4;for(let x=0;x<px;x++,i+=7,o+=4){const l=q[i+6]/255,a=q[i+3],b=q[i+4],d=q[i+5];for(let j=0;j<3;j++){const v=(q[i+j]+a*A[j]+b*B[j]+d*D[j])*(sh[j]+(1-sh[j])*l)*(MERGED?1-1.5*l*(1-l):1);out[o+j]=v>255?255:v}out[o+3]=255}}}
 const rgb=c=>[c>>16&255,c>>8&255,c&255],css=c=>'rgb('+c.map(v=>Math.max(0,Math.min(255,Math.round(v)))).join()+')',mx=(c,t,k)=>c.map((v,i)=>v+(t[i]-v)*k);
 const bez=(p,n=24)=>{const o=[];for(let i=0;i<=n;i++){const t=i/n;let q=p;while(q.length>1)q=q.slice(1).map((b,j)=>[(1-t)*q[j][0]+t*b[0],(1-t)*q[j][1]+t*b[1]]);o.push(q[0])}return o};
 function hairTile(out,S,hc,acc){const k=S/2048,[x0,y0,w,h]=T2.hair.map(v=>Math.round(v*k)),hw=w/2,H=rgb(hc),W=[190,185,225];
- for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=(y+.5)/h,s=x<hw?0:1,v=((x+.5)%hw)/hw,c=s?acc:H;let f=v>.58||u<.10?.55:1,m=0;if(v<.40&&f===1){const e=v/.40;if(u>.24+.04*e&&u<.46-.06*e)m=s?.18:.24}const o=((S-1-y0-y)*S+x0+x)*4;for(let j=0;j<3;j++)out[o+j]=(c[j]*f)*(1-m)+W[j]*m;out[o+3]=255}}
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=(y+.5)/h,s=x<hw?0:1,v=((x+.5)%hw)/hw,c=s?acc:H;let f=v>.58||u<.10?MERGED?v>.625?.22:.62:.55:1,m=0;if(v<.40&&f===1){const e=v/.40;if(u>.24+.04*e&&u<.46-.06*e)m=MERGED?s?.24:.30:s?.18:.24}const o=((S-1-y0-y)*S+x0+x)*4;for(let j=0;j<3;j++)out[o+j]=(c[j]*f)*(1-m)+W[j]*m;out[o+3]=255}}
 /* the face is drawn, not photographed: x -9 to 9 cm, height 150 to 168 cm. Expression, eyes, marks and stubble are all lines and flat shapes */
 let FC=null;const FACE=(N,L,s)=>{if(!FC)FC=document.createElement('canvas');FC.width=FC.height=N;const g=FC.getContext('2d',{willReadFrequently:true}),X=x=>(x+.09)/.18*N,Y=z=>(1.68-z)/.18*N,u=N/2048,fem=!!L.sex,ex=L.face|0,skin=rgb(s.skin),iris=rgb(s.iris),dark=lum(s.skin)<.45,
  ink=[28,14,20],shade=[skin[0]*.87,skin[1]*.71,skin[2]*.74],brow=mx(mx(rgb(s.hairC),[0,0,0],.45),ink,.35),poly=(p,c)=>{g.fillStyle=css(c);g.beginPath();p.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](X(a),Y(b)));g.closePath();g.fill()},line=(p,c,w)=>{g.strokeStyle=css(c);g.lineWidth=w*u;g.lineCap=g.lineJoin='round';g.beginPath();p.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](X(a),Y(b)));g.stroke()},soft=(b,f)=>{g.save();g.filter='blur('+b*u+'px)';f();g.restore()};
@@ -56,8 +56,11 @@ let FC=null;const FACE=(N,L,s)=>{if(!FC)FC=document.createElement('canvas');FC.w
   poly(M(top.concat([[.0590,1.6215],[.0610,1.6190],[.0540,1.6205]],bez([[.0535,1.6225],[.040,1.6288],[.022,1.6258],[.0112,1.6098]]))),ink);if(fem)poly(M([[.050,1.6235],[.0640,1.6262],[.0560,1.6195]]),ink);
   line(M(bez([[.0520,1.6150+low*.4],[.044,1.6050+low],[.030,1.6035+low]])),ink,8);line(M(bez([[.018,1.6275],[.030,1.6300],[.048,1.6262]])),mx(skin,[90,40,50],.55),7);
   const up=ex===3&&q>0?.0034:0,W=([a,b],i)=>[a,b+by+up+bi*Math.max(0,1-(a-.0085)/.03)];poly(M((fem?bez([[.0095,1.6345],[.024,1.6410],[.044,1.6440],[.0600,1.6370]]).concat(bez([[.0600,1.6370],[.044,1.6412],[.026,1.6384],[.0110,1.6325]])):bez([[.0085,1.6285],[.024,1.6370],[.046,1.6420],[.0610,1.6385]]).concat(bez([[.0610,1.6385],[.044,1.6345],[.026,1.6290],[.0110,1.6212]]))).map(W)),brow);
+  if(MERGED){line(M(bez([[.0112,1.6098],[.022,1.6258],[.040,1.6288],[.0560,1.6215]])),ink,9);line((fem?bez([[.0110,1.6325],[.026,1.6384],[.044,1.6412],[.0600,1.6370]]):bez([[.0110,1.6212],[.026,1.6290],[.044,1.6345],[.0610,1.6385]])).map(W).map(([a,b])=>[q*(.033+(a-.033)*(fem?1.17:1.14)),1.6143+(b-1.6143)*(b<1.6262?K:1)+(b<1.6262?0:.0125*(K-1))]),mx(brow,ink,.6),9);
+   if(!fem)for(const[a,b,c,d]of[[.058,1.5865,.047,1.5815],[.061,1.5815,.053,1.5775]])line([[q*a,b],[q*c,d]],mx(skin,[86,34,40],.55),7)}
   if(ex===2)line([[q*.0052,1.6330],[q*.0058,1.6268]],shade,8)}
  poly(bez([[.0012,1.6010],[.0040,1.5905],[.0078,1.5838]]).concat(bez([[.0078,1.5838],[.0020,1.5822],[.0030,1.5900],[.0012,1.6010]])),shade);line(bez([[-.0050,1.5822],[-.0008,1.5806],[.0052,1.5824]]),mx(skin,[110,30,40],.62),8);
+ if(MERGED)line(bez([[.0030,1.6060],[.0052,1.5960],[.0086,1.5868],[.0072,1.5832]]),mx(skin,[86,30,38],.62),8);
  if(!fem)line(bez([[-.0045,1.5425],[0,1.5412],[.0045,1.5425]]),shade,7);
  const mc=[96,38,40],w=fem?.0135:.0175;
  if(L.beard===1&&!fem){g.save();g.beginPath();for(const p of[[[-.078,1.600],[-.066,1.580],[-.050,1.572],[-.030,1.576],[0,1.5765],[.030,1.576],[.050,1.572],[.066,1.580],[.078,1.600],[.088,1.50],[-.088,1.50]]])p.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](X(a),Y(b)));g.closePath();g.clip();const bc=mx(skin,mx(rgb(s.hairC),[20,16,24],.5),.30);g.globalAlpha=.75;g.fillStyle=css(bc);g.fillRect(0,0,N,N);g.globalAlpha=1;for(let i=0;i<420;i++){const a=(Math.sin(i*12.9898)*43758.5453)%1,b=(Math.sin(i*78.233)*12543.123)%1,x=a*.075,z=1.546+b*.034;line([[x,z],[x+x*.03,z-.0022]],mx(bc,ink,.45),4)}g.restore();poly(bez([[-.0195,1.5640],[0,1.5715],[.0195,1.5640],[0,1.5475],[-.0195,1.5640]]),mx(skin,bc,.25))}
@@ -98,7 +101,7 @@ function build(L,P){const sh=shapeOf(L),{K}=P,V_=K.map(k=>IT[k[0]].v),n=V_.reduc
    if(tile==='hands'&&slv&&y>.965){const f=.013/127*Math.min(1,(y-.965)/.015);x-=v.nr[i*6+3]*f;y-=v.nr[i*6+4]*f;z-=v.nr[i*6+5]*f}if(tile==='body'){bp[a]=x;bp[a+1]=y;bp[a+2]=z}if(tile==='body'&&(hid[i]||fade[i]>0)){const f=.014/127*(hid[i]?1:fade[i]);x-=v.nr[i*6+3]*f;y-=v.nr[i*6+4]*f;z-=v.nr[i*6+5]*f}if(tile==='leg'&&tuck&&y>.975){const r=Math.hypot(x,z+.008)||1,m=Math.min(readS(topM,x,y,z)-.015,readS(bodyS,x,y,z)-.001),f=r>m?1+(m/r-1)*Math.min(1,(y-.975)/.02):1;x*=f;z=(z+.008)*f-.008}   // waistbands and belts stay under a shirt that hangs over them
    pos[j]=x;pos[j+1]=y;pos[j+2]=z;for(let c=0;c<3;c++){const s=bk&&c!==1?-1:1;nor[(o+i)*4+c]=v.nr[i*6+c]*s;inkN[(o+i)*4+c]=v.nr[i*6+3+c]*s}
    const U=v.uv[i*2]/65535,Q=v.uv[i*2+1]/65535;let px,py;if(tile==='hair'){px=R[0]+2+Q*(R[2]-4);py=R[1]+4+U*(R[3]-8)}else{px=R[0]+U*R[2];py=R[1]+(1-Q)*R[2]}uv[(o+i)*2]=px/2048;uv[(o+i)*2+1]=1-py/2048;
-   for(let c=0;c<4;c++){si[(o+i)*4+c]=v.s[i*9+c];sw[(o+i)*4+c]=v.s[i*9+4+c]}iw[o+i]=v.s[i*9+8]/200;const t=(o+i)*4;tint[t]=168;tint[t+1]=148;tint[t+2]=189;tint[t+3]=tile==='top'?255:0}
+   for(let c=0;c<4;c++){si[(o+i)*4+c]=v.s[i*9+c];sw[(o+i)*4+c]=v.s[i*9+4+c]}iw[o+i]=v.s[i*9+8]/200*(MERGED?tile==='face'?.95:tile==='hair'?1.0:1.5:1);const t=(o+i)*4;tint[t]=168;tint[t+1]=148;tint[t+2]=189;tint[t+3]=tile==='top'?255:0}
   // things worn over the trunk follow the clothes under them
   if(tile==='top'||tile==='leg'){const own=new Uint8Array(v.n);for(let i=0;i<v.n;i++){let a=0;for(let c=0;c<4;c++)if(v.s[i*9+c]>6)a+=v.s[i*9+4+c];own[i]=a<110?1:0}const M=shell(pos.subarray(o*3,(o+v.n)*3),own,v.n);if(!topM)topM=M;else for(let i=0;i<M.length;i++)topM[i]=Math.max(topM[i],i<AN*4?M[i]:0)}
   // long hair lies on the clothes

@@ -76,7 +76,7 @@ function applyRP(rp,pr){
   if(s){const nx=+s[0]||0,ny=+s[1]||0,nz=+s[2]||0;
     if(rp.lt){const dts=(now-rp.lt)/1000;if(dts>.02){rp.vx=(nx-rp.tx)/dts;rp.vz=(nz-rp.tz)/dts}}else{rp.x=nx;rp.y=ny;rp.z=nz}
     rp.tx=nx;rp.ty=ny;rp.tz=nz;rp.tyaw=+s[3]||0;rp.pitch=+s[4]||0;rp.crouch=clamp(+s[5]||0,0,1);rp.w=s[6]|0;const f=s[7]|0;rp.down=!!(f&1);rp.dead=!!(f&2);rp.away=!!(f&4);rp.lt=now}
-  rp.hp=+pr.hp||0;rp.tm=typeof pr.tm==='number'?pr.tm:-1;if(NET.teams&&rp.tm>=0&&rp.tmS!==rp.tm){rp.tmS=rp.tm;rp.shirt.color.set(TEAM_COL[rp.tm&1]);rp.tagName=''}rp.k=pr.k|0;rp.d=pr.d|0;rp.sc=pr.sc|0;rp.cls=String(pr.cl||'').slice(0,8);rp.dr=pr.dr?1:0;rp.pz=pr.pz?1:0;
+  rp.hp=+pr.hp||0;rp.tm=typeof pr.tm==='number'?pr.tm:-1;if(NET.teams&&rp.tm>=0&&rp.tmS!==rp.tm){rp.tmS=rp.tm;rp.shirt.color.set(TEAM_COL[rp.tm&1]);rp.tagName=''}rp.k=pr.k|0;rp.d=pr.d|0;rp.sc=pr.sc|0;rp.cls=String(pr.cl||'').slice(0,8);rp.dr=pr.dr?1:0;rp.pz=pr.pz?1:0;rp.ko=pr.ko?1:0;
   const nm=cleanName(pr.nm);if(nm!==rp.tagName){rp.name=nm;rp.tagName=nm;rp.g.remove(rp.tag);rp.tag=nameTag(nm,NET.teams&&rp.tm>=0?TEAM_COL[rp.tm&1]:PCOL[rp.ci]);rp.tag.position.y=2.5;rp.g.add(rp.tag)}
 }
 function updateRPs(dt){
@@ -316,7 +316,7 @@ function carriedGuns(){const a=[];owned.forEach((o,i)=>{if(o)a.push(i)});return 
 function netPush(){
   lastPush=performance.now();
   const s=[R1(P.x),R1(P.y),R1(P.z),+P.yaw.toFixed(2),+P.pitch.toFixed(2),+(+P.crouch||0).toFixed(1),cw,(P.down?1:0)|(P.dead?2:0)|(state!=='play'?4:0)];
-  const pr={g:NET.code,md:NET.md,mp:MAP,tm:NET.tm,jt:NET.jt,nm:myName,lk:LOOK.code,cl:CLS.id,cr:carriedGuns(),s,hp:Math.max(0,Math.round(P.hp)),k:P.k||0,d:P.deaths||0,sc:score,dr:state==='draft'?1:0,pz:NET.host&&state==='paused'?1:0,lb:NET.lobby?1:0,ev:NET.evq,W:NET.host&&NET.coop?netSnapshot():null};
+  const pr={g:NET.code,md:NET.md,mp:MAP,tm:NET.tm,jt:NET.jt,nm:myName,lk:LOOK.code,cl:CLS.id,cr:carriedGuns(),ko:P.koT>KO_RISE?1:0,s,hp:Math.max(0,Math.round(P.hp)),k:P.k||0,d:P.deaths||0,sc:score,dr:state==='draft'?1:0,pz:NET.host&&state==='paused'?1:0,lb:NET.lobby?1:0,ev:NET.evq,W:NET.host&&NET.coop?netSnapshot():null};
   // claude.ai refuses more than 4 KiB in one go, and then nothing at all gets through: thin out the climbing details first, then old events, then far zombies
   let json=JSON.stringify(pr);const big=n=>json.length+(json.match(/[^\x00-\x7f]/g)||[]).length*2>n;
   if(pr.W&&big(3600)){let n=0;for(const a of pr.W.e)if(a[10]&&++n>5)a[10]=0;json=JSON.stringify(pr)}
@@ -404,7 +404,7 @@ function lobbyTick(){
 setInterval(()=>{if(NET&&NET.lobby){netPush();lobbyTick()}},300);
 function netLeave(){
   if(!NET)return;
-  if(ROOM)ROOM.presence({g:null,mp:null,tm:null,md:null,jt:null,nm:null,s:null,hp:null,k:null,d:null,sc:null,dr:null,pz:null,lb:null,ev:null,W:null,cl:null,cr:null}).catch(()=>{});
+  if(ROOM)ROOM.presence({g:null,mp:null,tm:null,md:null,jt:null,nm:null,s:null,hp:null,k:null,d:null,sc:null,dr:null,pz:null,lb:null,ev:null,W:null,cl:null,cr:null,ko:null}).catch(()=>{});
   for(const rp of rps.values())removeRP(rp);rps.clear();for(const e of enemies)e.nt=null;NET=null;renderPList();$('downmsg').style.display='none';$('board').style.display='none';$('feed').innerHTML='';
 }
 LOADED.then(()=>setInterval(()=>{if(state==='menu')mpRender()},1000));

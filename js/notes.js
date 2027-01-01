@@ -4,6 +4,24 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-login',title:'Log in and benchmark',date:'December 31, 2026',at:'2027-01-01T04:17Z',items:[
+  'The game now opens on a log in screen: your player name and code, or Play as guest. (Not on the claude.ai copy.)',
+  'New in Settings, Visuals: Benchmark. It plays the same scene for about a minute, then shows how fast your device ran each part.']},
+{id:'2027-01-01-drops',title:'Fewer big frame drops',date:'December 31, 2026',at:'2027-01-01T04:18Z',items:[
+  'On a computer, Very High now stays Very High. Lowering it by itself in the middle of a round could freeze the game for a moment.',
+  'The FPS counter now also shows which graphics card your browser is using.']},
+{id:'2027-01-01-phones2',title:'New graphics choices',date:'December 31, 2026',at:'2027-01-01T04:12Z',items:[
+  'New in Settings, Visuals: Anti-aliasing smooths jagged edges. It is off until you switch it on, and Very High always has it.',
+  'Very High graphics and motion blur can now be switched on in Settings on phones too. If a phone can\'t keep up, Very High steps down to High by itself.',
+  'Standing close to a wall no longer makes your gun sink into it.']},
+{id:'2027-01-01-knock',title:'The Foreman hits harder',date:'December 31, 2026',at:'2027-01-01T04:08Z',items:[
+  'A hit from the Foreman\'s pole now throws you flat on your back. You get a moment of safety to get clear.',
+  'The Sniper Rifle drops a big zombie with one headshot. The Foreman still takes two.',
+  'Buying a door now opens every door between those two areas.']},
+{id:'2027-01-01-box',title:'The mystery box is back early',date:'December 31, 2026',at:'2027-01-01T01:51Z',items:[
+  'The mystery box now shows up from round 3. It no longer needs the power.',
+  'It sits behind a locked door until you have opened them all, so look for its purple beam.',
+  'It now costs $1500 ($1200 from level 15), or $750 during a Box Sale.']},
 {id:'2026-12-31-vending',title:'Perk vending machines',date:'December 31, 2026',at:'2027-01-01T01:44Z',items:[
   'Perks now come from vending machines, each in its own color with its own badge. They light up when the power is on.',
   'The ammo crate and the mystery box have new models.',

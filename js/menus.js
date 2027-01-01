@@ -69,7 +69,7 @@ function padNear(list,at,dx,dy){const r=at.getBoundingClientRect(),mid=q=>[(q.le
     const near=Math.min(...c.map(o=>o.ahead));c=c.filter(o=>o.ahead<=near+18);c.sort((a,b)=>a.side-b.side)}
   return c.length?c[0].e:null}
 function padMenu(gp,now,hit,dt){
-  const acc=$('acc'),root=acc&&acc.style.display==='flex'?acc:$('ov'),list=[...root.querySelectorAll('button,input,select')].filter(padShown);
+  const acc=$('acc'),root=$('bench-res')||$('gate')||(acc&&acc.style.display==='flex'?acc:$('ov')),list=[...root.querySelectorAll('button,input,select')].filter(padShown);
   const x=gp.axes[0]||0,y=gp.axes[1]||0;let dx=now[15]?1:now[14]?-1:0,dy=now[13]?1:now[12]?-1:0;
   if(!dx&&!dy&&Math.max(Math.abs(x),Math.abs(y))>.5){if(Math.abs(x)>Math.abs(y))dx=Math.sign(x);else dy=Math.sign(y)}
   // one step per push, then repeat while it is held
@@ -311,8 +311,8 @@ function showSet(k){waitBind=padWait=null;renderBinds();renderPad();for(const p 
 showSet('visuals');
 function applySet(){if(master)master.gain.value=muted?0:SET.vol/100;renderer.setPixelRatio(pixRatio());if(state!=='play'){camera.fov=SET.fov;camera.updateProjectionMatrix()}}
 for(const[id,k,u]of[['s-vol','vol','%'],['s-mus','mus','%'],['s-fov','fov','°'],['s-afov','afov','%'],['s-aas','aas','%'],['s-mb','mb','%']]){const e=$(id),o=e.nextElementSibling;e.value=SET[k];o.textContent=SET[k]+u;e.addEventListener('input',()=>{SET[k]=+e.value;o.textContent=e.value+u;saveSet();applySet()})}
-if(!MOBILE){const o=document.createElement('option');o.value='ultra';o.textContent='Very High (strong PCs)';$('s-q').appendChild(o);$('s-q').title='Very High steps down to High by itself if the game runs below 36 frames a second'}
-$('s-q').value=MOBILE&&SET.q==='ultra'?'high':SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});/* [Z70] full screen during a round (a setting, on by default). Browsers only allow it from a click, tap or key, never from
+{const o=document.createElement('option');o.value='ultra';o.textContent=MOBILE?'Very High (strong phones)':'Very High (strong PCs)';$('s-q').appendChild(o);$('s-q').title='Very High steps down to High by itself if the game runs below 36 frames a second'}
+$('s-q').value=SET.q;$('s-q').addEventListener('change',()=>{SET.q=$('s-q').value;saveSet();applySet()});/* [Z70] full screen during a round (a setting, on by default). Browsers only allow it from a click, tap or key, never from
    a controller button, so any of those during a match brings it back. iPhone browsers have no full screen for web pages */
 function goFull(){const d=document,el=d.documentElement;if(!SET.full||d.fullscreenElement||!el.requestFullscreen)return;
   try{const r=el.requestFullscreen({navigationUI:'hide'});if(r)r.then(()=>window.screen.orientation&&window.screen.orientation.lock&&touch.on&&window.screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}}
@@ -320,8 +320,12 @@ for(const ev of['pointerup','touchend','keydown'])addEventListener(ev,e=>{if(sta
 if(!document.documentElement.requestFullscreen)$('s-full-row').style.display='none';
 /* [Z75] frame rate counter (Neron), off by default. Frames are counted over each half second; the text is the only thing
    touched, and nothing runs while it is off. The quality shown is the one being drawn, which visuals.js may have lowered */
-{const el=document.createElement('div');el.id='fps';el.style.cssText='position:fixed;z-index:60;pointer-events:none;font:700 13px/1.3 monospace;color:#fff;background:rgba(10,10,16,.75);padding:2px 8px;border-radius:5px;white-space:nowrap';el.hidden=true;document.body.appendChild(el);
+{const el=document.createElement('div');el.id='fps';el.style.cssText='position:fixed;z-index:60;pointer-events:none;font:700 13px/1.3 monospace;color:#fff;background:rgba(10,10,16,.75);padding:2px 8px;border-radius:5px;white-space:pre';el.hidden=true;document.body.appendChild(el);
  const Q=['Low','Medium','High','Very High'];let n=0,t0=0,id=0;
+ // [Z80] which graphics card the browser is drawing with, on a second line
+ const GPU=(()=>{try{const g=renderer.getContext(),x=g.getExtension('WEBGL_debug_renderer_info'),r=String(g.getParameter(x?x.UNMASKED_RENDERER_WEBGL:g.RENDERER)||'');
+   if(/swiftshader|llvmpipe|software|basic render/i.test(r))return 'no graphics card in use (software drawing)';
+   const m=r.match(/^ANGLE \([^,]*, (.*?)(?: \(0x[0-9a-f]+\))?(?: Direct3D.*| OpenGL.*|, [^,]*)?\)$/i);return (m?m[1]:r).replace(/^ANGLE Metal Renderer: /,'').slice(0,60)}catch(e){return ''}})();
  if(!['tl','tr','bl','br'].includes(SET.fpsc))SET.fpsc='tl';
  /* sits in the chosen corner, then steps down (or up) past whatever is already there: HUD boxes, touch buttons, menu buttons */
  const BUSY='#hud [id],#touch *,#ov h1,#ov #ov-msg,#ov #pcount,#ov #meta,#ov #dev,#ov label,#ov input,#ov.sub #card,button,.btn';
@@ -336,14 +340,14 @@ if(!document.documentElement.requestFullscreen)$('s-full-row').style.display='no
    let best=null,bd=1e9;for(const x of xs)for(const y of ys){const d=(x-x0)+(y-y0);if(x>=x0&&y>=y0&&d<bd&&free(x,y)){bd=d;best=[x,y]}}
    if(best&&bd){el.style[side]=best[0]+'px';el.style[top?'top':'bottom']=best[1]+'px'}};
  const tick=now=>{id=requestAnimationFrame(tick);if(!t0||document.hidden){t0=now;n=0;return}n++;if(now-t0<500)return;
-   const q=Q[VIS.tier]||'';el.textContent=Math.round(n*1000/(now-t0))+' fps'+(q?' \u00b7 '+q:'')+(GQ.cut&&q?' (lowered to keep up)':'');place();t0=now;n=0};
+   const q=Q[VIS.tier]||'';el.textContent=Math.round(n*1000/(now-t0))+' fps'+(q?' \u00b7 '+q:'')+(GQ.cut&&q?' (lowered to keep up)':'')+(GPU?'\n'+GPU:'');place();t0=now;n=0};
  const show=()=>{el.hidden=!SET.fps;if(SET.fps&&!id){t0=0;el.textContent='Measuring';place();id=requestAnimationFrame(tick)}else if(!SET.fps&&id){cancelAnimationFrame(id);id=0}};
  $('s-fps').checked=SET.fps;$('s-fps').addEventListener('change',()=>{SET.fps=$('s-fps').checked;saveSet();show()});
  $('s-fpsc').value=SET.fpsc;$('s-fpsc').addEventListener('change',()=>{SET.fpsc=$('s-fpsc').value;saveSet();place()});LOADED.then(show)}
 $('s-full').checked=SET.full;$('s-full').addEventListener('change',()=>{SET.full=$('s-full').checked;saveSet();if(!SET.full&&document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{})});
 // Android with only a controller: say that one tap is needed
 LOADED.then(()=>{let told=false;setInterval(()=>{if(told||!MOBILE||state!=='play'||!SET.full||document.fullscreenElement||!document.documentElement.requestFullscreen||!document.body.classList.contains('padding'))return;told=true;popup('Tap the screen once for full screen','#fff')},1000)});
-$('s-mb-row').title='0% is off. Used on High and Very High';if(MOBILE)$('s-mb-row').style.display='none';   // [V37] visuals.js
+$('s-mb-row').title='0% is off. Used on High and Very High';   // [V37] visuals.js
 $('s-aa').checked=SET.aa;$('s-aa').addEventListener('change',()=>{SET.aa=$('s-aa').checked;saveSet()});$('s-inv').checked=SET.inv;$('s-inv').addEventListener('change',()=>{SET.inv=$('s-inv').checked;saveSet()});
 applySet();
 document.addEventListener('pointerlockerror',()=>{fallback=true;tip()});

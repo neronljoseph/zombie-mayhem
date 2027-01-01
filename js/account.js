@@ -87,6 +87,52 @@ if(/\.github\.io$|^127\.0\.0\.1$|^localhost$/.test(location.hostname)){
     btn('Close',shut,true).setAttribute('data-back','');
   }
   open.addEventListener('click',()=>{note='';typed={name:'',code:''};renaming=false;box.style.display='flex';draw()});
+  /* [Z77] the first screen: log in with a player name and code, or play as a guest (Neron approved the picture). It shows
+     to anyone who is not logged in. The guest choice lasts until the tab is closed, so a reload does not ask again */
+  const guest=()=>{try{return sessionStorage.getItem('wm-guest')}catch(e){return null}};
+  if(!get('wm-code')&&!guest()&&!joinWant){
+    const cs=document.createElement('style');cs.textContent=`body.gated #ov{visibility:hidden}
+#gate{position:fixed;inset:0;z-index:20;display:flex;overflow:auto;padding:16px;box-sizing:border-box;background:linear-gradient(90deg,rgba(6,6,11,.9) 0,rgba(6,6,11,.6) 34%,rgba(6,6,11,0) 60%);color:#22223b;font-family:WMHand,cursive;text-align:left}
+#gate .gcol{width:400px;max-width:100%;margin:auto auto auto clamp(0px,4vw,48px)}
+#gate h1{color:#efe7d6;font-size:62px;line-height:.94;margin:0 0 18px}
+#gate .gcard{background:#f4ecd8;border:3px solid #22223b;border-radius:10px;padding:16px 22px;box-shadow:5px 6px 0 rgba(0,0,0,.45)}
+#gate h2{font-size:26px;margin:0 0 10px}
+#gate label{display:block;font-size:15px;margin-bottom:10px}
+#gate input{display:block;font:inherit;font-size:20px;width:100%;box-sizing:border-box;margin-top:2px;padding:6px 12px;border:3px solid #22223b;border-radius:8px;background:#fff;color:#17171f}
+#gate button{display:block;width:100%;font:700 20px WMHand,cursive;padding:8px;border:3px solid #17171f;border-radius:8px 11px 7px 12px;box-shadow:4px 5px 0 rgba(23,23,31,.55);cursor:pointer;background:#fbf6e6;color:#17171f}
+#gate button.go{background:#b3261e;color:#fff}
+#gate button:disabled{opacity:.6}
+#gate p{font-size:14px;line-height:1.3;margin:8px 0 0;text-align:center}
+#gate p.gnote{font-size:16px;font-weight:700;color:#8a1c16}
+#gate p.gnote:empty{display:none}
+#gate hr{border:0;border-top:2px solid #cfc5ac;margin:12px 0}
+@media (orientation:landscape) and (max-height:520px){#gate{padding:8px}#gate .gcol{width:auto;display:flex;align-items:center;gap:22px}#gate h1{font-size:38px;margin:0}
+#gate .gcard{width:360px;padding:8px 14px}#gate h2{font-size:19px;margin:0 0 4px}#gate .gf{display:flex;gap:8px}#gate label{flex:1;min-width:0;font-size:13px;margin-bottom:8px}#gate input{font-size:16px;padding:4px 8px}
+#gate button{font-size:17px;padding:5px}#gate p{font-size:12px;margin-top:5px}#gate p.gnote{font-size:13px}#gate hr{margin:7px 0}}`;document.head.appendChild(cs);
+    const g=document.createElement('div');g.id='gate';
+    g.innerHTML='<div class="gcol"><h1>Zombie<br>Mayhem</h1><div class="gcard"><h2>Log in</h2><div class="gf"><label>Player name<input id="g-name" maxlength="14" placeholder="Your name" autocomplete="off"></label><label>Player code<input id="g-code" maxlength="16" placeholder="4 to 6 digits" inputmode="numeric" autocomplete="off"></label></div><button type="button" class="go" id="g-go">Log in</button><p class="gnote" role="status"></p><p>New here? Type a name and a code of your own.</p><hr><button type="button" id="g-guest">Play as guest</button><p>Progress stays on this device only.</p></div></div>';
+    document.body.appendChild(g);document.body.classList.add('gated');
+    const q=s=>g.querySelector(s),nm=q('#g-name'),cd=q('#g-code'),go=q('#g-go'),msg=q('.gnote');nm.value=get('wm-name')||'';
+    let offer='',watch=0;const shutGate=()=>{clearInterval(watch);g.remove();document.body.classList.remove('gated')};
+    watch=setInterval(()=>{if(state!=='menu'||NET||get('wm-code'))shutGate()},300);
+    const reset=()=>{offer='';go.textContent='Log in';msg.textContent=''};
+    for(const i of[nm,cd]){i.addEventListener('input',reset);
+      for(const ev of['click','mousedown','pointerdown','keydown','keyup'])i.addEventListener(ev,e=>{e.stopPropagation();if(ev==='keydown'&&e.key==='Enter')go.click()})}
+    go.addEventListener('click',async()=>{if(go.disabled||busy)return;
+      const d=cd.value.trim(),code=short(d)?d:clean(d).length===12?clean(d):'',who=nm.value.trim()?cleanName(nm.value):'';
+      if(!who){msg.textContent='Type your name.';return}if(!code){msg.textContent='A code is 4 to 6 digits.';return}
+      go.disabled=true;msg.textContent='One moment...';
+      try{
+        const far=await read(code),fresh=!far&&short(code);
+        // a code nobody has could be a typing slip, so it takes a second press to make it
+        if(fresh&&offer!==code+who){offer=code+who;go.textContent='Make this my code';msg.textContent='No player has this code yet. Check it, then press again to make it yours.';return}
+        const was=myName,stored=get('wm-name');note='';
+        if(fresh){setName(who);put('wm-synced',null);await sync(code,false,true)}else{put('wm-synced',null);await sync(code,who)}
+        if(get('wm-code')){setName(get('wm-name')||who);shutGate()}else{if(fresh){myName=was;put('wm-name',stored)}reset();msg.textContent=note}
+      }catch(e){msg.textContent='Could not reach the save server. Try again in a moment.'}
+      finally{go.disabled=false}});
+    q('#g-guest').addEventListener('click',()=>{try{sessionStorage.setItem('wm-guest','1')}catch(e){}shutGate()});
+  }
   // keep up to date while on the main menu: on load, when you come back to the page, and after anything changes
   const idle=()=>get('wm-code')&&state==='menu'&&!NET&&!$('ov').classList.contains('sub')&&!document.hidden;
   const tick=()=>{if(idle())sync(get('wm-code'),false)};

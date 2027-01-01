@@ -152,7 +152,9 @@ function zHit(e,head,d,w,s){
   if(W.wipe)return Math.max(d,e.hp);                                                               // [W3] a direct zapper hit kills
   if(e.tough){
     if(W.megaHit)return Math.max(d,e.maxHp*W.megaHit*1.001*s);
-    return head&&W.mega?Math.max(d,e.maxHp*1.001/W.mega/(1+MEGA_GROW*Math.max(0,wave-10))*s):d}
+    if(head&&W.mega===1&&!e.boss)return Math.max(d,e.hp);                                         // the Sniper: one headshot drops a mega at any round or range
+    const n=W.mega===1?2:W.mega;                                                                  // the Foreman still counts it as two
+    return head&&n?Math.max(d,e.maxHp*1.001/n/(1+MEGA_GROW*Math.max(0,wave-10))*s):d}
   if(!head)return d;
   if(W.hk)return e.hp;
   const v=Math.max(d*(W.hx||3),e.maxHp*.2*s);return wave>=8?Math.min(v,e.maxHp*.6):v}              // from round 8 never a one-shot
@@ -180,7 +182,7 @@ function damage(n,sx,sz,by,pole){
   if(sx!==undefined&&sx===sx&&Math.hypot(sx-P.x,sz-P.z)>.3)showDir(sx,sz);
   if(devGod())return;                                                                        // [Z52] developer mode: no damage
   P.regenT=MOD.regenDelay;waveHurt=true;
-  if(pole&&P.hp>1.5)n=P.hp-1; // the Foreman's pole: straight to 1 health; a hit on someone already there is a normal one
+  if(pole&&P.hp>1.5){n=P.hp-1;knockDown(sx,sz)} // the Foreman's pole: knocked flat and straight to 1 health; a hit on someone already there is a normal one
   P.hp-=n;const v=$('vig');v.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>v.classList.remove('on')));
   sfx('hurt',{v:clamp(.5+n/45,.5,1.1),gap:.15,dry:true});hud();
   if(P.hp<=0){
@@ -485,7 +487,7 @@ function jumpThink(e,dt){const J=e.jmp;J.t+=dt;
 // zombies hold their ground: walking into one stops you instead of shoving it. Jumping clears a crawler.
 // Hemmed in and pushing for most of a second lets you squeeze through, so a crowd can't pin you for good.
 function zBlock(dt,step,moving,x0,z0){
-  if((P.squeeze=Math.max(0,(P.squeeze||0)-dt))>0||P.down){P.stuckZ=0;return}
+  if((P.squeeze=Math.max(0,(P.squeeze||0)-dt))>0||P.down||P.koT>0){P.stuckZ=0;return}
   let hit=false;
   for(const e of enemies){if(!e.zombie||e.bar||e.jmp||e.clb||e.downT>0)continue;
     const low=e.kind==='crawl',dy=P.y-e.y;if(dy>(low?.35:1.5*e.s)||dy<-1.2)continue;
@@ -499,6 +501,19 @@ function barrelBetween(e){const dx=TP.x-e.x,dz=TP.z-e.z,l=dx*dx+dz*dz;if(l>16||l
   return barrels.some(b=>{if(!b.alive)return false;const k=((b.m.position.x-e.x)*dx+(b.m.position.z-e.z)*dz)/l;return k>0&&k<1&&Math.abs(e.y-TP.y)<1&&Math.hypot(e.x+dx*k-b.m.position.x,e.z+dz*k-b.m.position.z)<.7})}
 // every melee hit lands through here, on the frame the swing connects; FOREMAN_WIND is how long his swing takes to get there
 const FOREMAN_WIND=.6;
+// thrown by the pole like a blasted zombie (same flight: gravity 9.8, about 4 m back): KO_T seconds from the hit to standing (no moving or fighting, nothing can hurt you), then KO_SAFE more seconds to get clear
+const KO_T=2.7,KO_RISE=.8,KO_SAFE=2,KO_FLY=.8;
+function knockDown(sx,sz){P.koT=KO_T;invulnT=Math.max(invulnT,KO_T+KO_SAFE);P.slideT=0;reloading=false;mapHold(false);shake=.9;
+  const dx=P.x-sx,dz=P.z-sz,d=Math.hypot(dx,dz)||1,f=4.4+Math.random()*.8;P.vx=dx/d*f;P.vz=dz/d*f;P.vy=4.1;P.air=true;P.j0=P.y;P.koYaw=Math.atan2(dx,dz);P.koLand=undefined;P.koSide=Math.random()<.5?-1:1;koShow(true)}
+// 0 standing, 1 flat on the floor
+function koK(){if(!(P.koT>0))return 0;const u=KO_T-P.koT;if(u<KO_FLY)return (u/KO_FLY)*(u/KO_FLY);if(P.koT>KO_RISE)return 1;const k=P.koT/KO_RISE;return k*k*(3-2*k)}
+function koShow(on){let el=document.getElementById('ko');if(!el){if(!on)return;el=document.createElement('div');el.id='ko';el.innerHTML='<i>\u2726 \u2726 \u2726</i><b>Knocked down!</b>';
+    const s=document.createElement('style');s.textContent="body.ko #cross,body.ko #prompt{display:none!important}#ko{position:fixed;left:0;right:0;top:30%;z-index:20;pointer-events:none;text-align:center;font:700 34px 'Fredoka',sans-serif;color:#ffd166;text-shadow:0 3px 0 #1b1b22}#ko i{display:inline-block;font-style:normal;font-size:44px;animation:kos 1s linear infinite}#ko b{display:block}@keyframes kos{0%{transform:translateX(-26px) rotate(-14deg)}50%{transform:translateX(26px) rotate(14deg)}100%{transform:translateX(-26px) rotate(-14deg)}}";document.head.appendChild(s);document.body.appendChild(el)}
+  el.style.display=on?'block':'none';document.body.classList.toggle('ko',on)}
+function koTick(dt){if(!(P.koT>0))return;P.koT=P.down||P.dead?0:P.koT-dt;swapT=Math.max(swapT,.15);cd=Math.max(cd,.1);
+  const t=KO_T-P.koT;if(t<.2){const a=P.koYaw-P.yaw;P.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*22)}   // spun to face the hit, so you fly backwards
+  if(P.koLand===undefined&&t>.15&&!P.air){P.koLand=t;sfx('fall',{dry:true,v:1.3});shake=Math.max(shake,.6)}
+  gun.visible=P.koT<=.35;if(!(P.koT>0)){P.koT=0;gun.visible=!P.dead;koShow(false)}}
 function zMelee(e){hurtTarget(zHurt(e.boss?40:e.tough?28:e.runner?10:14),e.x,e.z,!!e.boss)}
 function zombieThink(e,dt,d,dx,dz){
   if(e.jmp)return jumpThink(e,dt);

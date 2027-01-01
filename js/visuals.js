@@ -8,7 +8,8 @@ const VIS=(()=>{
   // --- hand-drawn shading: light level snaps to a few washes, shadows are pencil hatching that sticks to the surface
   const HEAD=`
   float vh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-  #ifdef STATICW
+${MERGED?`  uniform sampler2D sfT;
+`:''}  #ifdef STATICW
   uniform sampler2D nzT; // [V36] the four corner values of each noise square, worked out once (see noise below)
   float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);vec4 h=texture2D(nzT,(i+512.5)/1024.);return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
   #else
@@ -25,7 +26,15 @@ const VIS=(()=>{
   vec2 hp;
   #ifdef STATICW
    vec3 aN=abs(wN);vec2 wq=aN.y>.6?wP.xz:(aN.x>aN.z?wP.zy:wP.xy);float lv=log2(max(vD,.7)),l0=floor(lv);
-   float st=vn(wq*.55)*.55+vn(wq*1.7+9.)*.3+vn(wq*5.)*.15;aF*=.96+.07*smoothstep(.50,.515,st)-.07*smoothstep(.395,.38,st);
+   float st=vn(wq*.55)*.55+vn(wq*1.7+9.)*.3+vn(wq*5.)*.15;${MERGED?`
+   float mx=max(aF.r,max(aF.g,aF.b)),mn=min(aF.r,min(aF.g,aF.b)),st0=(mx-mn)/mx;
+   #ifndef PROPW
+   {vec3 ch=aF/max(mx,.001);float cold=smoothstep(-.02,.10,ch.b-ch.r*.94),redd=smoothstep(.10,.22,ch.r-ch.g)*smoothstep(.06,-.04,ch.g-ch.b);   // one colour for the place: dusty concrete, rust red and yellow kept as accents
+    float lu=dot(aF,vec3(.3,.55,.15));aF=mix(aF,lu*vec3(.96,.99,1.04)*1.0,cold*.9);aF=mix(aF,lu*vec3(1.30,.70,.50)*.60,redd*.85);
+    aF=mix(aF,mix(vec3(lu),aF,.62)*vec3(.95,.98,1.03),(1.-cold)*(1.-redd)*(1.-smoothstep(.35,.6,st0)));}
+   vec2 sq=wq*vec2(.2,-.2);vec3 sf=aN.y>.6?texture2D(sfT,sq).rrb:texture2D(sfT,sq+floor(vec2(wP.y*.2+3.,0.)).yx*.37).ggb;
+   float ms=mix(.55,1.,smoothstep(.2,.5,1.-st0));float cr=smoothstep(.17,.07,sf.r);aF*=mix(1.,mix(1.,sf.r*2.,aN.y>.6?.34:.62),ms*(1.-.5*smoothstep(10.,40.,vD)));aF=mix(aF,vec3(.07,.06,.07),cr*(1.-smoothstep(12.,30.,vD))*.9);
+   #endif`:`aF*=.96+.07*smoothstep(.50,.515,st)-.07*smoothstep(.395,.38,st);`}
    #ifdef WALLW
     if(aN.y<.5){float fy=wP.y<-.2?wP.y+4.5:wP.y<4.95?wP.y:wP.y-5.;aF*=1.-.24*smoothstep(.55,.53,fy+st*.55);
      float bv=vn(wq*.33+3.)*.7+vn(wq*1.9)*.3,bm=smoothstep(.635,.645,bv);aF=mix(aF,aF*vec3(.90,.74,.70),bm);
@@ -59,12 +68,15 @@ const VIS=(()=>{
   float b1=smoothstep(.17-w1,.17+w1,lum),b2=smoothstep(.50-w2,.50+w2,lum),b3=smoothstep(1.4-w3,1.4+w3,lum);
   vec3 hue=clamp(lC/lL,vec3(.5),vec3(1.5));float gA=dot(aF,vec3(.3,.55,.15));
   #ifdef STATICW
-   float sA=max(aF.r,max(aF.g,aF.b))-min(aF.r,min(aF.g,aF.b));aF=clamp(mix(vec3(gA),aF,1.34),0.,1.)*.95+.04;aF*=mix(vec3(.95,.98,1.13),vec3(1.),smoothstep(.02,.16,sA));vec3 lit=vec3(.27,.27,.50);lit=mix(lit,vec3(.60,.56,.80)*mix(vec3(1.),hue,.45),b1);lit=mix(lit,vec3(1.04,1.,.95)*mix(vec3(1.),hue,.7),b2);lit=mix(lit,vec3(1.16,1.13,1.06),b3*.5);
+   float sA=max(aF.r,max(aF.g,aF.b))-min(aF.r,min(aF.g,aF.b));${MERGED?`aF=clamp(mix(vec3(dot(aF,vec3(.3,.55,.15))),aF,1.12),0.,1.);float ex=1.-exp(-lum*1.7);vec3 lit=mix(vec3(.34,.34,.50),mix(vec3(1.),hue,.55)*vec3(1.12,1.09,1.04),smoothstep(0.,1.,ex));`:`aF=clamp(mix(vec3(gA),aF,1.34),0.,1.)*.95+.04;aF*=mix(vec3(.95,.98,1.13),vec3(1.),smoothstep(.02,.16,sA));vec3 lit=vec3(.27,.27,.50);lit=mix(lit,vec3(.60,.56,.80)*mix(vec3(1.),hue,.45),b1);lit=mix(lit,vec3(1.04,1.,.95)*mix(vec3(1.),hue,.7),b2);lit=mix(lit,vec3(1.16,1.13,1.06),b3*.5);`}
    float h1=1.-b2,h2=1.-b1;const float HAT=.34;
   #else
-   aF=mix(vec3(gA),aF,1.06);vec3 lit=vec3(.42,.45,.54);lit=mix(lit,vec3(.72,.72,.76)*mix(vec3(1.),hue,.5),b1);lit=mix(lit,vec3(1.04,1.02,1.)*mix(vec3(1.),hue,.5),b2);
-   float h1=(1.-b2)*.55,h2=(1.-b1)*.6;const float HAT=.7;
-   vec3 nF=fwidth(normal);float rim=step(.0015,nF.x+nF.y+nF.z)*smoothstep(.62,.68,1.-abs(dot(normal,normalize(vViewPosition))));lit+=rim*.28;
+   ${MERGED?`float ex=1.-exp(-lum*1.7);vec3 lit=mix(vec3(.48,.46,.62),mix(vec3(1.),hue,.45)*vec3(1.06,1.04,1.),smoothstep(0.,1.,ex)*.45+.55*b2);`:`aF=mix(vec3(gA),aF,1.06);vec3 lit=vec3(.42,.45,.54);lit=mix(lit,vec3(.72,.72,.76)*mix(vec3(1.),hue,.5),b1);lit=mix(lit,vec3(1.04,1.02,1.)*mix(vec3(1.),hue,.5),b2);`}
+${MERGED?`   #ifndef USE_MAP
+   {vec3 f1=texture2D(sfT,q1*.0052+.31).rgb;aF*=mix(1.,f1.r*2.,.85);aF=mix(aF,vec3(.05,.035,.045),smoothstep(.17,.07,f1.r)*.9);}
+   #endif
+   float h1=(1.-b2)*.55,h2=(1.-b1)*.6;const float HAT=.7;`:`   float h1=(1.-b2)*.55,h2=(1.-b1)*.6;const float HAT=.7;`}
+   vec3 nF=fwidth(normal);float rim=step(.0015,nF.x+nF.y+nF.z)*smoothstep(.62,.68,1.-abs(dot(normal,normalize(vViewPosition))));${MERGED?`lit+=rim*vec3(.40,.35,.27);`:`lit+=rim*.28;`}
   #endif
   vec3 col=aF*lit;float hat=max(HT(vec2(.707,.707))*h1*.46,HT(vec2(.68,-.733))*h2*.5);
   col=mix(col,vec3(.055,.06,.12),clamp(hat*HAT,0.,.75));
@@ -81,8 +93,9 @@ const VIS=(()=>{
     if(p>0&&e>R.length&&B.includes('if ( directLight.visible && receiveShadow )'))C.lights_fragment_begin=A+B+S.slice(e);else console.warn('VIS: light shortcut not applied')}
   const nzR=new THREE.WebGLRenderTarget(1024,1024,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,format:THREE.RGBAFormat,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:false});nzR.texture.clone=()=>nzR.texture;
   for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.nzT={value:nzR.texture};
+  if(MERGED){const sfX=new THREE.TextureLoader().load('models/mix/surf.webp?v=f3e8f99b24');sfX.wrapS=sfX.wrapT=THREE.RepeatWrapping;sfX.anisotropy=8;sfX.clone=()=>sfX;for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.sfT={value:sfX}}
   // --- atmosphere per zone (read every frame by updateEnv)
-  Object.assign(ENV.in,{bg:0x2b2c4a,n:12,f:70,h:.30});Object.assign(ENV.dark,{bg:0x1f2440,n:7,f:44,h:.22});Object.assign(ENV.out,{bg:0x3b4a78,n:22,f:140,h:.40,s:.36});
+  Object.assign(ENV.in,MERGED?{bg:0x6f7d96,n:6,f:58,h:.34,s:.10}:{bg:0x2b2c4a,n:12,f:70,h:.30});Object.assign(ENV.dark,{bg:0x1f2440,n:7,f:44,h:.22});Object.assign(ENV.out,{bg:0x3b4a78,n:22,f:140,h:.40,s:.36});
   Object.assign(HOUND_ENV.in,{bg:0x25304a,n:8,f:42,h:.26});Object.assign(HOUND_ENV.dark,{bg:0x1f2a40,n:6,f:34,h:.22});Object.assign(HOUND_ENV.out,{bg:0x2c3a58,n:12,f:80,h:.34});
   for(const m of crateMats)m.color.setHex(0xcfc6b8);
   // --- sky dome
@@ -124,7 +137,7 @@ const VIS=(()=>{
     if(!lsS){LS.intensity=0;LS.shadow.autoUpdate=false;return}
     const q=pl.find(q=>q.s===lsS&&!q.out),I=q?q.l.intensity:LI[lsS.k]*(lsS.out?1:pw.l*(pw.on?(SCHOOL?.65:.9):1));LS.intensity=I*.65*lsK;if(q)q.l.intensity=I*(1-.65*lsK);LS.shadow.autoUpdate=LS.intensity>.01}
   // [V17] power: indoor lamps are dead until the switch is thrown, then flicker on and rooms are dimly lit. Outdoor lamps, menus and deathmatch stay as they were
-  const pw={l:1,a:0,t:9,on:null,m:null},PB=[bulbM,dimBulbM,greenBulbM].map(m=>{m.defines={LAMPW:''};return[m,m.color.clone()]}),PE=[[ENV.in,.16,0x3b3a55,22],[ENV.dark,.27,0x39354f,18],[HOUND_ENV.in,.10,0x2b344e,6],[HOUND_ENV.dark,.16,0x262f48,5]].map(([e,h,bg,f])=>({e,h0:e.h,f0:e.f,c0:new THREE.Color(e.bg),c1:new THREE.Color(bg),h,f})),HC0=hemi.color.clone(),HC1=new THREE.Color(0xffe6c4),pc=new THREE.Color();
+  const pw={l:1,a:0,t:9,on:null,m:null},PB=[bulbM,dimBulbM,greenBulbM].map(m=>{m.defines={LAMPW:''};return[m,m.color.clone()]}),PE=[(MERGED?[ENV.in,.10,0xa4b0c6,-2]:[ENV.in,.16,0x3b3a55,22]),[ENV.dark,.27,0x39354f,18],[HOUND_ENV.in,.10,0x2b344e,6],[HOUND_ENV.dark,.16,0x262f48,5]].map(([e,h,bg,f])=>({e,h0:e.h,f0:e.f,c0:new THREE.Color(e.bg),c1:new THREE.Color(bg),h,f})),HC0=hemi.color.clone(),HC1=new THREE.Color(MERGED?0xffe3b8:0xffe6c4),pc=new THREE.Color();
   function powerTick(dt){const z=state!=='menu'&&mode==='zombie',on=z?!!POWER:null;
     if(on!==pw.on){pw.t=on&&pw.on===false?0:9;pw.on=on}pw.t+=dt;const t=pw.t;
     pw.l=on===false?0:t<1.5?(t<.10||(t>.22&&t<.30)||(t>.62&&t<.80)?.75:t>1.05?Math.min(1,(t-1.05)/.35+.25):0):1;
@@ -136,7 +149,7 @@ const VIS=(()=>{
   for(const m of[poolM,dimPoolM,greenPoolM,streetPoolM])m.opacity=0;
   // visible light cones under hanging lamps
   const coneT=canvasTex(64,g=>{const r=g.createLinearGradient(0,0,0,64);r.addColorStop(0,'rgba(255,255,255,.55)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
-  if(!INK)for(const s of src){if(s.k===3)continue;const c=new THREE.Mesh(new THREE.ConeGeometry(1.7,3,18,1,true),new THREE.MeshBasicMaterial({map:coneT,color:LC[s.k],transparent:true,opacity:.16,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false}));c.position.copy(s.p);c.position.y-=1.5;scene.add(c)}
+  if(MERGED||!INK)for(const s of src){if(s.k===3)continue;const c=new THREE.Mesh(new THREE.ConeGeometry(MERGED?2.6:1.7,MERGED?5.2:3,MERGED?28:18,1,true),new THREE.MeshBasicMaterial({map:coneT,color:LC[s.k],transparent:true,opacity:MERGED?.085:.16,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false}));c.position.copy(s.p);c.position.y-=MERGED?2.6:1.5;scene.add(c)}
   // light beams (mystery box, bench, radio, exit): fading streaks of light in place of flat columns
   const rayT=canvasTex(128,g=>{for(let x=0;x<128;x+=8){const r=g.createLinearGradient(0,0,0,128),a=[.95,.3,.6,.15,.8,.25,.5,.1][(x/8)%8];r.addColorStop(0,'rgba(255,255,255,0)');r.addColorStop(.45,'rgba(255,255,255,'+a*.45+')');r.addColorStop(1,'rgba(255,255,255,'+a+')');g.fillStyle=r;g.fillRect(x,0,8,128)}});
   const rayFix=o=>{if(o.isMesh&&o.material&&o.material.isMeshBasicMaterial&&o.material.blending===THREE.AdditiveBlending&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters.openEnded&&o.geometry.parameters.height<=8&&!o.material.map){o.material.map=rayT;o.material.opacity=.42;o.material.needsUpdate=true}return o};
@@ -158,7 +171,29 @@ const VIS=(()=>{
   const blur=SM({c:{value:null},d:{value:new THREE.Vector2()},th:{value:0}},`varying vec2 v;uniform sampler2D c;uniform vec2 d;uniform float th;
     vec3 g(vec2 p){vec3 s=texture2D(c,p).rgb;float l=max(s.r,max(s.g,s.b));return th>0.?s*smoothstep(th,1.,l):s;}
     void main(){vec3 s=g(v)*.2;s+=(g(v+d)+g(v-d))*.17;s+=(g(v+d*2.)+g(v-d*2.))*.12;s+=(g(v+d*3.2)+g(v-d*3.2))*.07;s+=(g(v+d*4.6)+g(v-d*4.6))*.04;gl_FragColor=vec4(s,1.);}`);
-  const post=SM({c:{value:rt.texture},z:{value:rt.depthTexture},b:{value:bA.texture},px:{value:new THREE.Vector2()},cam:{value:new THREE.Vector2()},t:{value:0},w:{value:1},q1:{value:1},im:{value:0},pa:{value:null}},`varying vec2 v;uniform sampler2D c,z,b,pa;uniform vec2 px,cam;uniform float t,w,q1,im;
+  const aoT=mkT(2,2),aoM=SM({z:{value:rt.depthTexture},px:{value:new THREE.Vector2()},cam:{value:new THREE.Vector2()},asp:{value:1}},`varying vec2 v;uniform sampler2D z;uniform vec2 px,cam;uniform float asp;
+    float I(vec2 p){float d=texture2D(z,p).x*2.-1.;return (cam.y+cam.x-d*(cam.y-cam.x))/(2.*cam.x*cam.y);}
+    void main(){float m=I(v),D=1./m;if(D>60.||D<.9){gl_FragColor=vec4(.5,.5,.5,1.);return;}float oc=0.,ed=0.,rr=.35;
+      for(int i=0;i<8;i++){float fi=float(i),a=rr+fi*.785*2.+step(4.,fi)*.39,w=mix(.10,.52,fract(fi*.377+.2))*.62/D;vec2 o=min(w,.14)*vec2(cos(a)/asp,sin(a));
+        float p=I(v+o)-m,n=I(v-o)-m;p*=D;n*=D;float R=.75/D;if(p>R||n>R)continue;p=max(p,-R);n=max(n,-R);float c=(p+n)*.5*D;oc+=clamp(c*3.2,0.,1.);ed+=clamp(-c*3.-.05,0.,1.);}
+      gl_FragColor=vec4(.5-.5*min(1.,oc/8.*2.3),.5+.5*min(1.,ed/8.*1.5),0.,1.);}`);
+  const post=MERGED?SM({c:{value:rt.texture},z:{value:rt.depthTexture},b:{value:bA.texture},ao:{value:aoT.texture},px:{value:new THREE.Vector2()},cam:{value:new THREE.Vector2()},t:{value:0},w:{value:1},q1:{value:1},im:{value:0},pa:{value:null}},`varying vec2 v;uniform sampler2D c,z,b,ao,pa;uniform vec2 px,cam;uniform float t,w,q1,im;
+    float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+    float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    float L(vec2 p){float d=texture2D(z,p).x*2.-1.;return 2.*cam.x*cam.y/(cam.y+cam.x-d*(cam.y-cam.x));}
+    float edge(vec2 p,float r){vec2 o=px*r;float m=1./L(p);
+      float a=1./L(p+vec2(o.x,0.)),b1=1./L(p-vec2(o.x,0.)),c1=1./L(p+vec2(0.,o.y)),d1=1./L(p-vec2(0.,o.y));
+      float e=max(abs(a+b1-2.*m),abs(c1+d1-2.*m))/m;return smoothstep(.022,.05,e);}
+    void main(){vec2 p=v;float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D),nr=1.-smoothstep(2.5,16.,D);
+      vec3 k=texture2D(c,p).rgb;vec2 A=vec2(0.);float aw=0.;for(int i=0;i<4;i++){vec2 o=(vec2(mod(float(i),2.),floor(float(i)*.5))*2.-1.)*px*1.6;float q=step(abs(L(p+o)-D),.10*D+.05);A+=texture2D(ao,p+o).rg*q;aw+=q;}A=aw>0.?A/aw:vec2(.5);
+      float oc=clamp(1.-A.r*2.,0.,1.),we=clamp(A.g*2.-1.,0.,1.);k*=mix(vec3(1.),vec3(.42,.38,.58),oc*cl);k*=1.+.55*we*cl*(1.-smoothstep(8.,26.,D));
+      float e=edge(p,mix(1.,mix(1.,1.75,nr),cl)*w);if(q1>.5)e=max(e,mix(.35,.9,nr)*cl*edge(p+px*(1.+nr*.6)*w,(1.+nr*.9)*w));
+      e*=mix(1.-smoothstep(14.,48.,D)*.75,1.,0.);k=mix(k,vec3(.035,.028,.035),e*.95);
+      k+=texture2D(b,p).rgb*vec3(.52,.47,.40)*.62;
+      k=k/(1.+max(vec3(0.),k-.8)*.7);k=clamp(k*1.06,0.,1.);k=mix(k,k*k*(3.-2.*k),.45);float gl=dot(k,vec3(.3,.55,.15));k=mix(vec3(gl),k,1.16);k*=mix(vec3(.98,.97,1.07),vec3(1.02,1.,.97),smoothstep(.1,.7,gl));
+      vec2 u=v-.5;k*=1.-dot(u,u)*.42;if(im>.01){vec2 iu=u*vec2(px.y/px.x,1.);float an=atan(iu.y,iu.x)*26.+s*5.,ln=n(vec2(an,s)),rd=length(iu);k=mix(k,vec3(.05,.05,.1),step(1.-.42*im,ln)*step(.66-.2*im+.25*n(vec2(an*2.,9.)),rd));}
+      gl_FragColor=vec4(k,1.);}`)
+  :SM({c:{value:rt.texture},z:{value:rt.depthTexture},b:{value:bA.texture},px:{value:new THREE.Vector2()},cam:{value:new THREE.Vector2()},t:{value:0},w:{value:1},q1:{value:1},im:{value:0},pa:{value:null}},`varying vec2 v;uniform sampler2D c,z,b,pa;uniform vec2 px,cam;uniform float t,w,q1,im;
     float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
     float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     float L(vec2 p){float d=texture2D(z,p).x*2.-1.;return 2.*cam.x*cam.y/(cam.y+cam.x-d*(cam.y-cam.x));}
@@ -205,7 +240,7 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
     camera.updateMatrixWorld();MB.cp.setFromMatrixPosition(camera.matrixWorld);const jump=MB.cp.distanceToSquared(MB.pp)>2.25;
     MB.I.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);MB.M.multiplyMatrices(camera.projectionMatrix,MB.pv).multiply(MB.I); // now on screen -> world -> where it was on the last screen
     let d=0;for(let i=0;i<16;i++)d=Math.max(d,Math.abs(MB.M.elements[i]/MB.M.elements[15]-(i%5?0:1)));
-    const ok=SET.mb>0&&MB.has&&!jump&&state==='play'&&tier>1&&dt>.001&&dt<.12&&d>2e-4&&!document.body.classList.contains('mobile');
+    const ok=SET.mb>0&&MB.has&&!jump&&state==='play'&&tier>1&&dt>.001&&dt<.12&&d>2e-4;
     MB.pv.copy(camera.matrixWorldInverse);MB.pp.copy(MB.cp);MB.has=true;smear.uniforms.k.value=Math.min(1.2,.0105/Math.max(dt,.001))*(1-.6*adsK)*SET.mb/50;return ok}
   let tier=-1,slow=0,cut=0,frames=0;
   function setTier(){if(GQ.q!==SET.q){GQ.q=SET.q;cut=0;slow=frames=0;tier=-1}GQ.cut=cut;const U=ULTRA(),base=SET.q==='low'?0:SET.q==='medium'?1:SET.q==='ultra'&&(U||cut)?3:2,t=Math.max(0,base-cut);if((U||t!==tier)&&Math.abs(renderer.getPixelRatio()-pixRatio())>.01)renderer.setPixelRatio(pixRatio());if(t===tier)return;tier=t;
@@ -213,18 +248,34 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
     torch.castShadow=t>0;torch.shadow.mapSize.setScalar(t>2?2048:t>1?1024:512);if(torch.shadow.map){torch.shadow.map.dispose();torch.shadow.map=null}
     pl.forEach((p,i)=>p.l.visible=i<(t>1?5:t?3:2));post.uniforms.q1.value=t>1?1:0}
   // drop detail by itself if the computer can't keep up (never changes the player's setting)
-  function watch(dt){if(state!=='play'||document.hidden){slow=0;frames=0;return}frames++;slow+=dt;if(slow>=4){if(frames>30&&frames/slow<36&&tier>0)cut++;slow=0;frames=0}}
+  // [V40] Very High stays as chosen. Each step down changes the lamps, and the graphics card then has to prepare everything again (a stop of seconds), so only three slow stretches in a row count
+  let bad=0;
+  function watch(dt){if(state!=='play'||document.hidden||window.BENCHING||SET.q==='ultra'&&!document.body.classList.contains('mobile')){slow=frames=bad=0;return}frames++;slow+=dt;if(slow>=4){bad=frames>8&&frames/slow<36&&tier>0?bad+1:0;if(bad>=3){cut++;bad=0}slow=frames=0}}
   let W=0,H=0;const sz=new THREE.Vector2();
   const pass=(m,to)=>{q.material=m;renderer.setRenderTarget(to);renderer.render(qs,qc)};
+  // [V40] With a wall right in front, the gun, hands and hammer are drawn smaller and nearer to the eye by the same amount. They look the same on screen, but no longer reach into the wall
+  const TK=[],tkO=new THREE.Vector3(),tkD=new THREE.Vector3(),tkN=camera.near;
+  function wallAhead(far){camera.getWorldPosition(tkO);let best=far;
+    for(const[x,y]of[[0,0],[.16,-.12],[.34,-.26],[.1,-.3],[-.2,-.2]]){tkD.set(x,y,-1).transformDirection(camera.matrixWorld);const k=Math.hypot(x,y,1);tkD.multiplyScalar(k); // along the view a step of 1 is 1 m of depth
+      for(const b of boxes){if(Math.abs(b.x-tkO.x)>b.hx+2.6||Math.abs(b.z-tkO.z)>b.hz+2.6)continue;let a=0,z=best;
+        for(const[o,d,l,h]of[[tkO.x,tkD.x,b.x-b.hx,b.x+b.hx],[tkO.y,tkD.y,b.y0,b.y1],[tkO.z,tkD.z,b.z-b.hz,b.z+b.hz]]){if(Math.abs(d)<1e-5){if(o<l||o>h)z=-1;continue}const p=(l-o)/d,q=(h-o)/d;a=Math.max(a,Math.min(p,q));z=Math.min(z,Math.max(p,q))}
+        if(a>0&&a<=z)best=a}}
+    return best}
+  function tuck(){if(state==='menu')return 1;const k=Math.max(.16,Math.min(1,wallAhead(1.7)*.9/1.5));if(k>=1)return 1;TK.length=0;
+    for(const c of camera.children)if(c.visible&&!c.isLight&&(c.isGroup||c.isMesh)){TK.push([c,c.position.x,c.position.y,c.position.z,c.scale.x,c.scale.y,c.scale.z]);c.position.multiplyScalar(k);c.scale.multiplyScalar(k)}
+    camera.near=tkN*k;camera.updateProjectionMatrix();return k}
+  function untuck(){for(const[c,x,y,z,a,b,d]of TK){c.position.set(x,y,z);c.scale.set(a,b,d);c.updateMatrixWorld(true)}}   // the near limit goes back once the picture is finished
+  // [V41] The edge smoothing of Very High as a choice for the other levels, off by default
+  {const mbR=$('s-mb-row'),r=document.createElement('div');r.className='srow';r.innerHTML='<label for="s-fxaa">Anti-aliasing</label><input type="checkbox" id="s-fxaa">';r.title='Smooths jagged edges, for a small cost in speed. Very High always has it';mbR.parentNode.insertBefore(r,mbR);const c=r.querySelector('input');c.checked=SET.fxaa;c.addEventListener('change',()=>{SET.fxaa=c.checked;saveSet()})}
   function frame(dt,now){
     setTier();watch(dt);powerTick(dt);lampTick(dt);lampShadow(dt);torch.shadow.autoUpdate=torch.intensity>5e-4||!torch.shadow.map;FX.tick(dt);ZA.pre(dt);WA.tick(dt);ZM.tick(enemies,dt,camera.position);ZM.tick(menuZ,dt,camera.position);ZR.tick(enemies,camera.position);groundShadows();if(state==="menu")ZR.tick(menuZ,camera.position);sky.position.copy(camera.getWorldPosition(cp));sky.material.uniforms.t.value=now/1000;
     renderer.getDrawingBufferSize(sz);if(sz.x!==W||sz.y!==H){W=sz.x;H=sz.y;rt.setSize(W,H);bA.setSize(W>>2,H>>2);bB.setSize(W>>2,H>>2)}
     if(!paOK||paT.width!==W||paT.height!==H){post.uniforms.px.value.set(1/W,1/H);post.uniforms.w.value=Math.max(1,H/800);paT.setSize(W,H);pass(paper,paT);if(!paOK)pass(noise,nzR);paOK=true}
-    renderer.setRenderTarget(rt);renderer.render(scene,camera);
-    if(!INK){blur.uniforms.c.value=rt.texture;blur.uniforms.th.value=.80;blur.uniforms.d.value.set(5/W,0);pass(blur,bA);blur.uniforms.c.value=bA.texture;blur.uniforms.th.value=0;blur.uniforms.d.value.set(0,5/H);pass(blur,bB);blur.uniforms.c.value=bB.texture;blur.uniforms.d.value.set(9/W,0);pass(blur,bA)}
-    const u=post.uniforms;u.px.value.set(1/W,1/H);u.cam.value.set(camera.near,camera.far);u.t.value=now/1000;u.im.value=FX.impact;u.w.value=Math.max(1,H/800);
-    const mb=blurOn(dt),U=ULTRA();if((mb||U)&&(rtF.width!==W||rtF.height!==H))rtF.setSize(W,H);if(mb&&U&&(rtG.width!==W||rtG.height!==H))rtG.setSize(W,H);if(mb){const b=smear.uniforms;b.c.value=(U?rtG:rtF).texture;b.asp.value=W/H;b.H.value=H}
-    if(U){soft.uniforms.px.value.set(1/W,1/H);pass(post,rtF);pass(soft,mb?rtG:null)}else pass(post,mb?rtF:null);if(mb)pass(smear,null);ZA.post();
+    renderer.setRenderTarget(rt);const tk=tuck();renderer.render(scene,camera);if(tk<1)untuck();
+    if(MERGED||!INK){blur.uniforms.c.value=rt.texture;blur.uniforms.th.value=MERGED?.86:.80;blur.uniforms.d.value.set(5/W,0);pass(blur,bA);blur.uniforms.c.value=bA.texture;blur.uniforms.th.value=0;blur.uniforms.d.value.set(0,5/H);pass(blur,bB);blur.uniforms.c.value=bB.texture;blur.uniforms.d.value.set(9/W,0);pass(blur,bA)}
+    const u=post.uniforms;u.px.value.set(1/W,1/H);u.cam.value.set(camera.near,camera.far);if(MERGED){const w=W>>1,h=H>>1;if(aoT.width!==w||aoT.height!==h)aoT.setSize(w,h);const a=aoM.uniforms;a.px.value.set(1/w,1/h);a.cam.value.copy(u.cam.value);a.asp.value=W/H;pass(aoM,aoT)}u.t.value=now/1000;u.im.value=FX.impact;u.w.value=Math.max(1,H/800);
+    const mb=blurOn(dt),U=ULTRA()||SET.fxaa;if((mb||U)&&(rtF.width!==W||rtF.height!==H))rtF.setSize(W,H);if(mb&&U&&(rtG.width!==W||rtG.height!==H))rtG.setSize(W,H);if(mb){const b=smear.uniforms;b.c.value=(U?rtG:rtF).texture;b.asp.value=W/H;b.H.value=H}
+    if(U){soft.uniforms.px.value.set(1/W,1/H);pass(post,rtF);pass(soft,mb?rtG:null)}else pass(post,mb?rtF:null);if(mb)pass(smear,null);if(tk<1){camera.near=tkN;camera.updateProjectionMatrix()}ZA.post();
   }
   return{style,frame,warm(to){if(tier>1)pass(smear,to)},get tier(){return tier}};
 })();
@@ -236,19 +287,19 @@ const LOOK=(()=>{
     CLOTH=[0xf1ead2,0x9aa0a8,0x5b606a,0x33303f,0x26304d,0x34456b,0x2f6fb0,0x7fc0e0,0x2f9c95,0x3f7a4c,0x8fae3c,0x5c6149,0xffcf3a,0xfa731f,0xc9574a,0xb23a3a,0x7a2436,0xe88fb0,0x7845a8,0x523b2e,0x9a6b42,0xc9a877];
   const F=[ // key, heading, tab, choices ('#' marks a colour row)
     ['sex','Gender','body',['Man','Woman']],['build','Build','body',['Slim','Athletic','Strong','Heavy']],['tall','Height','body',['Short','Average','Tall']],['skin','Skin','body','#',SKINS],
-    ['hair','Hairstyle','hair',['Bald','Buzz cut','Crop','Slicked back','Quiff','Curtains','Spiky','Messy','Shaggy','Curls','Afro','Dreads','Mohawk','Pixie','Bob','Long','Ponytail','Twin tails','Bun','Braids']],['hairC','Hair colour','hair','#',HAIRS],['beard','Facial hair','hair',['None','Stubble','Moustache','Goatee','Full beard']],
+    ['hair','Hairstyle','hair',['Bald','Buzz cut','Crop','Slicked back','Quiff','Curtains','Spiky','Messy','Shaggy','Curls','Afro','Dreads','Mohawk','Pixie','Bob','Long','Ponytail','Twin tails','Bun','Braids','Windswept']],['hairC','Hair colour','hair','#',HAIRS],['beard','Facial hair','hair',['None','Stubble','Moustache','Goatee','Full beard']],
     ['face','Expression','face',['Grin','Calm','Serious','Smirk','Shout']],['iris','Eye colour','face','#',EYES],['mark','Marks','face',['None','Plaster','Scar','Freckles','War paint']],['eyew','On the face','face',['Nothing','Glasses','Sunglasses','Goggles','Eye patch','Bandana']],
-    ['top','Top','clothes',['Work vest','Crop top','T-shirt','Shirt and tie','Flannel','Police shirt','Tank top','Striped tee','Hoodie','Leather jacket','Varsity jacket','Tactical vest','Cropped jacket','Blouse','Hooded jacket']],['topC','Main colour','clothes','#',CLOTH],['top2','Second colour','clothes','#',CLOTH],
-    ['leg','Bottoms','clothes',['Jeans','Cargo pants','Track pants','Shorts','Skirt','Leggings','Strapped trousers']],['pants','Bottoms colour','clothes','#',CLOTH],['shoe','Shoes','clothes',['Boots','High-tops']],['boot','Shoe colour','clothes','#',CLOTH],
-    ['hat','Headwear','gear',['None','Cap','Backwards cap','Beanie','Hard hat','Headband','Helmet']],['hatC','Headwear and bandana colour','gear','#',CLOTH],['glove','Gloves','gear',['None','Fingerless','Full']],['gloveC','Glove colour','gear','#',CLOTH],
+    ['top','Top','clothes',['Work vest','Crop top','T-shirt','Shirt and tie','Flannel','Police shirt','Tank top','Striped tee','Hoodie','Leather jacket','Varsity jacket','Tactical vest','Cropped jacket','Blouse','Hooded jacket','Scavenger jacket']],['topC','Main colour','clothes','#',CLOTH],['top2','Second colour','clothes','#',CLOTH],
+    ['leg','Bottoms','clothes',['Jeans','Cargo pants','Track pants','Shorts','Skirt','Leggings','Strapped trousers','Scavenger trousers']],['pants','Bottoms colour','clothes','#',CLOTH],['shoe','Shoes','clothes',['Boots','High-tops','Strapped boots']],['boot','Shoe colour','clothes','#',CLOTH],
+    ['hat','Headwear','gear',['None','Cap','Backwards cap','Beanie','Hard hat','Headband','Helmet','Goggles up']],['hatC','Headwear and bandana colour','gear','#',CLOTH],['glove','Gloves','gear',['None','Fingerless','Full']],['gloveC','Glove colour','gear','#',CLOTH],
     ['gear','Gear','gear',['None','Backpack','Shoulder bag','Knee pads','Shoulder pads','Bandolier','Gas mask']],['gearC','Gear colour','gear','#',CLOTH],['kit','Character','body',['Custom','Hero']]],   // [V25] no longer a choice, kept so that saved codes still read: 1 = the first two ready-made characters, now dressed from the wardrobe
     N=f=>f[3]==='#'?f[4].length:f[3].length,
-    HAIR=['bald','buzz','crop','slick','quiff','curtain','spikes','mop','shaggy','curls','afro','dreads','mohawk','pixie','bob','long','pony','twin','bun','braids'],HAT=['','cap','bcap','beanie','hardhat','band','helmet'],
+    HAIR=['bald','buzz','crop','slick','quiff','curtain','spikes','mop','shaggy','curls','afro','dreads','mohawk','pixie','bob','long','pony','twin','bun','braids','wind'],HAT=['','cap','bcap','beanie','hardhat','band','helmet','gogs'],
     BUILD=[['t','m','hs','hf'],['f','fa','fs','ff']],LONG=[8,9,10,12,14];
   // [V19] what changes along when the gender is switched: hairstyle, facial hair, top and bottoms. Uniforms, colours, gear and curly or afro hair stay
   const TO=[{hair:{13:2,14:5,15:8,16:4,17:6,18:3,19:11},top:{1:6,12:9,13:3},leg:{4:0,5:2}},{hair:{0:13,1:13,2:14,3:18,4:16,5:15,6:17,7:14,8:15,11:19,12:16},top:{2:1,3:13,4:12,6:1,8:12,9:12},leg:{0:4,1:5,2:5,3:4}}],SUIT=['hair','beard','top','leg'];
   function swap(L,sex,had){const n={...L,sex};if(sex===L.sex)return n;if(had){for(const k of SUIT)n[k]=had[k];return n}for(const k in TO[sex])if(TO[sex][k][L[k]]!==undefined)n[k]=TO[sex][k][L[k]];if(sex)n.beard=0;return n}
-  const clean=L=>{if(L.kit===1){const p=L.sex?[1,1,1,1,16,10,0,1,2,0,0,14,0,3,6,3,1,0,0,2,1,3,0,3,0]:[0,1,1,1,7,0,0,2,7,0,0,14,15,3,6,3,1,0,0,2,1,3,0,3,0];F.forEach((f,i)=>{L[f[0]]=p[i]})}if(L.top===0)L.top=2;if(L.hat===5)L.hat=0;if(L.gear===1)L.gear=0;return L},mk=v=>{const L={};F.forEach((f,i)=>{L[f[0]]=v[i]|0});return clean(L)},
+  const clean=L=>{if(!MERGED){if(L.hair===20)L.hair=7;if(L.top===15)L.top=14;if(L.leg===7)L.leg=6;if(L.shoe===2)L.shoe=1;if(L.hat===7)L.hat=0}if(L.kit===1){const p=L.sex?[1,1,1,1,16,10,0,1,2,0,0,14,0,3,6,3,1,0,0,2,1,3,0,3,0]:[0,1,1,1,7,0,0,2,7,0,0,14,15,3,6,3,1,0,0,2,1,3,0,3,0];F.forEach((f,i)=>{L[f[0]]=p[i]})}if(L.top===0)L.top=2;if(L.hat===5)L.hat=0;if(L.gear===1)L.gear=0;return L},mk=v=>{const L={};F.forEach((f,i)=>{L[f[0]]=v[i]|0});return clean(L)},
     PRE=[['Red jacket',[0,1,1,1,7,0,0,2,7,0,0,14,15,3,6,3,1,0,0,2,1,3,0,3,0]],['White jacket',[1,1,1,1,16,10,0,1,2,0,0,14,0,3,6,3,1,0,0,2,1,3,0,3,0]],['Officer',[0,1,1,4,2,9,0,0,3,0,0,5,5,0,1,4,0,3,1,4,2,3,2,19]],['Builder',[0,1,1,2,2,3,1,0,2,0,3,0,13,12,1,5,0,19,4,12,2,19,0,3]],['Student',[0,0,1,1,6,1,0,0,1,0,0,4,15,4,1,2,0,19,0,6,2,19,1,9]],['Athlete',[1,0,1,6,16,0,0,1,0,0,0,1,8,0,1,4,0,14,0,6,2,14,3,3]]].map(([n,v])=>[n,mk(v)]);
   const encode=L=>'1'+F.map(f=>(L[f[0]]|0).toString(36)).join('');
   function decode(s){if(typeof s!=='string'||s[0]!=='1'||s.length<F.length||s.length>80)return null;return mk(F.map((f,i)=>{const v=parseInt(s[i+1],36);return v>=0&&v<N(f)?v:0}))}
@@ -865,7 +916,7 @@ const groundShadows=(()=>{const p=new THREE.Vector3(),q=new THREE.Quaternion(),f
 const ZR=(()=>{
   const WY=1.04,SC=1/14000,DIR='models/',M={},sst=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};let ready=false;
   const INKU={R:{value:new THREE.Vector2(1,1)},W:{value:1.35}};
-  const ink=new THREE.ShaderMaterial({side:THREE.BackSide,skinning:true,uniforms:INKU,vertexShader:'attribute float iw;uniform float W;uniform vec2 R;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <skinbase_vertex>\n#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 p=projectionMatrix*modelViewMatrix*vec4(transformed,1.);vec3 n=normalize(normalMatrix*objectNormal);vec2 d=normalize((projectionMatrix*vec4(n,0.)).xy+1e-6);p.xy+=d*iw*W*min(1.,3.2/p.w)*1.45/R*p.w;p.z+=.00002*p.w;if(iw<.01)p=vec4(2.,2.,2.,1.);gl_Position=p;}',fragmentShader:'void main(){gl_FragColor=vec4(.07,.06,.10,1.);}'});
+  const ink=new THREE.ShaderMaterial({side:THREE.BackSide,skinning:true,uniforms:INKU,vertexShader:'attribute float iw;uniform float W;uniform vec2 R;\n#include <common>\n#include <skinning_pars_vertex>\nvoid main(){\n#include <skinbase_vertex>\n#include <beginnormal_vertex>\n#include <skinnormal_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 p=projectionMatrix*modelViewMatrix*vec4(transformed,1.);vec3 n=normalize(normalMatrix*objectNormal);vec2 d=normalize((projectionMatrix*vec4(n,0.)).xy+1e-6);p.xy+=d*iw*W*min(1.,3.2/p.w)*'+(MERGED?1.75:1.45)+'/R*p.w;p.z+=.00002*p.w;if(iw<.01)p=vec4(2.,2.,2.,1.);gl_Position=p;}',fragmentShader:'void main(){gl_FragColor=vec4(.07,.06,.10,1.);}'});
   // two joints at most per point, blended across shoulders, elbows, hips, knees, waist and neck. order: body, waist, head, legs, knees, arms, elbows
   // dogs, in their own order: body, head, tail, four legs, four lower legs
   const DL=[[-.14,.5,.34],[.14,.5,.34],[-.14,.5,-.36],[.14,.5,-.36]],DK=[[-.146,.31,.292],[.146,.31,.292],[-.148,.245,-.42],[.148,.245,-.42]],DS=1.25;
@@ -882,10 +933,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=683d4deb1d');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=683d4deb1d'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=f3e8f99b24');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+MERGEP('z-'+(m.pic||m.k))+'.webp?v=f3e8f99b24'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=683d4deb1d'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+MERGEP('z-'+m.k+'-fine')+'.webp?v=f3e8f99b24'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -1304,7 +1355,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=683d4deb1d'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=f3e8f99b24'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows
@@ -1318,9 +1369,9 @@ const DRESS=(()=>{
   const list=mk('div','llist',P),pre=mk('section','lrow',list);pre.dataset.tab='body';mk('h3','',pre,'Start from');{const g=mk('div','lopts pic',pre);for(const[n,v]of LOOK.PRE){const b=btn('lopt',g,'',()=>{put({...v})});const i=mk('i','',b);mk('span','',b,n);tiles.push({k:'pre',b,i,cam:'full',v})}}
   const rows={};
   for(const[k,name,t,c,pal]of LOOK.F){const s=mk('section','lrow',list);s.dataset.tab=t;mk('h3','',s,name);rows[k]=s;const col=c==='#',g=mk('div',col?'lcols':'lopts'+(PIC[k]?' pic':''),s);
-    (col?pal:c).forEach((v,i)=>{if(k==='top'&&i===0||k==='hat'&&i===5||k==='gear'&&i===1)return; // [C3] class items
+    (col?pal:c).forEach((v,i)=>{if(k==='top'&&i===0||k==='hat'&&i===5||k==='gear'&&i===1||!MERGED&&(k==='hair'&&i===20||k==='top'&&i===15||k==='leg'&&i===7||k==='shoe'&&i===2||k==='hat'&&i===7))return; // [C3] class items; the last ones belong to the merged style
       const b=btn(col?'lcol':'lopt',g,'',()=>k==='sex'?turnTo(i):put({...L,[k]:i}));if(col){b.style.background='#'+v.toString(16).padStart(6,'0');b.setAttribute('aria-label',name+' '+(i+1))}else{const p=PIC[k]?mk('i','',b):null;mk('span','',b,v);if(p)tiles.push({k,n:i,b,i:p,cam:k==='gear'&&i===6?'head':PIC[k]})}b.dataset.k=k;b.dataset.n=i})}
-  const foot=mk('div','lfoot',P),done=btn('btn',foot,'Done',()=>closeCtrl());done.setAttribute('data-back','');btn('btn alt',foot,'Surprise me',()=>put(LOOK.random()));const undo=btn('btn alt',foot,'Undo changes',()=>{if(hooks.undo)hooks.undo();put(back?{...back}:{...first},!back)});
+  const foot=mk('div','lfoot',P),done=btn('btn',foot,'Done',()=>closeCtrl());done.setAttribute('data-back','');btn('btn alt',foot,'Surprise me',()=>put(LOOK.random()));if(MERGED)btn('btn alt',foot,'New style outfit',()=>put({...L,sex:0,build:1,tall:1,skin:1,hair:20,hairC:3,beard:0,face:3,iris:5,mark:2,eyew:0,top:15,topC:12,top2:3,leg:7,pants:4,shoe:2,boot:19,hat:7,glove:1,gloveC:19,gear:0}));const undo=btn('btn alt',foot,'Undo changes',()=>{if(hooks.undo)hooks.undo();put(back?{...back}:{...first},!back)});
   const turn=mk('div','lturn',P);btn('btn alt',turn,'Turn',()=>{vy=0;goal=yaw+Math.PI/2}).setAttribute('aria-label','Turn the character');const zb=btn('btn alt',turn,'Close up',()=>{zoom=!isNear()});
   let goal=null;const first=LOOK.PRE[0][1],isNear=()=>zoom===null?tab==='hair'||tab==='face':zoom;
   function pick(k){tab=k;zoom=null;list.scrollTop=0;sync()}

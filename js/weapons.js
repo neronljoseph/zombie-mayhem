@@ -13,7 +13,7 @@ const WEAPONS=[
  {name:'LMG',snd:'lmg',mag:100,rate:.095,auto:true,dmg:2.5,hk:1,mega:6,reload:3.4,spread:.022,kick:.75,f:500,adsFov:54},
  {name:'Zapper',mag:20,rate:.28,auto:false,dmg:5,reload:2,spread:0,kick:1.2,f:200,adsFov:58,plasma:true,wipe:true},
  {name:'Burst Rifle',snd:'burst',mag:24,rate:.3,auto:false,dmg:2.8,hk:1,mega:6,reload:1.6,spread:.008,kick:.7,f:700,adsFov:46,burst:3,gap:.06}, // [Z30]
- {name:'Sniper Rifle',snd:'sniper',mag:5,rate:1.15,auto:false,dmg:18,hk:1,mega:2,reload:2.5,spread:.07,kick:2.6,f:300,adsFov:22,pierce:5,bolt:true},
+ {name:'Sniper Rifle',snd:'sniper',mag:5,rate:1.15,auto:false,dmg:18,hk:1,mega:1,reload:2.5,spread:.07,kick:2.6,f:300,adsFov:22,pierce:5,bolt:true},
  {name:'Double Barrel',snd:'dbarrel',mag:2,rate:.24,auto:false,dmg:1.9,hk:1,megaHit:.5,reload:1.7,spread:.095,kick:3,f:140,adsFov:62,pellets:12,cone:.1,fix:true},
  {name:'Grenade Launcher',snd:'launcher',mag:6,rate:.6,auto:false,dmg:8,hk:1,reload:3,spread:0,kick:1.8,f:200,adsFov:56,launch:true},
  {name:'Storm Coil',snd:'zap',mag:3,rate:.8,auto:false,dmg:40,reload:2.6,spread:0,kick:1.6,f:200,adsFov:54,plasma:true,won:.45}, // [W8] wonder guns: mystery box only, Zombies only (arsenal.js)
@@ -699,7 +699,7 @@ function nadeStep(p,v,dt,solid){let hit=0;
   return hit;
 }
 function throwNade(){mapHold(false);
-  if(P.dead||P.down||state!=='play'||nadeCd>0||P.gren<=0||swapT>0||handsBusy())return;
+  if(P.dead||P.down||P.koT>0||state!=='play'||nadeCd>0||P.gren<=0||swapT>0||handsBusy())return;
   P.gren--;nadeCd=.7;hud();
   const{p:pos,v:nv}=nadeStart();
   const m=outlined(new THREE.Mesh(nadeGeo,nadeMat),.15),led=new THREE.Mesh(new THREE.SphereGeometry(.03,6,4),nadeLed);led.position.y=.078;m.add(led);
@@ -722,6 +722,6 @@ function knifeBarrel(){
   return null}
 function melee(){
   mapHold(false);
-  if(P.dead||P.down||state!=='play'||meleeCd>0||handsBusy())return;reloading=false;const e=knifeTarget();
+  if(P.dead||P.down||P.koT>0||state!=='play'||meleeCd>0||handsBusy())return;reloading=false;const e=knifeTarget();
   KNF.t=0;KNF.ph=0;KNF.tg=e;KNF.hit=!!e;KNF.pull=e?9:KNFT+.05;KNF.end=e?9:KNFT+.31;KNF.lk.set(.02,-.06,-.95);KNF.blood.visible=false;meleeCd=e?.8:.6;
   sfx(SMAP.knife?'knife':'melee',{dry:true,j:.08});const bar=knifeBarrel();if(bar)queueBoom(bar,.12);if(NET)netSend({t:'ml',h:e?1:0,id:e&&!knfFoe(e)?e.id:-1})}

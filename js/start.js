@@ -68,6 +68,6 @@ const WARM=(()=>{const sent=new WeakMap();let busy=false,next=0,key='';const tin
     const t=renderer.getRenderTarget();torch.shadow.needsUpdate=true;if(torch.shadow.map===null)torch.shadow.autoUpdate=true;try{renderer.setRenderTarget(tiny);renderer.render(scene,camera);VIS.warm(tiny);for(const k in FX.T)if(FX.T[k]&&FX.T[k].isTexture)renderer.initTexture(FX.T[k])}catch(e){console.warn('warm-up',e)}renderer.setRenderTarget(t);
     for(const o of hid)o.visible=false;for(const o of cull)o.frustumCulled=true;scene.remove(G);const S=new Set(),M=new Set();G.traverse(o=>{if(o.skeleton)S.add(o.skeleton);if(o.material&&o.material!==ZR.ink)M.add(o.material)});S.forEach(s=>s.dispose());M.forEach(m=>m.dispose())}
   const f0=VIS.frame;VIS.frame=function(dt,now){if(state==='menu'||state==='play')feed(performance.now());const r=f0.apply(this,arguments);
-    if(state==='play'&&ZR.ready&&key!==SET.q){key=SET.q;sweep()}return r};
+    if(state==='play'&&ZR.ready&&key!==SET.q+VIS.tier){key=SET.q+VIS.tier;sweep()}return r};
   return{feed,sweep}})();
 hud();screen('menu','Zombie Mayhem','');requestAnimationFrame(loop);markLoaded();

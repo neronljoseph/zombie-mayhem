@@ -44,3 +44,19 @@ const SPEC={on:false,peer:null,rp:null,
     mix(l,(i?-.06:-.72)-.35*kick,0,i?.14:-.1);if(h.knees)mix(h.knees[i],(i?.12:1.35)+.4*Math.max(0,kick),0,0)}
   if(h.gun)h.gun.visible=e<.5;
 }}}
+/* knocked flat by the Foreman, as teammates see it: on their back with arms and legs flung out and stars going round. No clutching, no reaching: they get up by themselves */
+{const up=updateRPs,star=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i&1?12:29;g.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r)}g.closePath();g.fillStyle='#ffd166';g.fill();g.lineWidth=5;g.strokeStyle='#1b1b22';g.stroke();return new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false})})();
+ updateRPs=function(dt){up(dt);for(const rp of rps.values()){
+  const k0=rp.koK||0,k=rp.koK=rp.down||rp.dead?0:clamp(k0+(rp.ko?dt/.75:-dt/KO_RISE),0,1);
+  if(!k){if(rp.stars)rp.stars.visible=false;continue}
+  const e=k*k*(3-2*k),B=rp.body,h=rp.hu,t=rp.koC=k0?(rp.koC||0)+dt:0,land=t-KO_FLY,kick=1-clamp(land/.3,0,1);   // the blast ragdoll: legs and arms flail in the air, a thud, then flat
+  const mix=(o,x,y,z)=>{o.rotation.x+=(x-o.rotation.x)*e;o.rotation.y+=(y-o.rotation.y)*e;o.rotation.z+=(z-o.rotation.z)*e};
+  rp.g.rotation.x=0;B.scale.y=1;B.rotation.x=-1.52*e;B.position.set(0,.2*e+(land>0&&rp.ko?Math.abs(Math.sin(Math.min(Math.PI,land*9)))*.12:0),.8*e);rp.tag.position.y=2.5-1.25*e;
+  if(!rp.stars){rp.stars=new THREE.Group();for(let i=0;i<3;i++){const s=new THREE.Sprite(star);s.scale.setScalar(.2);rp.stars.add(s)}rp.g.add(rp.stars)}
+  rp.stars.visible=k>.9&&land>0;rp.stars.position.set(0,.65,-.75);rp.stars.children.forEach((s,i)=>{const a=t*4+i*2.1;s.position.set(Math.cos(a)*.34,Math.sin(a*2)*.05,Math.sin(a)*.34)});
+  if(!h||!h.arms)continue;
+  mix(h.head,land>0?-.12:.5,Math.sin(t*3)*.25,0);if(h.body){h.body.rotation.x*=1-e;h.body.position.y*=1-e;h.body.position.z*=1-e}
+  const fl=Math.sin(t*14)*.35*kick;mix(h.arms[0],-.15-1.6*kick+fl,0,-1.5+.7*kick);mix(h.arms[1],-.15-1.8*kick-fl,0,1.5-.7*kick);if(h.elbows){mix(h.elbows[0],-.25,0,0);mix(h.elbows[1],-.5,0,0)}
+  for(let i=0;i<2;i++){const l=h.legs[i],s=i?-1:1;if(h.hy!==undefined){l.position.y=h.hy;l.position.z=0}mix(l,(i?-.05:-.3)-(i?.25:.95)*kick,0,.34*s);if(h.knees)mix(h.knees[i],(i?.1:.6)+(i?.5:.7)*kick,0,0)}
+  if(h.gun)h.gun.visible=e<.4;
+ }}}

@@ -111,7 +111,7 @@ function updateRunHud(){
   const on=combo>=2,cEl=$('combo');if(on!==cEl.classList.contains('on'))cEl.classList.toggle('on',on);
   if(on){const t='x'+Math.min(combo,5);if($('combox').textContent!==t)$('combox').textContent=t;$('combon').textContent=combo+' KILL STREAK';$('combofill').style.width=clamp(comboT/3.5,0,1)*100+'%'}
   const pk=Math.ceil(pu.insta)+'|'+Math.ceil(pu.dbl)+'|'+Math.ceil(pu.sale);
-  if(pk!==hudKey){hudKey=pk;$('pups').innerHTML=(pu.insta>0?'<div class="pup" style="color:#ff5d73">INSTA-KILL '+Math.ceil(pu.insta)+'</div>':'')+(pu.dbl>0?'<div class="pup" style="color:#ffd166">DOUBLE POINTS '+Math.ceil(pu.dbl)+'</div>':'')+(pu.sale>0?'<div class="pup" style="color:#d0bfff">$10 BOX '+Math.ceil(pu.sale)+'</div>':'')}
+  if(pk!==hudKey){hudKey=pk;$('pups').innerHTML=(pu.insta>0?'<div class="pup" style="color:#ff5d73">INSTA-KILL '+Math.ceil(pu.insta)+'</div>':'')+(pu.dbl>0?'<div class="pup" style="color:#ffd166">DOUBLE POINTS '+Math.ceil(pu.dbl)+'</div>':'')+(pu.sale>0?'<div class="pup" style="color:#d0bfff">$750 BOX '+Math.ceil(pu.sale)+'</div>':'')}
   updateInteract();
 }
 
@@ -155,7 +155,7 @@ let POWER=false;const psw={dim:[]},PERK_LOSS=true;   // PERK_LOSS false = keep y
 const POWER_COST=2500;
 const PSW=SCHOOL?{at:SCHOOL.POWER,where:'Boiler Room'}:MAP==='mall'?{at:[45,30,Math.PI,BASE],where:'Parking Garage'}:{at:[19,4.2,0,BASE],where:'Basement'};
 function showPower(){for(const[m,c,k=.28]of psw.dim)m.color.setHex(POWER?c:new THREE.Color(c).multiplyScalar(k).getHex());if(psw.lever){psw.lever.rotation.x=POWER?.6:2.5;psw.lamp.color.setHex(POWER?0x3ddc84:0xff3b3b)}}
-function setPower(on){if(POWER===on)return;POWER=on;showPower();if(on){placeBox();callout('POWER IS ON!','#ffd166');sfx('wrench',{ui:true});sfx('m_bell',{ui:true,d:.25,r:1.5,j:0})}}
+function setPower(on){if(POWER===on)return;POWER=on;showPower();if(on){callout('POWER IS ON!','#ffd166');sfx('wrench',{ui:true});sfx('m_bell',{ui:true,d:.25,r:1.5,j:0})}}
 function buildPowerSwitch(){
   const[x,z,ry,y]=PSW.at,grp=new THREE.Group();grp.position.set(x,y,z);grp.rotation.y=ry;
   grp.add(deco(0,1.25,0,.9,1.3,.22,0x6c757d,false));
@@ -241,10 +241,15 @@ function buildAmmoStation(){
   interacts.push({x:AX+Math.sin(AR)*1.1,z:AZ+Math.cos(AR)*1.1,y:0,r:2.3,label:()=>'Refill every weapon and grenades',cost:()=>Math.round(1200*CLS.ammoPrice()),can:()=>P.gren<NADES||owned.some((o,i)=>o&&reserve[i]<resMax(i)),
     use:()=>{for(let i=0;i<WEAPONS.length;i++)if(owned[i]){reserve[i]=Math.min(resMax(i),(isFinite(reserve[i])?reserve[i]:0)+Math.ceil(resMax(i)/2));ammoW[i]=magOf(i)}ammo=magOf(cw);reloading=false;P.gren=NADES;popup('All ammo refilled','#74c0fc');hud()}});
 }
-function openDebrisIdx(i,remote){
-  const o=DOBJ[i];if(!o||o.open)return;o.open=true;o.grp.visible=false;
+// one payment opens every pile between the same two areas (Neron). doorArea: the areas a pile joins
+const doorArea=o=>o.zones.slice().sort().join('|');
+function clearDoor(o){o.open=true;o.grp.visible=false;
   const bi=boxes.indexOf(o.box);if(bi>=0)boxes.splice(bi,1);const si=shootables.indexOf(o.hit);if(si>=0)shootables.splice(si,1);buildNav(o.box);
-  puff(new THREE.Vector3(o.x,o.dy+1,o.z),0xb07d4f,20,6);sfx('debris',{x:o.x,z:o.z,y:o.dy,v:1.3});callout(o.name.toUpperCase()+' OPEN','#ffd166');
+  puff(new THREE.Vector3(o.x,o.dy+1,o.z),0xb07d4f,20,6)}
+function openDebrisIdx(i,remote){
+  const o=DOBJ[i];if(!o||o.open)return;
+  for(const d of DOBJ)if(!d.open&&doorArea(d)===doorArea(o))clearDoor(d);
+  sfx('debris',{x:o.x,z:o.z,y:o.dy,v:1.3});callout(o.name.toUpperCase()+' OPEN','#ffd166');
 }
 function zoneOpen(z){const op=n=>DOBJ.some(o=>o.open&&o.zones.includes(n));return z==='start'||op(z)||((z==='The Yard'||z==='Sewers')&&(op('The Yard')||op('Sewers')))}
 function setBoards(b,n){n=clamp(n|0,0,6);b.boards=n;b.planks.forEach((p,i)=>{const on=i<n,k=shootables.indexOf(p);p.visible=on;if(on&&k<0)shootables.push(p);else if(!on&&k>=0)shootables.splice(k,1)})} // boards stop bullets
@@ -337,14 +342,14 @@ function updateInteract(){
   else if(el.style.display!=='none')el.style.display='none';
 }
 function useInteract(rep){
-  if(state!=='play'||nearDown||P.dead||P.down)return;if(!curInteract){if(touch.on&&!pad.on&&!rep)toggleFlashlight();return}if(curInteract.power&&!POWER){sfx('deny',{ui:true,j:0});return}const c=curInteract.cost();
+  if(state!=='play'||nearDown||P.dead||P.down||P.koT>0)return;if(!curInteract){if(touch.on&&!pad.on&&!rep)toggleFlashlight();return}if(curInteract.power&&!POWER){sfx('deny',{ui:true,j:0});return}const c=curInteract.cost();
   if(cash>=c){if(curInteract.ask&&curInteract.ask()){if(rep)return;if(!isSure(curInteract)){sure={it:curInteract,k:sureKey(curInteract),t:performance.now()};sfx('ui_tick',{ui:true,j:0});return}}
     sure=null;if(curInteract.use()===false)return;cash-=c;if(c>0)sfx('cash',{ui:true});hud()}else{sfx('deny',{ui:true,j:0});popup('Not enough cash','#ff8fab')}
 }
 const PU=[{id:'ammo',name:'MAX AMMO',col:0x4dabf7,css:'#74c0fc',t:'A'},{id:'insta',name:'INSTA-KILL',col:0xff3b3b,css:'#ff5d73',t:'K'},{id:'dbl',name:'DOUBLE POINTS',col:0xffd166,css:'#ffd166',t:'2x'},{id:'nuke',name:'NUKE',col:0x06d6a0,css:'#06d6a0',t:'N'},{id:'carp',name:'CARPENTER',col:0xb07d4f,css:'#e0a96d',t:'C'},{id:'sale',name:'BOX SALE',col:0xb197fc,css:'#b197fc',t:'$'}];
 const puTex={};
 function maybeDrop(x,z,y=0){
-  if(drops.length>=2||Math.random()>.045)return;spawnDrop(pick(PU.filter(p=>p.id!=='sale'||POWER)),x,z,y,++NID);
+  if(drops.length>=2||Math.random()>.045)return;spawnDrop(pick(PU.filter(p=>p.id!=='sale'||ZB&&ZB.site>=0)),x,z,y,++NID);
 }
 function spawnDrop(p,x,z,y,id){
   if(!puTex[p.id])puTex[p.id]=signTex(64,64,(c)=>{c.fillStyle=p.css;c.fillRect(0,0,64,64);c.fillStyle='#22223b';c.font='bold 34px Fredoka, sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(p.t,32,35)});
@@ -469,9 +474,10 @@ const BOXGUN=(()=>{const M={},U={uC:{value:new THREE.Color(0x35c8ff)}},GL=[.020,
     halo=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));halo.scale.set(1.9,1.2,1);halo.renderOrder=2;p.add(halo);for(const gm of GL){const d=new THREE.Mesh(new THREE.PlaneGeometry(.001,.001),gm);p.add(d)}},
   set(i,won){o.i=i;if(!M[i]){M[i]=o.make(i);if(M[i])par.add(M[i])}for(const k in M)if(M[k])M[k].visible=+k===i;U.uC.value.setHex(won?0xffb020:0x35c8ff);halo.material.color.setHex(won?0xffc04a:0x49cfff);if(won)turn=0},
   tick(dt){if(!ZB.st)return;const k=ZB.st===2?1:1-Math.pow(clamp(ZB.t/3,0,1),2),n=performance.now();turn+=dt;par.position.y=.75+.80*k+Math.sin(n/300)*.04;par.rotation.y=ZB.st===2?Math.sin(turn*.9)*.75:Math.sin(n/260)*.18;GL[0].uniforms.uA.value=.50+.14*Math.sin(n/190);halo.material.opacity=.75+.2*Math.sin(n/190)}};return o})();
-const boxCost=()=>pu.sale>0?10:levelInfo(xp).lv>=15?750:950;
+const BOX_WAVE=3;
+const boxCost=()=>pu.sale>0?750:levelInfo(xp).lv>=15?1200:1500;
 function buildExtras(){
-  { // mystery box: appears once the power is on, moves to a random spot every round, never in the starting area
+  { // mystery box: from round 3, no power needed, moves every round, always behind a door that is still shut
     const grp=new THREE.Group();const lid=new THREE.Group(),gold=new THREE.MeshBasicMaterial({color:0xffd75e,fog:false});lid.position.set(0,.92,-.42);
     for(const[n,to]of[['mb',grp],['ml',lid]]){const m=PROPS.mesh(n,6);m.castShadow=m.receiveShadow=true;to.add(m)}grp.add(new THREE.Mesh(PROPS.R.mq,gold));lid.add(new THREE.Mesh(PROPS.R.mk,gold));grp.add(lid);
     const beam=lightBeam(0xb197fc,4);grp.add(beam);
@@ -509,6 +515,15 @@ function useBox(){
   ZB.gun=pick(bag);ZB.st=1;ZB.t=3;ZB.sw=0;ZB.show.visible=true;sfx('a_creak',{v:9});sfx('drumroll',{ui:true,d:.5,j:0});return true}
 // a spot counts once it can be walked to from where players start, through whatever doors are open
 function boxReachable(b){const T={x:b[1]+Math.sin(b[3])*.9,z:b[2]+Math.cos(b[3])*.9,y:b[4],ND:new Int16Array(GN*NL).fill(-1)};computeField(T);const n=snapWalk(START[0],START[1],0);return n!==null&&T.ND[n]>=0}
+// spots for a new box: behind a shut door, and one door away when there is such a spot, so that one purchase reaches it. All spots once no door hides one
+function boxSpots(){
+  const all=SITES.box.map((b,i)=>i),shut=all.filter(i=>!boxReachable(SITES.box[i])),one=new Set();
+  if(!shut.length)return all;
+  for(const a of new Set(DOBJ.filter(d=>!d.open).map(doorArea))){const ds=DOBJ.filter(d=>!d.open&&doorArea(d)===a&&boxes.includes(d.box));
+    for(const d of ds){boxes.splice(boxes.indexOf(d.box),1);buildNav(d.box)}
+    for(const i of shut)if(!one.has(i)&&boxReachable(SITES.box[i]))one.add(i);
+    for(const d of ds){boxes.push(d.box);buildNav(d.box)}}
+  return one.size?[...one]:shut}
 // put the box at SITES.box[i], or take it off the map with i=-1
 function boxShow(i){
   const o=ZB.o,ob={...o.box},had=ZB.site>=0,bi=boxes.indexOf(o.box),si=shootables.indexOf(o.hit),moved=i!==ZB.site;ZB.site=i;ZB.grp.visible=i>=0&&mode==='zombie';
@@ -520,9 +535,9 @@ function boxShow(i){
 // host or solo picks the spot; co-op clients follow the host's snapshot (net.js)
 function placeBox(reset){
   if(!ZB)return;if(reset){ZB.wave=-1;boxShow(-1)}
-  if(!POWER||mode!=='zombie'||(NET&&!NET.host)||ZB.st||(ZB.wave===wave&&ZB.site>=0))return;
-  let open=SITES.box.map((b,i)=>i).filter(i=>boxReachable(SITES.box[i]));if(open.length>1)open=open.filter(i=>i!==ZB.site);
-  if(!open.length)return;ZB.wave=wave;boxShow(pick(open))}
+  if(wave<BOX_WAVE||mode!=='zombie'||(NET&&!NET.host)||ZB.st||(ZB.wave===wave&&ZB.site>=0))return;
+  const spots=boxSpots(),other=spots.filter(i=>i!==ZB.site);
+  ZB.wave=wave;boxShow(pick(other.length?other:spots))}
 function boxSync(i){if(ZB&&!ZB.st&&i!==ZB.site&&(i<0||SITES.box[i]))boxShow(i)}
 /* escape objective: the host owns it, everyone sees it through the snapshot */
 function objAct(a,i){if(NET&&!NET.host)netSend({t:'ob',a,i});else objDo(a,i);return true}
@@ -594,7 +609,7 @@ function resetExtras(){
   const a=[0,1,2,3,4,5],take=list=>a.splice(a.indexOf(list[Math.floor(Math.random()*list.length)]),1)[0],hi=a.filter(i=>SITES.parts[i][3]>.5);   // the antenna is always upstairs
   obj.picks=[take(hi.length?hi:a),take(a),take(a)];if(ZB){ZB.st=0;ZB.show.visible=false;if(mode==='zombie')placeBox(true);else ZB.site=-1}objShow()}
 /* level rewards */
-const REWARDS=[[2,'+$250 starting cash in Zombies'],[3,'Start with an extra grenade'],[5,'+$250 more starting cash'],[7,'Start Zombies with the Magnum'],[9,'Health regenerates 20% faster'],[12,'Start Zombies with a random perk'],[15,'Mystery box costs $750']];
+const REWARDS=[[2,'+$250 starting cash in Zombies'],[3,'Start with an extra grenade'],[5,'+$250 more starting cash'],[7,'Start Zombies with the Magnum'],[9,'Health regenerates 20% faster'],[12,'Start Zombies with a random perk'],[15,'Mystery box costs $1200']];
 function addXp(n){xp+=n;try{localStorage.setItem('wm-xp',xp)}catch(e){}}
 function saveBest(){const nb=score>bests[mode];if(nb){bests[mode]=score;try{localStorage.setItem(BEST_KEY[mode],score)}catch(e){}}if(wave>bestWave[mode]){bestWave[mode]=wave;try{localStorage.setItem('wm-bestwave-'+mode,wave)}catch(e){}}return nb}
 function applyRewards(){const L=levelInfo(xp).lv;if(mode==='dm')return;if(L>=3)P.gren++;if(L>=9)MOD.regenRate*=1.2;
