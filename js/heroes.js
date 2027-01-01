@@ -19,7 +19,7 @@ const IT={},JSN=u=>fetch(u).then(r=>{if(!r.ok)throw Error(u+' '+r.status);return
 function open(d,im){const raw=Uint8Array.from(atob(d.b),c=>c.charCodeAt(0)).buffer,n=d.n;let o=0;const take=(T,k)=>{const l=k*T.BYTES_PER_ELEMENT,a=new T(raw,o,k);o+=l;return a};
  return{n,p:take(Int16Array,n*3),uv:take(Uint16Array,n*2),l:d.l.map(k=>take(Uint16Array,k)),nr:take(Int8Array,n*6),s:take(Uint8Array,n*9),d:(d.sc||[]).map(k=>({k,a:take(Int8Array,n*3)})),cov:d.cov?Uint8Array.from(atob(d.cov),c=>c.charCodeAt(0)):null,meta:d.meta||{},im,px:new Map()}}
 const NOPIC=/^(hair|head|beard)/;
-const get=n=>{let t=IT[n];if(!t){t=IT[n]={};t.w=Promise.all([again(()=>JSN('models/w-'+n+'.json?v=eaf9fb8e49')),NOPIC.test(n)?null:again(()=>pic('models/w-'+n+'.webp?v=eaf9fb8e49'))]).then(([d,im])=>{t.v=open(d,im);return t.v})}return t};
+const get=n=>{let t=IT[n];if(!t){t=IT[n]={};t.w=Promise.all([again(()=>JSN('models/w-'+n+'.json?v=3eaca23816')),NOPIC.test(n)?null:again(()=>pic('models/w-'+n+'.webp?v=3eaca23816'))]).then(([d,im])=>{t.v=open(d,im);return t.v})}return t};
 // what a look is made of: [item, place in the picture, colour 1, 2, 3]
 const lum=c=>((c>>16&255)*.3+(c>>8&255)*.59+(c&255)*.11)/255,sat=c=>{const a=[c>>16&255,c>>8&255,c&255];return(Math.max(...a)-Math.min(...a))/255};
 function parts(L){const s=LOOK.spec(L),K=[],cls=L.cls,hat=L.hat|0,tr=sat(s.topC)>.30?s.topC:C3[0],trim=lum(s.topC)>.62||sat(s.topC)<.12?C3[0]:C3[1];

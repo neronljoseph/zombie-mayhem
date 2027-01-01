@@ -190,6 +190,23 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
       gl_FragColor=vec4(L<lo||L>hi?A:B,1.);}`);
   // [V28] Very High: finer paint on walls and floors (FINEW above), drawn pictures at four times the size, and the larger zombie pictures
   let fineOn=false;function fine(on){if(on===fineOn)return;fineOn=on;drawnTex.fine(on);ZR.fine(on);if(window.GUNFINE)GUNFINE(on);PROPS.fine(on);const S=new Set();scene.traverse(o=>{const a=o.material;if(a&&!Array.isArray(a)&&a.defines&&'STATICW'in a.defines)S.add(a)});for(const m of S){if(on)m.defines.FINEW='';else delete m.defines.FINEW;m.needsUpdate=true}}
+  // [V37] motion blur for the view: each spot is smeared along the way it moved on screen since the last frame. Only on High and up, only while the view moves; the gun in hand stays sharp.
+  // The length goes by time (about a hundredth of a second), so it looks the same at every frame rate
+  const rtG=mkT(2,2),MB={pv:new THREE.Matrix4(),pp:new THREE.Vector3(),M:new THREE.Matrix4(),I:new THREE.Matrix4(),cp:new THREE.Vector3(),has:false,k:1},
+    smear=SM({c:{value:null},z:{value:rt.depthTexture},M:{value:MB.M},cam:post.uniforms.cam,asp:{value:1},H:{value:600},k:{value:0}},`varying vec2 v;uniform sampler2D c,z;uniform mat4 M;uniform vec2 cam;uniform float asp,H,k;
+    float L(vec2 p){float d=texture2D(z,p).x*2.-1.;return 2.*cam.x*cam.y/(cam.y+cam.x-d*(cam.y-cam.x));}
+    void main(){vec4 o=texture2D(c,v);gl_FragColor=o;float d=texture2D(z,v).x;if(L(v)<1.15)return;
+      vec4 q=M*vec4(vec3(v,d)*2.-1.,1.);vec2 m=(v-(q.xy/q.w*.5+.5))*k*vec2(asp,1.);float l=length(m);
+      vec2 e=min(v,1.-v);m*=smoothstep(.012,.05,min(e.x*asp,e.y));l=length(m);if(l*H<1.)return;m*=min(1.,.045/l)/vec2(asp,1.); // the paper edge stays still
+      float j=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;vec3 s=o.rgb;float n=1.;
+      for(int i=0;i<8;i++){vec2 p=clamp(v+m*((float(i)+.5+j)/8.-.5),.012,.988);float w=step(1.15,L(p));s+=texture2D(c,p).rgb*w;n+=w;}
+      gl_FragColor=vec4(s/n,1.);}`);
+  function blurOn(dt){ // true when this frame needs it; always remembers where the camera was
+    camera.updateMatrixWorld();MB.cp.setFromMatrixPosition(camera.matrixWorld);const jump=MB.cp.distanceToSquared(MB.pp)>2.25;
+    MB.I.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse);MB.M.multiplyMatrices(camera.projectionMatrix,MB.pv).multiply(MB.I); // now on screen -> world -> where it was on the last screen
+    let d=0;for(let i=0;i<16;i++)d=Math.max(d,Math.abs(MB.M.elements[i]/MB.M.elements[15]-(i%5?0:1)));
+    const ok=SET.mb>0&&MB.has&&!jump&&state==='play'&&tier>1&&dt>.001&&dt<.12&&d>2e-4&&!document.body.classList.contains('mobile');
+    MB.pv.copy(camera.matrixWorldInverse);MB.pp.copy(MB.cp);MB.has=true;smear.uniforms.k.value=Math.min(1.2,.0105/Math.max(dt,.001))*(1-.6*adsK)*SET.mb/50;return ok}
   let tier=-1,slow=0,cut=0,frames=0;
   function setTier(){if(GQ.q!==SET.q){GQ.q=SET.q;cut=0;slow=frames=0;tier=-1}GQ.cut=cut;const U=ULTRA(),base=SET.q==='low'?0:SET.q==='medium'?1:SET.q==='ultra'&&(U||cut)?3:2,t=Math.max(0,base-cut);if((U||t!==tier)&&Math.abs(renderer.getPixelRatio()-pixRatio())>.01)renderer.setPixelRatio(pixRatio());if(t===tier)return;tier=t;
     LS.visible=U;FX.clutter(U);fine(U);
@@ -206,7 +223,8 @@ float s=floor(t*7.),D=L(v),cl=smoothstep(.75,1.6,D); // lines sit exactly on the
     renderer.setRenderTarget(rt);renderer.render(scene,camera);
     if(!INK){blur.uniforms.c.value=rt.texture;blur.uniforms.th.value=.80;blur.uniforms.d.value.set(5/W,0);pass(blur,bA);blur.uniforms.c.value=bA.texture;blur.uniforms.th.value=0;blur.uniforms.d.value.set(0,5/H);pass(blur,bB);blur.uniforms.c.value=bB.texture;blur.uniforms.d.value.set(9/W,0);pass(blur,bA)}
     const u=post.uniforms;u.px.value.set(1/W,1/H);u.cam.value.set(camera.near,camera.far);u.t.value=now/1000;u.im.value=FX.impact;u.w.value=Math.max(1,H/800);
-    if(ULTRA()){if(rtF.width!==W||rtF.height!==H)rtF.setSize(W,H);soft.uniforms.px.value.set(1/W,1/H);pass(post,rtF);pass(soft,null)}else pass(post,null);ZA.post();
+    const mb=blurOn(dt),U=ULTRA();if((mb||U)&&(rtF.width!==W||rtF.height!==H))rtF.setSize(W,H);if(mb&&U&&(rtG.width!==W||rtG.height!==H))rtG.setSize(W,H);if(mb){const b=smear.uniforms;b.c.value=(U?rtG:rtF).texture;b.asp.value=W/H;b.H.value=H}
+    if(U){soft.uniforms.px.value.set(1/W,1/H);pass(post,rtF);pass(soft,mb?rtG:null)}else pass(post,mb?rtF:null);if(mb)pass(smear,null);ZA.post();
   }
   return{style,frame,get tier(){return tier}};
 })();
@@ -863,10 +881,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=eaf9fb8e49');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=eaf9fb8e49'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=3eaca23816');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+'z-'+(m.pic||m.k)+'.webp?v=3eaca23816'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=eaf9fb8e49'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.onerror=()=>{m.ask=0};im.src=DIR+'z-'+m.k+'-fine.webp?v=3eaca23816'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -1283,7 +1301,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=eaf9fb8e49'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=3eaca23816'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows

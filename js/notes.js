@@ -4,6 +4,10 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2026-12-31-motionblur',title:'Motion blur and a better beard',date:'December 31, 2026',at:'2027-01-01T00:39Z',items:[
+  'The view blurs a little when you turn fast. Your gun stays sharp.',
+  'Settings, Visuals has a Motion blur slider, from 0% (off) to 100%. It works on High and Very High.',
+  'The full beard is redone.']},
 {id:'2027-01-01-fps',title:'Frame rate counter',date:'January 1, 2027',at:'2027-01-01T00:35Z',items:[
   'Turn on Frame rate counter under Settings, Visuals to see how smoothly the game runs and which graphics quality is in use.']},
 {id:'2026-12-31-smoother',title:'Smoother on every map',date:'December 31, 2026',at:'2027-01-01T00:28Z',items:[
