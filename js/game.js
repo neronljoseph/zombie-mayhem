@@ -123,7 +123,8 @@ function update(dt){
   if(shake>0){camera.position.x+=rr(-1,1)*shake*.18;camera.position.y+=rr(-1,1)*shake*.18;shake=Math.max(0,shake-dt*2.5)}
   P.roll+=((-fx*.022*(1-adsK))+(P.slideT>0?.05:0)-P.roll)*Math.min(1,dt*8);
   camera.rotation.set(P.pitch,P.yaw,P.roll+.2*P.downK);
-  {const k=koK();if(k){const l=P.koLand===undefined?-1:KO_T-P.koT-P.koLand,up=l<0?.5:.42+.3*Math.max(0,1-l*4);
+  if(P.koT>0&&P.koT<=KO_RISE){const q=GETUP.eye(1-P.koT/KO_RISE);camera.position.y+=q.y;camera.rotation.set(P.pitch+(q.p-P.pitch)*q.w,P.yaw,P.roll+q.r*(P.koSide||1))}   // [V49] getting up: sit, lean on a hand, kneel, stand
+  else{const k=koK();if(k){const l=P.koLand===undefined?-1:KO_T-P.koT-P.koLand,up=l<0?.5:.42+.3*Math.max(0,1-l*4);
     camera.position.y+=-1.25*k+(l>=0?Math.abs(Math.sin(Math.min(Math.PI,l*9)))*.14:0);camera.rotation.set(P.pitch+(up-P.pitch)*Math.min(1,k*1.8),P.yaw,P.roll+.42*(P.koSide||1)*k)}}   // thrown and floored: sky, thud, looking up
   P.sprintK+=((sprinting&&spd>6?1:0)-P.sprintK)*Math.min(1,dt*6);
   // gun

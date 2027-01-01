@@ -507,7 +507,28 @@ function barrelBetween(e){const dx=TP.x-e.x,dz=TP.z-e.z,l=dx*dx+dz*dz;if(l>16||l
 // every melee hit lands through here, on the frame the swing connects; FOREMAN_WIND is how long his swing takes to get there
 const FOREMAN_WIND=.6;
 // thrown by the pole like a blasted zombie (same flight: gravity 9.8, about 4 m back): KO_T seconds from the hit to standing (no moving or fighting, nothing can hurt you), then KO_SAFE more seconds to get clear
-const KO_T=2.7,KO_RISE=.8,KO_SAFE=2,KO_FLY=.8;
+const KO_T=2.7,KO_RISE=1.25,KO_SAFE=2,KO_FLY=.8,ZDOWN=1.95,ZRISE=1.05;   // ZDOWN: how long a zombie bowled over by a mega stays down, the last ZRISE of it getting up
+/* [V49] getting up off your back, one motion for teammates and zombies: sit up on both hands, tuck one foot under and lean on a hand, kneel, stand.
+   GETUP.pose(u 0-1, sizes of the legs, o) gives the torso pitch rx, the hips (y, z from where they will stand), leg and knee angles, arms, head. Feet and hips are placed in metres and the legs bend to reach.
+   o: y0 hips off the floor while lying, back how far behind the spot the hips lie (zombies fall back from their feet, players land on the spot), arms [angle,elbow,out]x2 while lying */
+const GETUP=(()=>{
+  const T=[0,.24,.46,.68,.85,1],      // lying, sitting, leaning on a hand, kneeling, pushing up, standing
+    HYK=[.17,.17,.36,.53,.76,.941],HZ=[-.14,-.14,-.03,.0,.04,0],RX=[-1.5,-.5,.42,.36,.42,.03],
+    FZ=[[.80,.34,-.20,-.42,-.30,0],[.80,.46,.30,.28,.20,0]],FY=[[.10,.02,.07,.15,.08,0],[.10,0,0,0,0,0]],
+    AR=[[0,.75,-.72,-.35,-.25,-.1],[0,.95,-1.0,-.95,-.65,-.1]],EL=[[0,-.15,-.12,-.3,-.35,-.25],[0,-.1,-.85,-.75,-.4,-.25]],OU=[[0,.3,.42,.2,.15,.1],[0,.3,.05,.05,.1,.1]],
+    HX=[-.1,.35,.1,-.15,-.3,0],TW=[0,.1,.28,.1,0,0];
+  // smooth through the keys (cubic with slopes from the neighbours), never past them where a key is a peak
+  const at=(K,u,v0)=>{let i=0;while(i<T.length-2&&u>T[i+1])i++;const k=j=>j===0&&v0!==undefined?v0:K[j],s=j=>{if(j<=0||j>=T.length-1)return 0;const a=(k(j)-k(j-1))/(T[j]-T[j-1]),b=(k(j+1)-k(j))/(T[j+1]-T[j]);return a*b<=0?0:2*a*b/(a+b)},h=T[i+1]-T[i],x=clamp((u-T[i])/h,0,1),x2=x*x,x3=x2*x;
+    return(2*x3-3*x2+1)*k(i)+(x3-2*x2+x)*h*s(i)+(3*x2-2*x3)*k(i+1)+(x3-x2)*h*s(i+1)};
+  const ss=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
+  function pose(u,d,o){const q=d.HY/.941,bk=(o.back||0),hip=1-ss(.34,.95,u),st=[1-ss(.48,.66,u),1-ss(.70,.90,u)];   // the hips glide forward over the stepping feet
+    const r={u,rx:at(RX,u),y:at(HYK,u,(o.y0||.17)/q)*q,z:at(HZ,u)*q-bk*hip,leg:[],knee:[],arm:[],el:[],out:[],hx:at(HX,u),tw:at(TW,u)};
+    for(const m of[0,1]){const lift=Math.sin(Math.PI*st[m])*.07*(bk?1:0),fz=at(FZ[m],u)*q-bk*st[m],fy=(at(FY[m],u)+lift)*q+(d.ah||0),dy=fy-r.y,dz=fz-r.z,D=clamp(Math.hypot(dy,dz),Math.abs(d.L1-d.L2)+.12,d.L1+d.L2-.003),ph=Math.atan2(-dz,-dy),a=Math.acos(clamp((d.L1*d.L1+D*D-d.L2*d.L2)/(2*d.L1*D),-1,1)),k=Math.PI-Math.acos(clamp((d.L1*d.L1+d.L2*d.L2-D*D)/(2*d.L1*d.L2),-1,1));
+      r.leg[m]=ph-a-r.rx;r.knee[m]=k;const A=o.arms[m];r.arm[m]=at(AR[m],u,A[0]);r.el[m]=at(EL[m],u,A[1]);r.out[m]=at(OU[m],u,A[2])}
+    return r}
+  // your own eyes on the way up: height below standing, where you look, lean. Ends on your own view
+  const EY=[-1.25,-.86,-.66,-.42,-.17,0],EP=[.42,-.05,-.72,-.5,-.2,0],EW=[1,1,1,.85,.45,0],ER=[.42,.24,.2,-.05,-.05,0];
+  return{pose,eye:u=>({y:at(EY,u),p:at(EP,u),w:at(EW,u),r:at(ER,u)})}})();
 function knockDown(sx,sz){P.koF=P.air&&P.j0!==undefined?P.j0:P.y;P.koT=KO_T;invulnT=Math.max(invulnT,KO_T+KO_SAFE);P.slideT=0;reloading=false;mapHold(false);shake=.9;
   const dx=P.x-sx,dz=P.z-sz,d=Math.hypot(dx,dz)||1,f=4.4+Math.random()*.8;P.vx=dx/d*f;P.vz=dz/d*f;P.vy=4.1;P.air=true;P.j0=P.y;P.koYaw=Math.atan2(dx,dz);P.koLand=undefined;P.koSide=Math.random()<.5?-1:1;koShow(true)}
 // 0 standing, 1 flat on the floor
@@ -539,7 +560,7 @@ function megaMove(e,dt,d,dx,dz,same){const face=Math.atan2(dx,dz);e.leapCd-=dt;
     if(to){e.mgP=2;const A=leapArc(e,to[0],to[1]);e.lp={t:0,T:A.T,hop:A.hop,x0:e.x,z0:e.z,y:e.y,x1:to[0],z1:to[1],ry:Math.atan2(to[0]-e.x,to[1]-e.z)};e.leapCd=rr(17,24);e.rushCd=Math.max(e.rushCd||0,4);const m={x:R1(to[0]),y:R1(e.y),z:R1(to[1]),i:e.id,T:+A.T.toFixed(2)};startSlam(m.x,m.y,m.z,m.i,m.T);if(NET)netSend({t:'sl',...m});return[0,0,e.lp.ry,0]}
     e.mgP=0;if(e.mgN===2)e.leapCd=rr(3,5);e.rushT=1.5;e.rdx=dx/d;e.rdz=dz/d;return null}
   if(e.mgP===2){const L=e.lp,u=clamp(((L.t+=dt)-MG.up)/(L.T-MG.up),0,1);e.x=L.x0+(L.x1-L.x0)*u;e.z=L.z0+(L.z1-L.z0)*u;e.y=L.y+4*L.hop*u*(1-u);e.vy=0;e.kb=null;
-    if(u>=1){e.y=L.y;e.lp=null;e.mgP=3;e.mgT=MG.rest;for(const o of enemies){if(o===e||!o.zombie||o.tough||o.hound||o.kind==='crawl'||o.bar||o.jmp||o.clb||o.downT>0||Math.abs(o.y-e.y)>1)continue;const ox=o.x-e.x,oz=o.z-e.z,od=Math.hypot(ox,oz)||.01;if(od<2.6){o.downT=1.5;o.kb=[ox/od*1.8,oz/od*1.8];o.atkT=0}}}
+    if(u>=1){e.y=L.y;e.lp=null;e.mgP=3;e.mgT=MG.rest;for(const o of enemies){if(o===e||!o.zombie||o.tough||o.hound||o.kind==='crawl'||o.bar||o.jmp||o.clb||o.downT>0||Math.abs(o.y-e.y)>1)continue;const ox=o.x-e.x,oz=o.z-e.z,od=Math.hypot(ox,oz)||.01;if(od<2.6){o.downT=ZDOWN;o.kb=[ox/od*1.8,oz/od*1.8];o.atkT=0}}}
     return[0,0,L.ry,0]}
   if(e.mgP===3){e.mgT-=dt;if(e.mgT>0)return[0,0,e.g.rotation.y,0];e.mgP=0;e.atkCd=.5}
   return null}
@@ -549,7 +570,7 @@ function zombieThink(e,dt,d,dx,dz){
   if(e.hound)return houndThink(e,dt,d,dx,dz);
   if(e.bar)return windowThink(e,dt,d,dx,dz);
   if(!(e.downT>0)&&tryDrop(e))return jumpThink(e,0);
-  if(e.downT>0){e.downT-=dt;const k=e.downT>.55?Math.min(1,(1.5-e.downT)/.22):Math.max(0,e.downT/.55);e.crawl=-k;e.g.rotation.x=-k*Math.PI/2;e.atkT=0;e.rushT=e.windT=0;
+  if(e.downT>0){e.downT-=dt;const k=e.downT>ZRISE?Math.min(1,(ZDOWN-e.downT)/.22):Math.max(0,e.downT/ZRISE);e.crawl=-k;e.g.rotation.x=-k*Math.PI/2;e.atkT=0;e.rushT=e.windT=0;
     if(e.downT<=0){e.crawl=0;e.g.rotation.x=0}return[0,0,e.g.rotation.y,0]}
   if(e.boss){e.slamCd-=dt;if(e.slamT>0){e.slamT-=dt;return[0,0,e.g.rotation.y,0]}
     if(e.slamCd<=0&&d<7&&Math.abs(TP.y-e.y)<1.5&&!(e.rushT>0&&d>3)){e.slamCd=rr(6,9);e.slamT=1.1;e.atkT=e.rushT=0;startSlam(e.x,e.y,e.z);if(NET)netSend({t:'sl',x:R1(e.x),y:R1(e.y),z:R1(e.z)});return[0,0,Math.atan2(dx,dz),0]}}
@@ -576,7 +597,7 @@ function zombieThink(e,dt,d,dx,dz){
     if(e.rushT>0){
       e.rushT-=dt;const tx=dx/d,tz=dz/d,st=Math.min(1,dt*(e.tough?1.6:6));e.rdx+=(tx-e.rdx)*st;e.rdz+=(tz-e.rdz)*st;const rl=Math.hypot(e.rdx,e.rdz)||1;e.rdx/=rl;e.rdz/=rl;
       if(e.tough)for(const o of enemies){if(o===e||!o.zombie||o.tough||o.hound||o.kind==='crawl'||o.bar||o.downT>0||Math.abs(o.y-e.y)>1)continue;const ox=o.x-e.x,oz=o.z-e.z,od=Math.hypot(ox,oz)||.01;
-        if(od<1.5*e.s){o.downT=1.5;o.kb=[(ox/od+e.rdx)*1.4,(oz/od+e.rdz)*1.4];o.atkT=0;sfx('smack',{x:o.x,z:o.z,y:o.y});puff(new THREE.Vector3(o.x,o.y+.6,o.z),0xbfb3a1,6,3)}}
+        if(od<1.5*e.s){o.downT=ZDOWN;o.kb=[(ox/od+e.rdx)*1.4,(oz/od+e.rdz)*1.4];o.atkT=0;sfx('smack',{x:o.x,z:o.z,y:o.y});puff(new THREE.Vector3(o.x,o.y+.6,o.z),0xbfb3a1,6,3)}}
       if(d<reach){e.rushT=0;e.atkT=e.tough?.3:.2}
       return[e.rdx,e.rdz,Math.atan2(e.rdx,e.rdz),(e.tough?2.7:e.stage>=2?2.3:1.75)*e.spdMul]}
     if(e.rushCd<=0&&open&&d>reach+.6&&d<(e.tough?10:e.stage>=2?4.5:6.5)){

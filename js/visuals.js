@@ -93,7 +93,7 @@ ${MERGED?`   #ifndef USE_MAP
     if(p>0&&e>R.length&&B.includes('if ( directLight.visible && receiveShadow )'))C.lights_fragment_begin=A+B+S.slice(e);else console.warn('VIS: light shortcut not applied')}
   const nzR=new THREE.WebGLRenderTarget(1024,1024,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,wrapS:THREE.RepeatWrapping,wrapT:THREE.RepeatWrapping,format:THREE.RGBAFormat,type:renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:false});nzR.texture.clone=()=>nzR.texture;
   for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.nzT={value:nzR.texture};
-  if(MERGED){const sfX=new THREE.TextureLoader().load('models/mix/surf.webp?v=4dab81d5c5');sfX.wrapS=sfX.wrapT=THREE.RepeatWrapping;sfX.anisotropy=8;sfX.clone=()=>sfX;for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.sfT={value:sfX}}
+  if(MERGED){const sfX=new THREE.TextureLoader().load('models/mix/surf.webp?v=ec4c7695dc');sfX.wrapS=sfX.wrapT=THREE.RepeatWrapping;sfX.anisotropy=8;sfX.clone=()=>sfX;for(const k of['toon','physical'])THREE.ShaderLib[k].uniforms.sfT={value:sfX}}
   // --- atmosphere per zone (read every frame by updateEnv)
   Object.assign(ENV.in,MERGED?{bg:0x6f7d96,n:6,f:58,h:.34,s:.10}:{bg:0x2b2c4a,n:12,f:70,h:.30});Object.assign(ENV.dark,{bg:0x1f2440,n:7,f:44,h:.22});Object.assign(ENV.out,{bg:0x3b4a78,n:22,f:140,h:.40,s:.36});
   Object.assign(HOUND_ENV.in,{bg:0x25304a,n:8,f:42,h:.26});Object.assign(HOUND_ENV.dark,{bg:0x1f2a40,n:6,f:34,h:.22});Object.assign(HOUND_ENV.out,{bg:0x2c3a58,n:12,f:80,h:.34});
@@ -793,8 +793,19 @@ const ZA=(()=>{
   const CAD={crawl:5.8,sprint:1.5,slow:5.2};
   function pose(e,dt){if(!e.kind)return pose_(e,dt);const a=e.za||init(e),t=e.t,d=Math.min(.5,Math.hypot(e.x-a.px,e.z-a.pz));a.ph2=(a.ph2===undefined?a.ph:a.ph2)+d*CAD[e.kind];
     if(e.kind==='crawl'){snap(e);crawl(e,a,dt,d);return}if(!e.clp)e.t=a.ph2;pose_(e,dt);e.t=t}
+  // [V49] bowled over by a mega: thrown flat on the back, then the shared getting-up motion. e.crawl runs 0 to -1 going down and back to 0 coming up, on every screen
+  function floored(e,a,dt){const f=Math.min(1,-e.crawl),G=e.g,s=e.s||1,sp=a.sp;if(f>.97)a.flat=1;dt=Math.max(.001,Math.min(.05,dt));a.gr=[G.rotation.x,G.position.x,G.position.z];a.px=e.x;a.pz=e.z;a.k=0;const yaw=G.rotation.y,n=Math.sin(a.t*13);
+    const HY=.941,L=[[-2.3,-.3,.75],[-2.0,-.4,.95]];let q;
+    if(a.flat)q=GETUP.pose(1-f,{HY,L1:.416,L2:.525},{y0:.19,back:.80,arms:L});
+    else{const u=f*(1-f)*4;q={rx:-1.5*f,y:HY*Math.cos(1.5*f)+.13*f,z:-HY*Math.sin(1.5*f),leg:[-.9*u,-.35*u],knee:[.2+.9*u,.1+.4*u],arm:[-1.3-f,-1.1-.9*f],el:[-.5,-.4],out:[.4+.35*f,.4+.55*f],hx:.45*u,tw:0}}
+    G.rotation.x=q.rx;G.position.y=e.y+(q.y-HY*Math.cos(q.rx))*s;const z=(q.z-HY*Math.sin(q.rx))*s;G.position.x=e.x+Math.sin(yaw)*z;G.position.z=e.z+Math.cos(yaw)*z;if(e.wrists&&e.wrists.length)PO.rest(e);
+    const B=e.body,w=a.flat?16:13,ar=[],el=[],oo=[];B.rotation.set(0,0,0);B.position.set(0,0,0);
+    for(const m of[0,1]){e.legs[m].rotation.x=q.leg[m];e.legs[m].rotation.z=(m?1:-1)*.07;e.knees[m].rotation.x=q.knee[m];ar[m]=spring(sp,'a'+m,q.arm[m],w,.6,dt);el[m]=Math.min(.05,spring(sp,'e'+m,q.el[m],w,.5,dt));oo[m]=spring(sp,'o'+m,q.out[m],w,.6,dt)}
+    const bend=a.flat?.18*Math.sin(Math.PI*Math.min(1,(1-f)*1.1)):.35*f*(1-f)*4;
+    apply(e,spring(sp,'bx',bend,14,.6,dt),spring(sp,'by',q.tw*1.2,12,.5,dt),spring(sp,'bz',0,12,.5,dt),ar,oo,el,spring(sp,'hx',q.hx,10,.35,dt),spring(sp,'hy',-q.tw*.5,8,.3,dt),spring(sp,'hz',a.flat?.25*Math.sin(Math.PI*(1-f)):0,7,.25,dt),1);return true}
   function pose_(e,dt){
     const a=e.za||init(e),sp=a.sp;snap(e);dt=Math.max(.001,Math.min(.05,dt));a.t+=dt;
+    if(e.crawl<0&&!e.clp&&floored(e,a,dt))return;if(!e.crawl)a.flat=0;
     const menu=menuZ.includes(e),special=!!e.clp||(e.crawl||0)!==0;a.k+=((special?0:1)-a.k)*Math.min(1,dt*9);if(special&&e.clp)a.k=Math.min(a.k,.25);const k=a.k;
     const v=Math.hypot(e.x-a.px,e.z-a.pz)/dt;a.px=e.x;a.pz=e.z;a.mv+=((menu?(e.chase?1:.45):Math.min(1,v/(e.runner?3.4:1.5)))-a.mv)*Math.min(1,dt*7);const mv=a.mv;
     let dy=e.g.rotation.y-a.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));a.yaw=e.g.rotation.y;const turn=Math.max(-3,Math.min(3,dy/dt));
@@ -937,10 +948,10 @@ const ZR=(()=>{
         const A=(k,a,s,z)=>g.setAttribute(k,new THREE.BufferAttribute(a,s,z));A('position',pos,3);A('normal',nor,4,true);A('uv',U,2,true);A('tint',tint,4,true);A('iw',iw,1,true);A('skinIndex',si,4);A('skinWeight',sw,4,true);g.setIndex(new THREE.BufferAttribute(I,1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);return g});
       M[h.k]={k:h.k,J,geo,tex:null};out.push(M[h.k])}return out}
   // plain JSON holding base64: .bin files are not served to every visitor
-  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=4dab81d5c5');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
-  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+MERGEP('z-'+(m.pic||m.k))+'.webp?v=4dab81d5c5'});
+  const shapes=async n=>{const r=await fetch(DIR+n+'.json?v=ec4c7695dc');if(!r.ok)throw 0;const t=atob((await r.json()).b),a=new Uint8Array(t.length);for(let i=0;i<t.length;i++)a[i]=t.charCodeAt(i);return a.buffer};
+  const picture=m=>new Promise((yes,no)=>{const im=new Image();im.onload=()=>{const t=m.tex=new THREE.Texture(im);t.flipY=false;t.anisotropy=4;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;yes()};im.onerror=()=>no(new Error(m.k));im.src=DIR+MERGEP('z-'+(m.pic||m.k))+'.webp?v=ec4c7695dc'});
   // [V28] pictures of twice the size, fetched only while the Very High level is on
-  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+MERGEP('z-'+m.k+'-fine')+'.webp?v=4dab81d5c5'};
+  let fineZ=false;const fineOne=m=>{if(!m.tex||m.pic)return;const put=im=>{if(im&&m.tex.image!==im){m.tex.image=im;m.tex.anisotropy=fineZ?8:4;m.tex.needsUpdate=true}};if(!m.low)m.low=m.tex.image;if(!fineZ)return put(m.low);if(m.high)return put(m.high);if(m.ask)return;m.ask=1;const im=new Image();im.onload=()=>{const on=()=>{m.high=im;m.ask=0;if(fineZ)put(im)};im.decode?im.decode().then(on,on):on()};im.onerror=()=>{m.ask=0};im.src=DIR+MERGEP('z-'+m.k+'-fine')+'.webp?v=ec4c7695dc'};
   const fine=on=>{fineZ=on;if(ready)Object.values(M).forEach(fineOne)};
   function material(m){const t=new THREE.MeshToonMaterial({color:0xffffff,gradientMap:grad,map:m.tex,side:THREE.DoubleSide,skinning:true});
     t.onBeforeCompile=s=>{s.vertexShader='attribute vec4 tint;varying vec3 vT;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvT=tint.rgb;');
@@ -1330,10 +1341,23 @@ const WA=(()=>{
   }
   const CX=new THREE.Color(),mR=new THREE.Matrix4();
   // a spare right arm for things held without a gun (knife): parent sits under the camera, pose() is called every frame
-  function arm(par){const H=mkH(1,'tight');par.add(H.h,H.a,H.b);const M=new THREE.Matrix4();return{H,show(v){H.h.visible=H.a.visible=H.b.visible=v},pose(p,r,kind='tight',sh=[.3,-.42,.1],el=[.75,-.6,.1]){M.identity();for(let o=par;o&&o!==camera;o=o.parent){o.updateMatrix();M.premultiply(o.matrix)}IM.copy(M).invert();const h=hi;hi=1;place(H,p,r,kind,1,[sh,el]);hi=h}}}
+  // [V49] flat on the floor (palm down, fingers away from you, thumb inside) and round the edge of a tablet (edge at x 0, screen side z 0, fingers behind, thumb in front). Right hands; units of 10 cm
+  WR.palm=[0,.24,.66];FG.palm=()=>{const G=[[[-.17,.13,.02],.125,[-.1,.16,.42],.14,.08],[[.19,.12,.04],.12,[.1,.16,.42],.14,.08],[[0,.14,.3],.16,[0,.22,.6],.17,.1],[[-.2,.14,.3],.11,[-.43,.11,.08],.095,.06]],K=[[[-.43,.11,.08],.088,[-.53,.08,-.16],.07,.02]];
+    [[-.28,.02,.80],[-.095,-.04,.90],[.09,-.03,.84],[.26,.05,.66]].forEach(([x,z,l],i)=>{const q=[.088,.092,.088,.078][i],b=x*1.28;G.push([[x,.12,z],q+.014,[(x+b)/2,.125,z-l*.45],q+.004,.04]);K.push([[(x+b)/2,.125,z-l*.45],q-.004,[b,.075,z-l],q-.02,.02])});return merge([[G,0,GLV,.042,(x,y,z,nx,ny)=>ny<-.2?.5:1],[K,0,SKIN,.038]])};
+  WR.pad=[.44,-.62,-.24];FG.pad=()=>{const G=[[[.27,.24,-.30],.125,[.30,-.22,-.28],.15,.08],[[.28,0,-.3],.14,[.40,-.5,-.25],.155,.1],[[.32,-.28,-.18],.14,[.25,-.04,.0],.118,.07],[[.25,-.04,.0],.116,[.13,.10,.075],.104,.03]],K=[[[.13,.10,.075],.094,[-.02,.235,.085],.096,.03],[[-.02,.235,.085],.096,[-.05,.27,.082],.084,.02]];
+    for(let i=0;i<4;i++){const y=.30-i*.185,q=[.088,.092,.088,.078][i];G.push([[.26,y,-.30],q+.02,[-.02,y+.02,-.33],q,.04]);K.push([[-.02,y+.02,-.33],q-.004,[-.38,y+.05,-.25],q-.018,.02])}return merge([[G,0,GLV,.042],[K,0,SKIN,.038]])};
+  function arm(par,side=1){const H=mkH(side,'tight');par.add(H.h,H.a,H.b);const M=new THREE.Matrix4();return{H,show(v){H.h.visible=H.a.visible=H.b.visible=v},pose(p,r,kind='tight',sh=[.3,-.42,.1],el=[.75,-.6,.1]){M.identity();for(let o=par;o&&o!==camera;o=o.parent){o.updateMatrix();M.premultiply(o.matrix)}IM.copy(M).invert();const h=hi;hi=1;place(H,p,r,kind,1,[sh,el]);hi=h}}}
   LOOK.on.push(L=>paint(LOOK.spec(L||LOOK.PRE[0][1])));paint(LOOK.spec(LOOK.mine||LOOK.PRE[0][1]));
   return{arm,tick,SP,X,K,F,SW,RN,RUN,paint}
 })();
+/* ---------- [V49] your own hand on the floor while you get up after being knocked down ---------- */
+{const g=new THREE.Group(),A=[WA.arm(g,-1),WA.arm(g,1)],t0=WA.tick,v=new THREE.Vector3(),q=new THREE.Quaternion(),yq=new THREE.Quaternion(),e=new THREE.Euler(),up=new THREE.Vector3(0,1,0),sm=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};camera.add(g);g.visible=false;
+ for(const s of[-1,1]){A[s>0?1:0].pose([0,-1,0],[0,0,0],'palm')}
+ WA.tick=dt=>{t0(dt);if(P.koT>.35)gun.visible=false;const u=P.koT>0&&P.koT<=KO_RISE&&!P.dead&&state==='play'?1-P.koT/KO_RISE:-1,w=u<0?0:sm(.22,.38,u)*(1-sm(.60,.76,u));g.visible=w>0;if(!w)return;
+  const s=(P.koSide||1)>0?-1:1,h=A[s>0?1:0];A[0].show(s<0);A[1].show(s>0);
+  // a spot on the floor ahead and to the side you lean to; the hand comes down to it, takes the weight and pushes off
+  const fw=.56,sd=.20*s,sn=Math.sin(P.yaw),cs=Math.cos(P.yaw);v.set(P.x-sn*fw+cs*sd,P.y+.016+.22*(1-w),P.z-cs*fw-sn*sd);camera.updateMatrixWorld();camera.worldToLocal(v);v.y-=(1-w)*.35;
+  yq.setFromAxisAngle(up,P.yaw-s*.25);q.copy(camera.quaternion).invert().multiply(yq);e.setFromQuaternion(q);h.pose([v.x,v.y,v.z],[e.x,e.y,e.z],'palm',[.34*s,-.46,.16],[.6*s,-.5,.5])}}
 /* ---------- [V13] teammates: the four survivor models over the old blocky one (its boxes stay, unseen, as the hit shapes) ---------- */
 /* ---------- [C5] guns you aren't holding stay on the body: hips for small ones, behind the shoulders or across the back for long ones ---------- */
 const CARRY=(()=>{
@@ -1419,7 +1443,7 @@ let LATER=null;{const HIDE=new THREE.MeshBasicMaterial({visible:false}),V=(x,y,z
 const HEROES=()=>SV&&typeof HERO!=='undefined'&&HERO.ready;
 let SV=null;const HUMAN=(L,q)=>{if(HEROES())try{return HERO.make(L,q)}catch(e){console.warn('hero',e)}const h=ZM.human(L,q);h.root.traverse(o=>o.layers.set(31));return h};   // [V24] never the older bodies: a player is not drawn until the new one is loaded
 function SVON(){for(const f of SVON.on)try{f()}catch(e){console.warn('survivors',e)}}SVON.on=[];
-for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=4dab81d5c5'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
+for(const n of['survivors','heroes']){let k=0;const add=()=>{const s=document.createElement('script');s.src='js/'+n+'.js?v=ec4c7695dc'+(k?'&r='+k:'');s.onerror=()=>{if(++k===3)console.warn(n+'.js: still trying');setTimeout(add,Math.min(10000,1500*k))};document.head.appendChild(s)};add()}
 const DRESS=(()=>{
   const TABS=[['cls','Class'],['body','Body'],['hair','Hair'],['face','Face'],['clothes','Clothes'],['gear','Gear']],
     PIC={sex:'full',build:'full',tall:0,hair:'head',beard:'head',face:'head',mark:'head',eyew:'head',top:'chest',leg:'legs',shoe:'feet',hat:'head',glove:0,gear:'back'}; // which part a picture shows

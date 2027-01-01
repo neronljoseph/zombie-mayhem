@@ -44,11 +44,12 @@ function rewardTick(dt){
   const t='Your reward: pick a bonus ('+Math.ceil(REW.t)+'s)';if(REW.el.firstChild.textContent!==t)REW.el.firstChild.textContent=t}
 // The map [C5, Z78]: an item you scroll to after your guns. Everyone gets it and sees their teammates, up or down. The Student
 // also sees everything that can be bought or used except doors, and power-ups on the ground. 30 s of battery each round, used only while held.
-const MINI={held:false,t:0,wave:0,c:null,bg:null,at:0,box:null,r:null};
+const MINI={held:false,t:0,wave:0,c:null,bg:null,at:0,r:null};
 const mapCan=()=>mode==='zombie'&&!P.dead&&!P.down;
 function mapHold(on){
   if(on===MINI.held||on&&!mapCan())return;MINI.held=on;
-  if(on){reloading=false;burstN=0;MINI.at=0;gun.visible=false}else{gun.visible=true;if(MINI.box)MINI.box.style.display='none';swapT=.2;hud()}
+  document.body.classList.toggle('map',on);
+  if(on){reloading=false;burstN=0;MINI.at=0;PAD.now();gun.visible=false}else{gun.visible=true;swapT=.2;hud()}
   sfx('swap',{dry:true})}
 // called first by switchTo (weapons.js): the map sits after the last gun. true = handled here
 function mapSwitch(i,dir){
@@ -77,41 +78,61 @@ const miniMates=()=>NET?[...rps.values()].filter(r=>!r.dead):[];
 function miniHud(){$('ammoname').textContent='Map';$('ammotxt').textContent=Math.ceil(MINI.t)+'s';$('ammosub').textContent='battery'}
 // hud() writes the gun's name and ammo back whenever anything changes: put the map's text back at once, or the two flash
 {const h=hud;hud=()=>{h();if(MINI.held)miniHud()}}
+/* [V49] the map is a tablet held in both hands. PAD.scr is its screen, drawn as a picture 15 times a second while it is up; the group hangs under the camera like the gun does */
+const PAD=(()=>{
+  const g=new THREE.Group(),W=.262,H=.186,c=document.createElement('canvas');c.width=1024;c.height=704;const tx=new THREE.CanvasTexture(c);tx.anisotropy=4;tx.generateMipmaps=false;tx.minFilter=THREE.LinearFilter;
+  const slab=(w,h,r,d,bv)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);const q=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:2,curveSegments:5});return q};
+  const add=(geo,m,x,y,z,o)=>{const q=new THREE.Mesh(geo,m);q.position.set(x,y,z);q.castShadow=false;g.add(q);if(o){const k=new THREE.Mesh(geo,outlineMat);k.scale.set(1+.0044/W,1+.0044/H,1.1);k.position.z=-.0006;q.add(k)}return q};
+  const shell=toon(0x3d405b),face=toon(0x14152b),grip=toon(0xff922b);
+  add(slab(W-.006,H-.006,.016,.009,.003),shell,0,0,-.0135,1);                       // body
+  add(slab(W-.018,H-.016,.010,.001,.0006),face,0,0,-.0015);                            // glass
+  for(const sx of[-1,1])for(const sy of[-1,1])add(slab(.030,.030,.011,.013,.0025),grip,sx*(W/2-.014),sy*(H/2-.014),-.0155,0); // rubber corners
+  add(slab(W-.03,H-.03,.008,.0012,.0006),face,0,0,-.0005);                             // glass again, over the corners' inner edges
+  const scr=add(new THREE.PlaneGeometry(W-.040,(W-.040)*704/1024),new THREE.MeshBasicMaterial({map:tx,fog:false}),0,.0,.0022);
+  add(new THREE.CylinderGeometry(.0022,.0022,.0006,10).rotateX(Math.PI/2),toon(0x74c0fc),0,H/2-.0115,.0017);
+  const R=WA.arm(g,1),L=WA.arm(g,-1);camera.add(g);g.visible=false;let k=0,at=0;
+  const hands=()=>{R.pose([W/2+.001,-.034,.0015],[0,0,0],'pad',[.30,-.40,.02],[.9,-.35,.25]);L.pose([-W/2-.001,-.034,.0015],[0,0,0],'pad',[-.30,-.40,.02],[-.9,-.35,.25])};hands();
+  return{g,c,tx,get up(){return k},tick(dt){const on=MINI.held&&state==='play';k=clamp(k+(on?dt/.26:-dt/.14),0,1);if(state!=='play'&&state!=='paused')k=0;g.visible=k>0;if(!k)return;
+    const e=1-(1-k)*(1-k),d=Math.tan(37.5*Math.PI/180)/Math.tan(camera.fov*Math.PI/360)*Math.max(1,.92/camera.aspect),b=Math.sin(P.bob)*.004,b2=Math.abs(Math.cos(P.bob))*.003;
+    g.position.set(b,-.118-.30*(1-e)+b2,-.285*d);g.rotation.set(-.30-.9*(1-e),0,.02*Math.sin(P.bob)+.25*(1-e));hands();
+    at-=dt;if(MINI.held&&at<=0){at=1/15;miniDraw();tx.needsUpdate=true}},now(){at=0}}})();
 function miniTick(dt){
   const can=mapCan();if(!can&&MINI.held)mapHold(false);
   if(mode!=='zombie'||wave<1){mapHold(false);MINI.wave=0;MINI.t=0;return}
   if(wave!==MINI.wave){MINI.wave=wave;MINI.t=30;MINI.at=0;popup('Map charged: press 3 or scroll to it','#b5e48c')}
   if(!MINI.held)return;
-  if(!MINI.box){const d=MINI.box=document.createElement('div');d.id='mini';d.innerHTML='<canvas></canvas><div></div><p><i><u></u></i><b></b></p>';$('hud').appendChild(d);
-    const st=document.createElement('style');st.textContent='#mini{position:absolute;left:50%;bottom:14px;transform:translateX(-50%) rotate(-1deg);width:min(390px,44vw,60vh);background:#22223b;border:8px solid #3d405b;outline:3px solid #14152b;border-radius:16px;padding:8px;font-size:14px;font-weight:700;color:#f4ecd8;text-align:center}#mini canvas{display:block;width:100%}#mini .mkey{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 10px}#mini .mkey b{display:inline-block;min-width:1.3em;margin-right:4px;border-radius:50%;color:#14152b;line-height:1.3em}#mini p{display:flex;align-items:center;justify-content:center;gap:8px;margin:5px 0 0}#mini p i{position:relative;width:90px;height:14px;border:2px solid #f4ecd8;border-radius:3px;padding:2px}#mini p i:after{content:"";position:absolute;right:-6px;top:3px;width:4px;height:8px;background:#f4ecd8;border-radius:0 2px 2px 0}#mini p u{display:block;height:100%}#mini p b{min-width:34px;text-align:left}';document.head.appendChild(st);MINI.c=d.firstChild;MINI.bg=document.createElement('canvas')}
-  MINI.box.style.display='block';gun.visible=false;MINI.t=Math.max(0,MINI.t-dt);
-  miniHud();
-  {const p=MINI.box.lastChild,f=p.firstChild.firstChild,k=MINI.t/30;f.style.width=(k*100).toFixed(1)+'%';f.style.background=k>.5?'#8ce99a':k>.2?'#ffd166':'#ff5d73';p.lastChild.textContent=Math.ceil(MINI.t)+'s'}
+  gun.visible=false;MINI.t=Math.max(0,MINI.t-dt);MINI.at-=dt;miniHud()}
+function miniDraw(){
+  if(!MINI.c){MINI.c=document.createElement('canvas');MINI.bg=document.createElement('canvas')}
   // the part of the grid the map uses, on any floor
   if(!MINI.r){let a=GW,b=GH,c=0,e=0;for(let n=0;n<WALK.length;n++)if(WALK[n]){const k=n%GN,i=k%GW,j=k/GW|0;a=Math.min(a,i);c=Math.max(c,i);b=Math.min(b,j);e=Math.max(e,j)}MINI.r=[a-1,b-1,c-a+3,e-b+3]}
-  const[ri,rj,rw,rh]=MINI.r,S=4,c=MINI.c,g=c.getContext('2d'),l=c.nextSibling;
-  if(c.width!==rw*S){c.width=MINI.bg.width=rw*S;c.height=MINI.bg.height=rh*S;MINI.at=0}
-  g.clearRect(0,0,c.width,c.height);const u=c.width/300;
-  if(MINI.t<=0){g.fillStyle='#8d90b8';g.font='bold '+16*u+'px system-ui';g.textAlign='center';g.fillText('Battery empty until next round',c.width/2,c.height/2);l.dataset.k='';l.textContent='';return}
-  MINI.at-=dt;if(MINI.at<=0){MINI.at=.5;const q=MINI.bg.getContext('2d');q.clearRect(0,0,rw*S,rh*S);q.fillStyle='#8d90b8';
-    for(let n=0;n<WALK.length;n++)if(WALK[n]&&Math.abs(SY[n]-P.y)<2.2){const k=n%GN;q.fillRect((k%GW-ri)*S,((k/GW|0)-rj)*S,S,S)}}
-  g.drawImage(MINI.bg,0,0);
-  const X=x=>(x-GX0-ri)*S,Z=z=>(z-GZ0-rj)*S,items=miniItems(),mates=miniMates(),off=y=>Math.abs(y-P.y)>2.2?(y>P.y?'\u25b2':'\u25bc'):'';
+  const[ri,rj,rw,rh]=MINI.r,c=MINI.c,g=c.getContext('2d'),s=PAD.c.getContext('2d'),F="Fredoka, system-ui, sans-serif",items=miniItems(),mates=miniMates();
+  // the screen: a bar on top, the map, and the key beside it when there is something to explain
+  const types=Object.keys(MAPK).filter(t=>items.some(i=>i[0]===t)),key=types.map(t=>MAPK[t]);if(mates.length)key.push(['\u25cf','Teammates','#74c0fc']);if(mates.some(r=>r.down))key.push(['!','Down','#ff3b3b']);
+  const n=key.length,side=n?292:0,rows=Math.ceil(n/4)*50,below=Math.min(992/rw,(608-rows)/rh)>Math.min((992-side)/rw,608/rh),kw=below?0:side,aw=992-kw,ah=608-(below?rows:0);   // the key goes under a wide map, beside a tall one
+  s.fillStyle='#22223b';s.fillRect(0,0,1024,704);s.fillStyle='#3d405b';s.fillRect(0,0,1024,60);s.textBaseline='middle';s.textAlign='left';s.fillStyle='#f4ecd8';s.font='700 36px '+F;s.fillText('TEAM MAP',24,32);
+  {const k=MINI.t/30,x=880;s.textAlign='right';s.fillText(Math.ceil(MINI.t)+'s',x-16,32);s.strokeStyle='#f4ecd8';s.lineWidth=4;s.strokeRect(x,16,108,30);s.fillStyle='#f4ecd8';s.fillRect(x+111,24,7,14);s.fillStyle=k>.5?'#8ce99a':k>.2?'#ffd166':'#ff5d73';s.fillRect(x+6,22,96*k,18)}
+  if(MINI.t<=0){s.fillStyle='#b9bbdc';s.textAlign='center';s.font='700 46px '+F;s.fillText('Battery empty',512,350);s.font='600 34px '+F;s.fillText('It charges again next round',512,406);return}
+  const fit=Math.min(aw/rw,ah/rh),S=Math.max(2,fit),M=16,w=Math.round(rw*S)+2*M,h=Math.round(rh*S)+2*M,u=S*rw/Math.max(300,rw*S/2.4);
+  if(c.width!==w||c.height!==h){c.width=MINI.bg.width=w;c.height=MINI.bg.height=h;MINI.at=0}
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,w,h);
+  if(MINI.at<=0){MINI.at=.5;const q=MINI.bg.getContext('2d');q.setTransform(1,0,0,1,0,0);q.clearRect(0,0,w,h);q.translate(M,M);q.fillStyle='#8d90b8';
+    for(let n=0;n<WALK.length;n++)if(WALK[n]&&Math.abs(SY[n]-P.y)<2.2){const k=n%GN,x=Math.round((k%GW-ri)*S),y=Math.round(((k/GW|0)-rj)*S);q.fillRect(x,y,Math.round((k%GW-ri+1)*S)-x,Math.round(((k/GW|0)-rj+1)*S)-y)}}
+  g.drawImage(MINI.bg,0,0);g.translate(M,M);
+  const X=x=>(x-GX0-ri)*S,Z=z=>(z-GZ0-rj)*S,off=y=>Math.abs(y-P.y)>2.2?(y>P.y?'\u25b2':'\u25bc'):'';
   g.textAlign='center';g.textBaseline='middle';
-  const dot=(x,y,r,fill,text,ink)=>{g.fillStyle=fill;g.strokeStyle='#14152b';g.lineWidth=2*u;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();g.fillStyle=ink||'#14152b';g.font='bold '+r*1.5+'px system-ui';g.fillText(text,x,y+.5*u)};
+  const dot=(g,x,y,r,fill,text,ink)=>{g.fillStyle=fill;g.strokeStyle='#14152b';g.lineWidth=r*.3;g.beginPath();g.arc(x,y,r,0,7);g.fill();g.stroke();g.textAlign='center';g.fillStyle=ink||'#14152b';g.font='bold '+r*1.5+'px system-ui';g.fillText(text,x,y+r*.08)};
   // a small arrow beside a marker means it is on the floor above or below
-  const tag=(t,x,y)=>{g.font='bold '+11*u+'px system-ui';g.lineWidth=3*u;g.strokeStyle='#14152b';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
-  for(const[t,x,z,y]of items){const k=MAPK[t];dot(X(x),Z(z),6.5*u,k[2],k[0]);if(off(y))tag(off(y),X(x)+9*u,Z(z))}
+  const tag=(t,x,y)=>{g.textAlign='center';g.font='bold '+11*u+'px system-ui';g.lineWidth=3*u;g.strokeStyle='#14152b';g.strokeText(t,x,y);g.fillStyle='#fff';g.fillText(t,x,y)};
+  for(const[t,x,z,y]of items){const k=MAPK[t];dot(g,X(x),Z(z),6.5*u,k[2],k[0]);if(off(y))tag(off(y),X(x)+9*u,Z(z))}
   for(const r of mates){const x=X(r.x),y=Z(r.z),col=NET.teams&&r.tm>=0?TEAM_COL[r.tm&1]:PCOL[r.ci];
     if(r.down){g.strokeStyle='#ff3b3b';g.lineWidth=3*u;g.beginPath();g.arc(x,y,(11+2*Math.sin(performance.now()/180))*u,0,7);g.stroke()}
-    dot(x,y,7*u,r.down?'#ff3b3b':col,r.down?'!':(r.name||'?')[0].toUpperCase(),'#fff');
+    dot(g,x,y,7*u,r.down?'#ff3b3b':col,r.down?'!':(r.name||'?')[0].toUpperCase(),'#fff');
     tag((r.down?'DOWN ':'')+(r.name||'')+(off(r.y)?' '+off(r.y):''),x,y+15*u)}
   g.save();g.translate(X(P.x),Z(P.z));g.rotate(-P.yaw);g.fillStyle='#fff';g.strokeStyle='#14152b';g.lineWidth=2*u;g.beginPath();g.moveTo(0,-9*u);g.lineTo(6*u,7*u);g.lineTo(0,3*u);g.lineTo(-6*u,7*u);g.closePath();g.fill();g.stroke();g.restore();
-  const types=Object.keys(MAPK).filter(t=>items.some(i=>i[0]===t)),key=types.join()+'|'+mates.length+mates.filter(r=>r.down).length;
-  if(l.dataset.k!==key){l.dataset.k=key;
-    const ent=(mark,name,col)=>{const e=document.createElement('span'),b=document.createElement('b');b.textContent=mark;b.style.background=col;e.append(b,name);return e};
-    l.className='mkey';l.replaceChildren(...types.map(t=>ent(MAPK[t][0],MAPK[t][1],MAPK[t][2])),
-      ...(mates.length?[ent('\u25cf','Teammates','#74c0fc')]:[]),...(mates.some(r=>r.down)?[ent('!','Down','#ff3b3b')]:[]))}}
+  s.drawImage(c,16+(aw-w)/2,72+(ah-h)/2);
+  const st=Math.min(58,ah/Math.max(1,n));key.forEach(([m,n,col],i)=>{const y=below?72+ah+12+50*((i>>2)+.5)-8:72+st*(i+.5),x=below?16+248*(i&3):1024-kw;dot(s,x+22,y,below?19:Math.min(19,st*.36),col,m);s.textAlign='left';s.fillStyle='#f4ecd8';s.font='600 30px '+F;s.fillText(n,x+52,y+1,below?192:236)})}
 // the weapon animations show the gun every frame, so hide it again after them
-{const t=WA.tick;WA.tick=dt=>{t(dt);if(MINI.held)gun.visible=false}}
+{const t=WA.tick;WA.tick=dt=>{t(dt);if(MINI.held)gun.visible=false;PAD.tick(dt)}}
+{const st=document.createElement('style');st.textContent='body.map #prompt{bottom:56%}body.mobile.map #hud #prompt,body.mobile.map #hud #pops{display:none!important}';document.head.appendChild(st)}
 

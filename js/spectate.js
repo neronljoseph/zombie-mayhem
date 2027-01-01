@@ -28,9 +28,17 @@ const SPEC={on:false,peer:null,rp:null,
  let t0=null;addEventListener('touchstart',e=>{const t=e.changedTouches[0];t0=live()?[t.clientX,t.clientY,performance.now(),t.identifier]:null},{capture:true,passive:true});
  addEventListener('touchend',e=>{const t=e.changedTouches[0];if(t0&&live()&&t.identifier===t0[3]&&performance.now()-t0[2]<250&&Math.hypot(t.clientX-t0[0],t.clientY-t0[1])<12)SPEC.next();t0=null},{capture:true,passive:true})}
 {const w=WA.tick;WA.tick=dt=>{w(dt);if(SPEC.on){if(!P.dead||state==='menu')SPEC.off();else gun.visible=false}}}
+/* [V49] a teammate getting up off their back (GETUP, js/zombies.js). Fades into whatever they do next over the last stretch */
+function mateUp(rp,u,arms){const h=rp.hu,B=rp.body,HY=h.hy!==undefined?h.hy:h.legs[0].position.y,L1=-h.knees[0].position.y,an=h.ank&&h.ank[0],L2=an?-an.position.y:HY-L1,q=GETUP.pose(u,{HY,L1,L2,ah:HY-L1-L2},{y0:.25,arms}),e=1-clamp((u-.84)/.16,0,1)**2*(3-2*clamp((u-.84)/.16,0,1));
+  const mix=(o,x,y,z)=>{o.rotation.x+=(x-o.rotation.x)*e;o.rotation.y+=(y-o.rotation.y)*e;o.rotation.z+=(z-o.rotation.z)*e};
+  rp.g.rotation.x=0;B.scale.y=1;B.rotation.x=q.rx*e;B.position.set(0,(q.y-HY*Math.cos(q.rx))*e,(q.z-HY*Math.sin(q.rx))*e);rp.tag.position.y=2.5-(HY-q.y)*1.5*e;
+  mix(h.head,q.hx,q.tw*.5,0);if(h.body){h.body.rotation.x*=1-e;h.body.rotation.y+=(q.tw*.4-h.body.rotation.y)*e;h.body.position.y*=1-e;h.body.position.z*=1-e}
+  for(const m of[0,1]){const s=m?1:-1;mix(h.arms[m],q.arm[m],0,s*q.out[m]);if(h.elbows)mix(h.elbows[m],q.el[m],0,0);const l=h.legs[m];l.position.y+=(HY-l.position.y)*e;l.position.z*=1-e;mix(l,q.leg[m],0,s*.05);mix(h.knees[m],q.knee[m],0,0)}
+  if(h.gun)h.gun.visible=u>.9}
 /* downed teammates: fall onto their back, clutch the wound, reach up for help, drag their legs if they crawl */
 {const up=updateRPs;updateRPs=function(dt){up(dt);for(const rp of rps.values()){
-  const k0=rp.downK||0,k=rp.downK=clamp(k0+(rp.down?dt/.55:-dt/.4),0,1);if(!k)continue;
+  const k0=rp.downK||0,k=rp.downK=clamp(k0+(rp.down?dt/.55:-dt/(rp.downUp?.95:.4)),0,1);if(rp.down)rp.downUp=k>.9;if(!k)continue;
+  if(!rp.down&&rp.downUp&&rp.hu&&rp.hu.knees){mateUp(rp,1-k,[[-1.25,-.85,.28],[-.42,-1.75,.3]]);continue}   // picked up by a teammate: the same way up
   const e=k*k*(3-2*k),B=rp.body,h=rp.hu,t=rp.downT=(rp.downT||0)+dt,spd=Math.min(1,Math.hypot(rp.vx,rp.vz)/2);
   const mix=(o,x,y,z)=>{o.rotation.x+=(x-o.rotation.x)*e;o.rotation.y+=(y-o.rotation.y)*e;o.rotation.z+=(z-o.rotation.z)*e};
   rp.g.rotation.x=0;B.scale.y=1;B.rotation.x=-1.46*e;B.position.set(0,.23*e,.8*e);rp.tag.position.y=2.5-1.2*e;
@@ -47,8 +55,9 @@ const SPEC={on:false,peer:null,rp:null,
 /* knocked flat by the Foreman, as teammates see it: on their back with arms and legs flung out and stars going round. No clutching, no reaching: they get up by themselves */
 {const up=updateRPs,star=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.beginPath();for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,r=i&1?12:29;g.lineTo(32+Math.cos(a)*r,32+Math.sin(a)*r)}g.closePath();g.fillStyle='#ffd166';g.fill();g.lineWidth=5;g.strokeStyle='#1b1b22';g.stroke();return new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false})})();
  updateRPs=function(dt){up(dt);for(const rp of rps.values()){
-  const k0=rp.koK||0,k=rp.koK=rp.down||rp.dead?0:clamp(k0+(rp.ko?dt/.75:-dt/KO_RISE),0,1);
+  const k0=rp.koK||0,k=rp.koK=rp.down||rp.dead?0:clamp(k0+(rp.ko?dt/.75:-dt/KO_RISE),0,1);if(rp.ko)rp.koUp=k>.9;
   if(!k){if(rp.stars)rp.stars.visible=false;continue}
+  if(!rp.ko&&rp.koUp&&rp.hu&&rp.hu.knees){rp.koC+=dt;if(rp.stars)rp.stars.visible=false;mateUp(rp,1-k,[[-.15,-.25,1.5],[-.15,-.5,1.5]]);continue}
   const e=k*k*(3-2*k),B=rp.body,h=rp.hu,t=rp.koC=k0?(rp.koC||0)+dt:0,land=t-KO_FLY,kick=1-clamp(land/.3,0,1);   // the blast ragdoll: legs and arms flail in the air, a thud, then flat
   const mix=(o,x,y,z)=>{o.rotation.x+=(x-o.rotation.x)*e;o.rotation.y+=(y-o.rotation.y)*e;o.rotation.z+=(z-o.rotation.z)*e};
   rp.g.rotation.x=0;B.scale.y=1;B.rotation.x=-1.52*e;B.position.set(0,.2*e+(land>0&&rp.ko?Math.abs(Math.sin(Math.min(Math.PI,land*9)))*.12:0),.8*e);rp.tag.position.y=2.5-1.25*e;
