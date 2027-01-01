@@ -101,7 +101,7 @@ function doorMask(){let m=0;DOBJ.forEach((o,i)=>{if(o.open)m|=1<<i});return m}
 function barrelMask(){let m=0;barrels.forEach((b,i)=>{if(b.alive)m|=1<<i});return m}
 function netSnapshot(){
   return{bx:ZB?ZB.site:-1,hr:houndRound?1:0,nh:nextHound,ob:[obj.step,obj.mask,Math.ceil(obj.t),...obj.picks,POWER?1:0,Math.round(obj.hp),obj.idle,obj.vt>0?[Math.ceil(obj.vt),...obj.cand]:0,obj.champ],wv:wave,ts:toSpawn,wt:waveTotal,dn:doorMask(),bm:barrelMask(),
-    e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0)|(e.fuse>0?4:0)|(e.hound&&e.dashT>0?8:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e),e.bar?e.bar.idx*4+(e.wph==='tear'?2:e.wph==='climb'?3:1):0]),
+    e:enemies.slice(0,26).map(e=>[e.id,typeOf(e),Math.round(e.x*10),Math.round(e.y*10),Math.round(e.z*10),Math.round(e.g.rotation.y*100),Math.round(e.hp*10),(e.state==='aim'&&e.los&&e.kind==='sniper'?1:0)|(e.atkT>0?2:0)|(e.fuse>0?4:0)|(e.hound&&e.dashT>0?8:0)|(e.mgP?8<<(e.mgP===1?1:e.mgP+1):e.tough&&e.rushT>0?32:0),Math.round((e.crawl||0)*100),e.clb?0:e.jmp&&e.clp?500+Math.round(e.clp.jp*100):e.clp?Math.round(e.clp.t*100)+1:0,climbPack(e),e.bar?e.bar.idx*4+(e.wph==='tear'?2:e.wph==='climb'?3:1):0]),
     dr:drops.map(d=>[d.id,PU.indexOf(d.p),R1(d.x),R1(d.y),R1(d.z)]),bb:mode==='zombie'?BARS.map(b=>b.boards):null};
 }
 function removeBarrelQuiet(b){if(!b.alive)return;b.alive=false;b.deadAt=performance.now();scene.remove(b.m);shootables.splice(shootables.indexOf(b.m),1);boxes.splice(boxes.indexOf(b.box),1);buildNav(b.box)}
@@ -153,6 +153,7 @@ function netClientEnemies(dt){
     const amt=Math.min(1,Math.hypot(e.x-px,e.z-pz)/Math.max(dt,1e-3)/2.5);e.t+=KINDS[e.kind]?KINDS[e.kind].cad*(e.clp?0:Math.min(1,Math.hypot(e.x-px,e.z-pz))):dt*(e.hound?13:e.runner?11:6)*amt;const w=Math.sin(e.t)*amt;
     e.legs[0].rotation.x=w*.7;e.legs[1].rotation.x=-w*.7;
     if(e.hound){if(e.arriveT>0){e.arriveT-=dt;if(e.arriveT<=0)e.g.visible=true}houndAnim(e,amt);houndFlash(e)}else if(e.zombie){const lift=e.nfl&2?.9:0;e.arms[0].rotation.x=-1.4-lift+Math.sin(e.t*.7)*.12;e.arms[1].rotation.x=-1.4-lift-Math.sin(e.t*.7)*.12}else e.arms[0].rotation.x=-w*.6;
+    if(e.tough&&!e.boss){const p=e.nfl&16?1:e.nfl&64?2:e.nfl&128?3:0;if(p===1&&e.mgP!==1)roarAt(e);e.mgP=p;e.rushT=e.nfl&32?.1:0}
     if(e.nfl&4){if(!(e.fuse>0))lightFuse(e);e.fuse=Math.min(1,(e.fuse||0)+dt/FUSE_T)}else e.fuse=0;
     if(e.zombie&&climbClient(e,dt)){}else if(e.zombie&&e.knees&&e.njp>=0){                                   // [Z18] same drop-down jump as the host
       e.clp=jumpChannels(e.njp);e.crawl=.001;e.g.rotation.x=e.clp.th;crawlLimbs(e,e.crawl);
@@ -191,12 +192,12 @@ function netHandle(x,from,rp){
     case 'bl':{const o=PRESET[x.o];if(o)blast(+x.x||0,+x.y||0,+x.z||0,clamp(+x.sc||.6,.2,1.2),o,from,clamp(+x.k||1,.2,12))}break;
     case 'br':{const b=barrels[x.i|0];if(b&&b.alive)queueBoom(b,0,from)}break;
     case 'eh':if(NET.host){const e=enemyById(x.id|0);if(e){if(x.m&&rp){const dx=e.x-rp.x,dz=e.z-rp.z,d=Math.hypot(dx,dz)||1;e.kb=[dx/d*1.6,dz/d*1.6];e.stagT=.6;e.atkT=0;e.atkCd=.6}
-      gunHit(e,new THREE.Vector3(e.x,e.y+1.2,e.z),!!x.h,clamp(+x.d||1,0,400),from,Number.isInteger(x.w)?x.w:-1,clamp(+x.s||1,0,20))}}break;
+      gunHit(e,new THREE.Vector3(e.x,e.y+1.2,e.z),x.h===2?2:!!x.h,clamp(+x.d||1,0,400),from,Number.isInteger(x.w)?x.w:-1,clamp(+x.s||1,0,20))}}break;
     case 'kill':if(!NET.host){const e=enemyById(x.id|0);if(e)killEnemy(e,String(x.how||'shot'),String(x.by||'~'))}break;
     case 'dmg':if(x.to===NET.me){damage(clamp(+x.n||0,0,100),+x.sx,+x.sz,undefined,!!x.p);if(mode==='zombie')P.slowT=1.4}break;
     case 'tr':if(Array.isArray(x.a)&&Array.isArray(x.b)){tracer(V3(x.a),V3(x.b),.08);gunAt('rifle',+x.a[0],+x.a[2],.8)}break;
     case 'ac':if(Array.isArray(x.a)&&Array.isArray(x.b))spitAcid(x.a.map(v=>+v||0),x.b.map(v=>+v||0));break;
-    case 'sl':startSlam(+x.x||0,+x.y||0,+x.z||0);break;
+    case 'sl':startSlam(+x.x||0,+x.y||0,+x.z||0,x.i|0);break;
     case 'boss':callout('THE FOREMAN HAS ARRIVED!','#ff5d73');sfx('sting_boss',{ui:true,j:0});sfx('boss',{v:.8,d:.7});break;
     case 'ob':if(NET.host)objDo(String(x.a),clamp(x.i|0,0,7),from);break;
     case 'door':if(mode==='zombie')openDebrisIdx(x.i|0,true);break;

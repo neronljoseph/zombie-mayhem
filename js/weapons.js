@@ -441,7 +441,7 @@ function shoot(){
   if(Wp.pierce){end=pierceShot(hits,Wp)}
   else if(hits.length){
     const h=hits[0];end=h.point.clone();const e=h.object.userData.enemy,rp=h.object.userData.rp;
-    if(rp)pvpHit(rp,!!h.object.userData.head,PVP[cw],h.point);else if(e)gunHit(e,h.point,!!h.object.userData.head,dmgOf(cw),undefined,cw,UPDMG[upg[cw]||0]);else{puff(h.point,0xffffff,5,3);queueBoom(h.object.userData.barrel)}
+    if(rp)pvpHit(rp,!!h.object.userData.head,PVP[cw],h.point);else if(e)gunHit(e,h.point,hitZone(h),dmgOf(cw),undefined,cw,UPDMG[upg[cw]||0]);else{puff(h.point,0xffffff,5,3);queueBoom(h.object.userData.barrel)}
   }else end=ray.ray.at(80,new THREE.Vector3());
   const a=new THREE.Vector3();gun.userData.muzzle.getWorldPosition(a);
   const geo=new THREE.BufferGeometry().setFromPoints([a,end]);
@@ -452,8 +452,8 @@ function shoot(){
 function pierceShot(hits,W){ // [Z30] the sniper round carries on through bodies until it meets something solid
   const got=new Map();let end=null;
   for(const h of hits){const o=h.object.userData.enemy||h.object.userData.rp;if(!o){end=h.point.clone();puff(h.point,0xffffff,8,4);queueBoom(h.object.userData.barrel);break}
-    const g=got.get(o);if(g)g.head=g.head||!!h.object.userData.head;else if(got.size<W.pierce)got.set(o,{p:h.point,head:!!h.object.userData.head,rp:!!h.object.userData.rp});else{end=h.point.clone();break}}
-  for(const[o,g]of got)if(g.rp)pvpHit(o,g.head,PVP[cw],g.p);else gunHit(o,g.p,g.head,dmgOf(cw),undefined,cw,UPDMG[upg[cw]||0]);
+    const g=got.get(o);if(g)g.head=g.head===1?1:hitZone(h)||g.head;else if(got.size<W.pierce)got.set(o,{p:h.point,head:hitZone(h),rp:!!h.object.userData.rp});else{end=h.point.clone();break}}
+  for(const[o,g]of got)if(g.rp)pvpHit(o,!!g.head,PVP[cw],g.p);else gunHit(o,g.p,g.head,dmgOf(cw),undefined,cw,UPDMG[upg[cw]||0]);
   return end||ray.ray.at(80,new THREE.Vector3())}
 /* ---------- [Z7] shotgun: pellets with distance falloff, pump cycle, ejected shells ---------- */
 let pumpT=0,pumpFresh=false,reloadEmpty=false;const shells=[];
@@ -492,7 +492,7 @@ function shootShotgun(Wp){
     if(hits.length){const h=hits[0];end=h.point.clone();const e=h.object.userData.enemy,rp=h.object.userData.rp;
       if(rp){const o=pacc.get(rp)||{dmg:0,head:false,p:h.point};o.dmg+=PVP[cw]*sgFalloff(h.distance);if(h.object.userData.head&&h.distance<=SG.headRange)o.head=true;pacc.set(rp,o)}
       else if(e){const d=h.distance,head=!!h.object.userData.head,o=acc.get(e)||{dmg:0,q:0,head:false,p:h.point};o.q+=sgFalloff(d);
-        let dm=dmgOf(cw)*sgFalloff(d);if(head){if(d<=SG.headRange)o.head=true;else dm*=SG.headMul}
+        let dm=dmgOf(cw)*sgFalloff(d);if(head){if(d<=SG.headRange)o.head=true;else dm*=SG.headMul}else if(d<=SG.headRange&&!o.head&&hitZone(h)===2)o.head=2;
         o.dmg+=dm;acc.set(e,o)}
       else{puff(h.point,0xffffff,2,2.5);queueBoom(h.object.userData.barrel)}
     }else end=ray.ray.at(40,new THREE.Vector3());
@@ -665,7 +665,7 @@ function updateArrows(dt){
     if(hits.length){
       const h=hits[0],e=h.object.userData.enemy,rp=h.object.userData.rp;
       if(a.vis){scene.remove(a.m);arrows.splice(i,1);continue}
-      if(rp)pvpHit(rp,!!h.object.userData.head,PVP[a.gl?11:a.zap?7:1],h.point);else if(a.zap){if(h.object.userData.barrel)queueBoom(h.object.userData.barrel);else if(e&&e.hp>0)gunHit(e,h.point,!!h.object.userData.head,30*(a.k||1)/MOD.dmg,undefined,7,1)}else if(e&&e.hp>0){const gi=a.gl?11:1;gunHit(e,h.point,!!h.object.userData.head,a.dmg,undefined,gi,UPDMG[upg[gi]||0]*(a.from&&a.from.distanceTo(h.point)>12?.35:1))}
+      if(rp)pvpHit(rp,!!h.object.userData.head,PVP[a.gl?11:a.zap?7:1],h.point);else if(a.zap){if(h.object.userData.barrel)queueBoom(h.object.userData.barrel);else if(e&&e.hp>0)gunHit(e,h.point,hitZone(h),30*(a.k||1)/MOD.dmg,undefined,7,1)}else if(e&&e.hp>0){const gi=a.gl?11:1;gunHit(e,h.point,hitZone(h),a.dmg,undefined,gi,UPDMG[upg[gi]||0]*(a.from&&a.from.distanceTo(h.point)>12?.35:1))}
       else if(h.object.userData.barrel)queueBoom(h.object.userData.barrel);
       scene.remove(a.m);arrows.splice(i,1);
       boltBlast(h.point.clone().addScaledVector(dir,-.15),a);

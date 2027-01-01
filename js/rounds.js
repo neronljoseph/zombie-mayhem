@@ -313,7 +313,7 @@ function windowThink(e,dt,d,dx,dz){
   e.x+=(b.ox-e.x)*Math.min(1,dt*8);e.z+=(b.oz-e.z)*Math.min(1,dt*8);e.y=b.fy;
   const reach=.8*e.s+1.1;
   if(b.boards>0&&d<reach+.3&&Math.abs(TP.y-e.y)<1.3){ // a player right at the window gets clawed through it
-    if(e.atkT>0){e.atkT-=dt;if(e.atkT<=0){if(d<reach+.6)hurtTarget(e.boss?40:e.tough?28:e.runner?10:14,e.x,e.z,!!e.boss);e.atkCd=rr(.9,1.2)}}
+    if(e.atkT>0){e.atkT-=dt;if(e.atkT<=0){if(d<reach+.6)hurtTarget(e.boss?40:e.tough?42:e.runner?10:14,e.x,e.z,!!e.boss);e.atkCd=rr(.9,1.2)}}
     else{e.atkCd-=dt;if(e.atkCd<=0)e.atkT=.4}
     return[0,0,Math.atan2(dx,dz),0]}
   e.atkT=Math.max(0,e.atkT-dt);e.tearT-=dt;
@@ -408,8 +408,8 @@ function startGas(x,y,z){const q={x,y,z,t:GAS_T,hit:.4,m:null};
 const acidM=new THREE.MeshBasicMaterial({color:0xa6ff3d,fog:false}),pudM=new THREE.MeshBasicMaterial({color:0x8be02a,transparent:true,opacity:.55,depthWrite:false}),slamM=new THREE.MeshBasicMaterial({color:0xff3b3b,transparent:true,opacity:.4,depthWrite:false,side:THREE.DoubleSide});
 function spitAcid(a,b){const m=new THREE.Mesh(zapGeo,acidM);m.scale.setScalar(1.3);m.position.set(a[0],a[1],a[2]);scene.add(m);acids.push({m,a,b,t:0,T:clamp(Math.hypot(b[0]-a[0],b[2]-a[2])/11,.45,1.3)});if(typeof VFX!=='undefined'&&VFX.gas)VFX.gas(a[0],a[1],a[2],.6,.6,'mouth');sfx('spit',{x:a[0],z:a[2],y:a[1]-1.7})}
 function shielded(n){return perksOwned.shield?n*.5:n}
-function startSlam(x,y,z){const m=new THREE.Mesh(new THREE.RingGeometry(.94,1,40),slamM.clone()),f=new THREE.Mesh(new THREE.CircleGeometry(1,40),slamM.clone());f.material.opacity=.18;
-  for(const q of[m,f]){q.rotation.x=-Math.PI/2;q.position.set(x,y+.05,z);q.scale.setScalar(6);scene.add(q)}slams.push({m,f,x,y,z,t:0});sfx('slam_up',{x,z,y,j:0})}
+function startSlam(x,y,z,id){const R=id?MG.r:6,m=new THREE.Mesh(new THREE.RingGeometry(.94,1,40),slamM.clone()),f=new THREE.Mesh(new THREE.CircleGeometry(1,40),slamM.clone());f.material.opacity=.18;
+  for(const q of[m,f]){q.rotation.x=-Math.PI/2;q.position.set(x,y+.05,z);q.scale.setScalar(R);scene.add(q)}slams.push({m,f,x,y,z,t:0,R,id:id||0});sfx('slam_up',{x,z,y,j:0})}   // id: the mega that is in the air, whose death calls it off
 function bloatPop(e){const x=e.x,z=e.z,y=e.y;puff(new THREE.Vector3(x,y+1.1,z),0xa6ff3d,26,8);puff(new THREE.Vector3(x,y+1.1,z),0x6a994e,14,6);sfx('pop_guts',{x,z,y});
   const d=Math.hypot(P.x-x,P.z-z);if(d<3.4&&Math.abs(P.y-y)<1.8)damage(Math.round(shielded(30*(1-d/5))),x,z);
   if(!NET||NET.host)pendingBooms.push({bl:[x,y,z],t:.12})}
@@ -425,11 +425,11 @@ function updateHazards(dt){
   for(let i=puddles.length-1;i>=0;i--){const q=puddles[i];q.t-=dt;q.m.material.opacity=.55*Math.min(1,q.t);q.hit-=dt;
     if(q.hit<=0&&Math.hypot(P.x-q.x,P.z-q.z)<1.4&&Math.abs(P.y-q.y)<.5){q.hit=.5;damage(5,q.x,q.z);P.slowT=.6}
     if(q.t<=0){scene.remove(q.m);puddles.splice(i,1)}}
-  for(let i=slams.length-1;i>=0;i--){const q=slams[i];q.t+=dt;
+  for(let i=slams.length-1;i>=0;i--){const q=slams[i];q.t+=dt;if(q.id&&!q.hit&&!enemyById(q.id)){scene.remove(q.m,q.f);slams.splice(i,1);continue}
     if(q.t<.9){q.m.material.opacity=.35+.5*Math.abs(Math.sin(q.t*16));continue}
-    if(!q.hit){q.hit=true;sfx('slam',{x:q.x,z:q.z,y:q.y});const d=Math.hypot(P.x-q.x,P.z-q.z);shake=Math.max(shake,clamp(1.1-d/16,0,1));puff(new THREE.Vector3(q.x,q.y+.2,q.z),0xbfb3a1,24,9);
-      if(d<6&&Math.abs(P.y-q.y)<1.5&&!P.air){damage(Math.round(shielded(40)),q.x,q.z);P.slowT=1.4}}   // jump to dodge it
-    const k=(q.t-.9)/.35;q.m.scale.setScalar(6+k*3);q.m.material.opacity=Math.max(0,.7*(1-k));q.f.visible=false;if(k>=1){scene.remove(q.m,q.f);slams.splice(i,1)}}
+    if(!q.hit){q.hit=true;sfx('slam',{x:q.x,z:q.z,y:q.y});const d=Math.hypot(P.x-q.x,P.z-q.z);shake=Math.max(shake,clamp(1.1-d/16,0,1));puff(new THREE.Vector3(q.x,q.y+.2,q.z),0xbfb3a1,24,9);if(q.id){scorchMark(q.x,q.y,q.z,2.3);for(let a=0;a<6;a++)puff(new THREE.Vector3(q.x+Math.cos(a*1.05)*2.2,q.y+.15,q.z+Math.sin(a*1.05)*2.2),0xbfb3a1,5,4)}
+      if(d<q.R&&Math.abs(P.y-q.y)<1.5&&!P.air){damage(Math.round(shielded(q.id?Math.min(70,zHurt(55-20*d/q.R)):40)),q.x,q.z);P.slowT=1.4}}   // jump to dodge it
+    const k=(q.t-.9)/.35;q.m.scale.setScalar(q.R+k*q.R*.5);q.m.material.opacity=Math.max(0,.7*(1-k));q.f.visible=false;if(k>=1){scene.remove(q.m,q.f);slams.splice(i,1)}}
 }
 function clearHazards(){for(const q of gases)if(q.m)scene.remove(q.m);gases.length=0;for(const q of acids)scene.remove(q.m);for(const q of puddles)scene.remove(q.m);for(const q of slams)scene.remove(q.m,q.f);acids.length=puddles.length=slams.length=0}
 

@@ -4,6 +4,10 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-mega',title:'The new mega zombie',date:'January 1, 2027',at:'2027-01-01T14:38Z',items:[
+  'Mega zombies look new: horns, spikes, one huge arm and a glowing core in the chest.',
+  'They roar first, then charge or leap at you and slam the ground. Get out of the red circle, or jump as they land.',
+  'Each hit hurts more, but they have less health. Shoot the glowing core to bring them down fastest.']},
 {id:'2027-01-01-moves',title:'New moves, new mess, new radio',date:'January 1, 2027',at:'2027-01-01T05:04Z',items:[
   'Teammates walk, run, sidestep and back up with real footsteps. They crouch on a bent knee, tuck their legs when they jump and sink when they land.',
   'New things lie around on every map: notes, newspapers, crushed cans, cups, bottles, snack bags and trash bags.',

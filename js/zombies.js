@@ -139,18 +139,22 @@ function killEnemy(e,how,by){
   const head=how==='head';
   let pts=e.zombie?(e.boss?1000:e.spit||e.bloat?90:e.hound?70:e.tough?250:e.runner?80:60):(e.kind==='sniper'?150:e.kind==='rusher'?120:e.tough?200:100);
   if(head){pts+=50;if(MOD.headHeal){pts*=2;P.hp=Math.min(MOD.maxHp,P.hp+MOD.headHeal)}}
-  if(how!=='nuke')award(pts,head?'HEADSHOT':how==='boom'?'BOOM':how==='melee'?'MELEE':'KILL',head?'#ffd166':how==='boom'?'#ff922b':how==='melee'?'#74c0fc':'#fff');else award(pts,null);
+  if(how==='core')pts+=50;
+  if(how!=='nuke')award(pts,how==='core'?'WEAK SPOT':head?'HEADSHOT':how==='boom'?'BOOM':how==='melee'?'MELEE':'KILL',how==='core'?'#ff8a3d':head?'#ffd166':how==='boom'?'#ff922b':how==='melee'?'#74c0fc':'#fff');else award(pts,null);
   if(MOD.vamp&&!P.down)P.hp=Math.min(MOD.maxHp,P.hp+MOD.vamp);
   if(multiN>=2&&how!=='nuke')callout(['','','DOUBLE KILL!','TRIPLE KILL!','QUAD KILL!'][multiN]||'RAMPAGE!',multiN>=5?'#ff5d73':'#ffd166');
-  if(head)sfx('head',{dry:true});sfx('type',{ui:true,v:head?1.2:.9,r:head?1.15:1});
+  if(head||how==='core')sfx('head',{dry:true});sfx('type',{ui:true,v:head?1.2:.9,r:head?1.15:1});
   hud();
 }
 // [W2] what one hit takes off a zombie. w = gun, s = upgrade x how much of the shot landed (shotgun pellets, bolt range)
-const MEGA_GROW=.05;
+const MEGA_GROW=.05,CORE_HITS=.67;
+// [V44] 0 body, 1 head, 2 the glowing core in a mega's chest (only from the front, so no shot through the back counts)
+function hitZone(h){const u=h.object.userData;if(u.head)return 1;if(!u.core)return 0;const e=u.enemy,r=e.g.rotation.y;return (camera.position.x-e.x)*Math.sin(r)+(camera.position.z-e.z)*Math.cos(r)>0?2:0}
 function zHit(e,head,d,w,s){
-  const W=WEAPONS[w];if(!W)return head?(e.tough?Math.max(d*3,e.maxHp/6):e.hp):d;                 // melee and older clients
+  const W=WEAPONS[w];if(!W&&head===2)return Math.max(d*4,e.maxHp/4);if(!W)return head?(e.tough?Math.max(d*3,e.maxHp/6):e.hp):d;                 // melee and older clients
   if(W.wipe)return Math.max(d,e.hp);                                                               // [W3] a direct zapper hit kills
   if(e.tough){
+    if(head===2&&W.mega)return W.mega===1?Math.max(d,e.hp):Math.max(d*2,e.maxHp*1.001/Math.max(1,Math.ceil(W.mega*CORE_HITS))/(1+MEGA_GROW*Math.max(0,wave-10))*s);   // [V44] the glowing core: a third fewer hits than the head
     if(W.megaHit)return Math.max(d,e.maxHp*W.megaHit*1.001*s);
     if(head&&W.mega===1)return Math.max(d,e.hp);                                                  // the Sniper: one headshot drops a mega at any round or range (the Foreman never gets here)
     return head&&W.mega?Math.max(d,e.maxHp*1.001/W.mega/(1+MEGA_GROW*Math.max(0,wave-10))*s):d}
@@ -160,20 +164,20 @@ function zHit(e,head,d,w,s){
 let hitW=-1,hitS=1;                                              // the gun behind the current hit (visuals.js wraps hitEnemy with five arguments)
 function gunHit(e,p,head,dmg,by,w,s){hitW=w;hitS=s;try{hitEnemy(e,p,head,dmg,by)}finally{hitW=-1;hitS=1}}
 function hitEnemy(e,p,head,dmg=1,by){
-  const w=hitW;let s=hitS;
+  const w=hitW,core=head===2&&e.tough?2:0;let s=hitS;head=!!head&&!core;
   if(e.hp<=0||enemies.indexOf(e)<0)return;
   const mine=!NET||by===undefined||by===NET.me;
   if(mine){award(10,null,null,false);e.flash=.12;puff(p,0xffffff,5,4);puff(p,e.mat.color.getHex(),5,4);
     const h=$('hit');h.classList.add('on');requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!h.classList.contains('kill'))h.classList.remove('on')}));
-    sfx('hit',{ui:true,r:head?1.3:1,j:.06});sfx('flesh',{x:e.x,z:e.z,y:e.y,v:head?1.1:.9,j:.1})}
+    sfx('hit',{ui:true,r:core?1.5:head?1.3:1,j:.06});if(core){puff(p,0xff6a1a,9,6);puff(p,0xffe08a,5,4)}sfx('flesh',{x:e.x,z:e.z,y:e.y,v:head?1.1:.9,j:.1})}
   const body=e.zombie&&!e.boss&&!e.tough&&!head;e.stagT=e.zombie?(e.tough?.12:e.stage>=3&&body?0:e.stage===1?.55:.28):.2;
-  if(NET&&!NET.host){netSend({t:'eh',id:e.id,d:+(dmg*MOD.dmg).toFixed(2),h:head?1:0,m:meleeT>0&&w<0?1:0,w,s:+(s*MOD.dmg).toFixed(3)});hud();return}
+  if(NET&&!NET.host){netSend({t:'eh',id:e.id,d:+(dmg*MOD.dmg).toFixed(2),h:core||(head?1:0),m:meleeT>0&&w<0?1:0,w,s:+(s*MOD.dmg).toFixed(3)});hud();return}
   if(!e.zombie&&e.state==='burst'&&Math.random()<.35)e.bT+=.3;
   const d0=mine?dmg*MOD.dmg:dmg;if(mine)s*=MOD.dmg;
   const dz=body&&e.stage>=3&&!(w>=0&&WEAPONS[w].wipe)?d0*.75:d0;
-  if(e.boss)e.hp-=d0*(head?2:1)*(pu.insta>0?3:1);else if(pu.insta>0)e.hp=0;else if(e.zombie)e.hp-=zHit(e,head,dz,w,s);
+  if(e.boss)e.hp-=d0*(head?2:1)*(pu.insta>0?3:1);else if(pu.insta>0)e.hp=0;else if(e.zombie)e.hp-=zHit(e,core||head,dz,w,s);
   else if(head||w>=0&&WEAPONS[w].wipe)e.hp=0;else e.hp-=d0;
-  if(e.hp<=0)killEnemy(e,head?'head':(mine&&meleeT>0)?'melee':'shot',by);else{if(!e.zombie&&e.state!=='cover'&&Math.random()<.3)e.forceCover=true;hud()}
+  if(e.hp<=0)killEnemy(e,head?'head':core?'core':(mine&&meleeT>0)?'melee':'shot',by);else{if(!e.zombie&&e.state!=='cover'&&Math.random()<.3)e.forceCover=true;hud()}
 }
 function damage(n,sx,sz,by,pole){
   if(!(n>0)||(NET&&NET.teams&&by&&by!==NET.me&&rps.get(by)&&rps.get(by).tm===NET.tm))return;
@@ -302,9 +306,9 @@ function spawnZombie(o,mkBoss){
   const muz=new THREE.Object3D(),fl=new THREE.Object3D();g.add(muz,fl);
   g.scale.setScalar(s);g.position.set(x,sp0[2]||0,z);scene.add(g);
   const hv=Math.pow(clamp(wave-5,0,35),2);                                             // [W2] health climbs faster from round 6
-  const hp=(KD?KD.hp:1)*(boss?(320+Math.max(0,wave-10)*36)*(1+.6*(nPlayers()-1)):brute?18+wave*2.7+hv*.18:runner?1.5+wave*.55+hv*.045:spit?2+wave*.6+hv*.05:bloat?4+wave*1.1+hv*.08:2+wave*.75+hv*.06),late=clamp((wave-LATE)*.04,0,1);
+  const hp=(KD?KD.hp:1)*(boss?(320+Math.max(0,wave-10)*36)*(1+.6*(nPlayers()-1)):brute?(18+wave*2.7+hv*.18)*.65:runner?1.5+wave*.55+hv*.045:spit?2+wave*.6+hv*.05:bloat?4+wave*1.1+hv*.08:2+wave*.75+hv*.06),late=clamp((wave-LATE)*.04,0,1);
   const speed=KD?KD.v+(kind==='sprint'?late*1.1:0):(boss?2.7:brute?.6*(2.2+Math.min(wave*.08,1.2)):runner?5.2+Math.min(wave*.1,1):bloat?1.9+Math.min(wave*.05,.8):2.2+Math.min(wave*.08,1.2)+rr(-.2,.3))+late*(brute?.5:1.1); // [Z1] megas move at 60% of a walker
-  const e={kind,boss,spit,bloat,spitCd:rr(1,3),slamCd:4,rad:boss?.8:brute?.8:0,g,body,lane:rr(-.75,.75),flank:rr(-1,1),swayP:rr(0,6.3),spdMul:rr(.86,1.14),lurchT:rr(2,6),lurch:0,muz,fl,flT:0,zombie:true,runner,state:'hunt',atkT:0,atkCd:0,groanT:rr(1,6),maxHp:hp,hp,los:false,losT:0,mat:shirt,mats:e_mats,
+  const e={kind,boss,spit,bloat,spitCd:rr(1,3),slamCd:4,mgP:0,leapCd:rr(4,8),rad:boss?.8:brute?.8:0,g,body,lane:rr(-.75,.75),flank:rr(-1,1),swayP:rr(0,6.3),spdMul:rr(.86,1.14),lurchT:rr(2,6),lurch:0,muz,fl,flT:0,zombie:true,runner,state:'hunt',atkT:0,atkCd:0,groanT:rr(1,6),maxHp:hp,hp,los:false,losT:0,mat:shirt,mats:e_mats,
     legs,arms,knees,elbows,knee0:knees.map(k=>k.rotation.x),elbow0:elbows.map(k=>k.rotation.x),hits:hitParts,x,z,s,tough:brute,speed,t:rr(0,6),flash:0,sp:0,strafe:1,sw:1};
   if(KD){e.spdMul=1;e.rushCd=e.lurchT=Infinity}                                        // steady pace: no lunges, no lurches
   e.stage=stage;if(!boss&&!brute){if(stage===1){e.speed*=.85;e.rushCd=Infinity}}else if(!boss&&stage===1)e.speed*=.9;
@@ -490,7 +494,7 @@ function jumpThink(e,dt){const J=e.jmp;J.t+=dt;
 function zBlock(dt,step,moving,x0,z0){
   if((P.squeeze=Math.max(0,(P.squeeze||0)-dt))>0||P.down||P.koT>0){P.stuckZ=0;return}
   let hit=false;
-  for(const e of enemies){if(!e.zombie||e.bar||e.jmp||e.clb||e.downT>0)continue;
+  for(const e of enemies){if(!e.zombie||e.bar||e.jmp||e.lp||e.clb||e.downT>0)continue;
     const low=e.kind==='crawl',dy=P.y-e.y;if(dy>(low?.35:1.5*e.s)||dy<-1.2)continue;
     const dx=P.x-e.x,dz=P.z-e.z,od=Math.hypot(dx,dz),r=low?.75:.4+.45*e.s;
     if(od<r&&od>.001){const k=Math.min(r-od,step+dt*1.5);P.x+=dx/od*k;P.z+=dz/od*k;hit=true}}
@@ -515,7 +519,27 @@ function koTick(dt){if(!(P.koT>0))return;P.koT=P.down||P.dead?0:P.koT-dt;swapT=M
   const t=KO_T-P.koT;if(t<.2){const a=P.koYaw-P.yaw;P.yaw+=Math.atan2(Math.sin(a),Math.cos(a))*Math.min(1,dt*22)}   // spun to face the hit, so you fly backwards
   if(P.koLand===undefined&&t>.15&&!P.air){P.koLand=t;sfx('fall',{dry:true,v:1.3});shake=Math.max(shake,.6)}
   gun.visible=P.koT<=.35;if(!(P.koT>0)){P.koT=0;gun.visible=!P.dead;koShow(false)}}
-function zMelee(e){hurtTarget(zHurt(e.boss?40:e.tough?28:e.runner?10:14),e.x,e.z,!!e.boss)}
+/* [V44] the mega's two moves, both announced by a roar. e.mgP: 1 roars, 2 crouches and flies, 3 has just landed; e.mgN: what follows the roar (1 a charge, 2 the leap).
+   The leap ends in a ground slam (startSlam draws the ring where it will come down, hits when it lands and dies with the mega). It comes on a long timer, e.leapCd */
+const MG={roar:1.15,up:.2,T:.9,rest:.75,r:4.5,hop:1.25};
+function megaRoar(e,next,dx,dz){e.mgP=1;e.mgN=next;e.mgT=MG.roar;e.atkT=0;e.rdx=dx;e.rdz=dz;roarAt(e)}
+function roarAt(e){sfx('brute',{x:e.x,z:e.z,y:e.y,v:1.9,r:.62,j:.03});const d=Math.hypot(e.x-P.x,e.z-P.z);if(d<16)shake=Math.max(shake,.34*(1-d/18))}
+// where the leap comes down: on the target or a little short of it, on open floor at the same height, with nothing in the way
+function leapSpot(e){let x=TP.x+clamp(TP.vx||0,-4,4)*.3,z=TP.z+clamp(TP.vz||0,-4,4)*.3;const dx=x-e.x,dz=z-e.z,d=Math.hypot(dx,dz)||1;
+  for(const k of[Math.min(1-1/d,10.5/d),.8,.65]){x=e.x+dx*k;z=e.z+dz*k;if(Math.hypot(x-e.x,z-e.z)<2.2)return null;if(Math.abs(heightAt(x,z,e.y+.4)-e.y)>.3||walkBlocked(e.x,e.z,x,z,e.y,e.y)||blockedLine(e.x,e.z,x,z,e.y+1.6,e.y+1.6))continue;
+    if(boxes.some(b=>!b.see&&b.y1>e.y+.3&&b.y0<e.y+2.6&&Math.abs(x-b.x)<b.hx+.9&&Math.abs(z-b.z)<b.hz+.9))continue;return[x,z]}
+  return null}
+function megaMove(e,dt,d,dx,dz,same){const face=Math.atan2(dx,dz);e.leapCd-=dt;
+  if(e.mgP===1){e.mgT-=dt;if(e.mgT>0)return[0,0,face,0];
+    const to=e.mgN===2&&same?leapSpot(e):null;
+    if(to){e.mgP=2;e.lp={t:0,x0:e.x,z0:e.z,y:e.y,x1:to[0],z1:to[1],ry:Math.atan2(to[0]-e.x,to[1]-e.z)};e.leapCd=rr(17,24);e.rushCd=Math.max(e.rushCd||0,4);const m={x:R1(to[0]),y:R1(e.y),z:R1(to[1]),i:e.id};startSlam(m.x,m.y,m.z,m.i);if(NET)netSend({t:'sl',...m});return[0,0,e.lp.ry,0]}
+    e.mgP=0;if(e.mgN===2)e.leapCd=rr(3,5);e.rushT=1.5;e.rdx=dx/d;e.rdz=dz/d;return null}
+  if(e.mgP===2){const L=e.lp,u=clamp(((L.t+=dt)-MG.up)/(MG.T-MG.up),0,1);e.x=L.x0+(L.x1-L.x0)*u;e.z=L.z0+(L.z1-L.z0)*u;e.y=L.y+4*MG.hop*u*(1-u);e.vy=0;e.kb=null;
+    if(u>=1){e.y=L.y;e.lp=null;e.mgP=3;e.mgT=MG.rest;for(const o of enemies){if(o===e||!o.zombie||o.tough||o.hound||o.kind==='crawl'||o.bar||o.jmp||o.clb||o.downT>0||Math.abs(o.y-e.y)>1)continue;const ox=o.x-e.x,oz=o.z-e.z,od=Math.hypot(ox,oz)||.01;if(od<2.6){o.downT=1.5;o.kb=[ox/od*1.8,oz/od*1.8];o.atkT=0}}}
+    return[0,0,L.ry,0]}
+  if(e.mgP===3){e.mgT-=dt;if(e.mgT>0)return[0,0,e.g.rotation.y,0];e.mgP=0;e.atkCd=.5}
+  return null}
+function zMelee(e){hurtTarget(zHurt(e.boss?40:e.tough?42:e.runner?10:14),e.x,e.z,!!e.boss)}
 function zombieThink(e,dt,d,dx,dz){
   if(e.jmp)return jumpThink(e,dt);
   if(e.hound)return houndThink(e,dt,d,dx,dz);
@@ -525,6 +549,8 @@ function zombieThink(e,dt,d,dx,dz){
     if(e.downT<=0){e.crawl=0;e.g.rotation.x=0}return[0,0,e.g.rotation.y,0]}
   if(e.boss){e.slamCd-=dt;if(e.slamT>0){e.slamT-=dt;return[0,0,e.g.rotation.y,0]}
     if(e.slamCd<=0&&d<7&&Math.abs(TP.y-e.y)<1.5&&!(e.rushT>0&&d>3)){e.slamCd=rr(6,9);e.slamT=1.1;e.atkT=e.rushT=0;startSlam(e.x,e.y,e.z);if(NET)netSend({t:'sl',x:R1(e.x),y:R1(e.y),z:R1(e.z)});return[0,0,Math.atan2(dx,dz),0]}}
+  if(e.tough&&!e.boss){const sm=Math.abs(TP.y-e.y)<1.2,r=megaMove(e,dt,d,dx,dz,sm);if(r)return r;
+    if(e.leapCd<=0&&!(e.atkT>0)&&!(e.rushT>0)&&sm&&d>3.4&&d<12&&!(e.slim>0)){if(enemies.some(o=>o!==e&&o.tough&&(o.mgP||o.boss&&o.slamT>0))||slams.length)e.leapCd=rr(1.5,4);else if(leapSpot(e)){megaRoar(e,2,dx/d,dz/d);return[0,0,Math.atan2(dx,dz),0]}e.leapCd=.6}}
   const base=.8*e.s+.5+.5,reach=barrelBetween(e)?base+.7:base,same=TP.y-e.y<(e.kind==='crawl'?.9:2)&&e.y-TP.y<1.3;let mx=0,mz=0,spd=1;const face=Math.atan2(dx,dz);
   // [Z31] voices live in soundTick()
   if(e.bloat&&(e.fuse>0||d<2.4&&same&&!e.bar)){if(!(e.fuse>0))lightFuse(e);e.fuse=Math.min(1,(e.fuse||0)+dt/FUSE_T);e.atkT=0;e.rushT=e.windT=0;return[0,0,face,0]}   // [Z48]
@@ -550,7 +576,7 @@ function zombieThink(e,dt,d,dx,dz){
       if(d<reach){e.rushT=0;e.atkT=e.tough?.3:.2}
       return[e.rdx,e.rdz,Math.atan2(e.rdx,e.rdz),(e.tough?2.7:e.stage>=2?2.3:1.75)*e.spdMul]}
     if(e.rushCd<=0&&open&&d>reach+.6&&d<(e.tough?10:e.stage>=2?4.5:6.5)){
-      if(e.tough){e.rushCd=rr(5,8);e.windT=.55;e.rdx=dx/d;e.rdz=dz/d;sfx('brute',{x:e.x,z:e.z,y:e.y,v:1.5,r:1.1});return[0,0,face,0]}
+      if(e.tough){e.rushCd=rr(7,10);megaRoar(e,1,dx/d,dz/d);return[0,0,face,0]}
       e.rushCd=e.stage>=2?rr(2,3.5):rr(3,5.5);e.rushT=e.stage>=2?.45:.75;e.rdx=dx/d;e.rdz=dz/d}
     if(d<3.5&&open){mx=dx/d;mz=dz/d}
     else if(d<13&&open){ // in the open: swing wide to its own side and close in at an angle

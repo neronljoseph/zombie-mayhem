@@ -121,7 +121,7 @@ function upHold(e,dt){
 {const z0=zombieThink;zombieThink=function(e,dt,d,dx,dz){
   if(e.clb)return climbThink(e,dt);if(e.kind==='crawl'&&e.wph!=='climb'&&!e.jmp)e.g.rotation.x=0;
   if(e.clp&&e.clp.C&&!e.bar)climbEnd(e);                                                     // taken over from a host who left
-  if(e.jmp||e.bar||e.downT>0||e.slamT>0||e.arriveT>0||e.dashT>0&&d>1.9||e.atkT>0||e.spW>0||mode!=='zombie')return z0(e,dt,d,dx,dz);
+  if(e.jmp||e.bar||e.downT>0||e.slamT>0||e.mgP||e.arriveT>0||e.dashT>0&&d>1.9||e.atkT>0||e.spW>0||mode!=='zombie')return z0(e,dt,d,dx,dz);
   if(e.clW>0)e.clW-=dt;const pr=TP.prop,high=pr&&Math.abs(TP.y-pr.h)<.3;
   if(e.up&&TP.y<e.y-.6&&!(pr&&pr.h>e.y-.6)){const r=climbOff(e,dt);if(r)return r}
   if(high&&e.kind!=='crawl'&&pr.h>e.y+.6&&d<pr.b.hx+pr.b.hz+4&&!(e.clW>0)){const C=climbPlan(e,pr);
