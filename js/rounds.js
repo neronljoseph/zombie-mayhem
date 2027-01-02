@@ -216,7 +216,7 @@ function buildZombieProps(){
     const hx=ax?w/2:.45,hz=ax?.45:w/2,box={x,z,hx,hz,y0:dy,y1:Math.min(dy+(name==='Sewers'?3.2:6),debrisCeil(x,z,dy))};
     const hit=new THREE.Mesh(new THREE.BoxGeometry(hx*2,3.2,hz*2),hitMat);hit.position.set(x,dy+1.6,z);scene.add(hit);
     const o={grp,box,hit,debris:true,open:false,name,zones:zones||[name],x,z,dy,idx:DOBJ.length};zObjs.push(o);DOBJ.push(o);
-    interacts.push({x,z,y:dy,r:2.7,label:()=>'Clear debris to '+(sides?sides[(ax?P.z<z:P.x<x)?1:0]:name),cost:()=>Math.round(cost*(CLS.has('builder')?.9:1)),can:()=>!o.open,use:()=>{openDebrisIdx(o.idx);if(NET)netSend({t:'door',i:o.idx})}});
+    interacts.push({door:1,x,z,y:dy,r:2.7,label:()=>'Clear debris to '+(sides?sides[(ax?P.z<z:P.x<x)?1:0]:name),cost:()=>Math.round(cost*(CLS.has('builder')?.9:1)),can:()=>!o.open,use:()=>{openDebrisIdx(o.idx);if(NET)netSend({t:'door',i:o.idx})}});
     void(()=>{
       o.open=true;o.grp.visible=false;boxes.splice(boxes.indexOf(o.box),1);shootables.splice(shootables.indexOf(o.hit),1);buildNav(o.box);
       for(const d of zObjs)if(d.debris&&!d.open&&d.name===name&&false){}
@@ -331,12 +331,20 @@ function setZombieProps(on){
   }
   buildNav();
 }
+// [V53] no buying or using things through a wall: is a full-height wall between the player and this spot?
+function wallBetween(it){
+  const y=it.y||0,x1=P.x,z1=P.z,dx=it.x-x1,dz=it.z-z1;
+  for(const b of boxes){if(b.see||b.y0>y+.6||b.y1<y+3||Math.abs(it.x-b.x)<b.hx+.1&&Math.abs(it.z-b.z)<b.hz+.1)continue;let t0=0,t1=1;
+    for(const[o,d,c,h]of[[x1,dx,b.x,b.hx],[z1,dz,b.z,b.hz]]){if(Math.abs(d)<1e-9){if(Math.abs(o-c)>h)t1=-1}else{const p=(c-h-o)/d,q=(c+h-o)/d;t0=Math.max(t0,Math.min(p,q));t1=Math.min(t1,Math.max(p,q))}}
+    if(t0<=t1)return true}
+  return false;
+}
 /* [Z49] buying a gun takes two presses: interacts with ask() true wait for a second press within 3 s (a held key does not count) */
 let sure=null;
 const sureKey=it=>it.label()+'|'+it.cost(),isSure=it=>!!sure&&sure.it===it&&sure.k===sureKey(it)&&performance.now()-sure.t<3000;
 function updateInteract(){
   let best=null,bd=1e9;
-  if(mode==='zombie'&&state==='play')for(const it of interacts){if(!it.can())continue;const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<it.r&&d<bd&&Math.abs(P.y-(it.y||0))<1.8){bd=d;best=it}}
+  if(mode==='zombie'&&state==='play')for(const it of interacts){if(!it.can())continue;const d=Math.hypot(P.x-it.x,P.z-it.z);if(d<it.r&&d<bd&&Math.abs(P.y-(it.y||0))<1.8&&!(it.door||it.bar)&&wallBetween(it))continue;if(d<it.r&&d<bd&&Math.abs(P.y-(it.y||0))<1.8){bd=d;best=it}}
   curInteract=best;const el=$('prompt');if(sure&&sure.it!==best)sure=null;
   if(best){const off=best.power&&!POWER,c=off?0:best.cost(),t=off?'The power needs to be turned on':'['+(pad.on?padName('KeyE'):touch.on?'Use':keyName(SET.binds.KeyE||'KeyE'))+']  '+(isSure(best)?'Press again to confirm: ':'')+best.label()+(c>0?'   $'+c:'');if(el.textContent!==t)el.textContent=t;el.classList.toggle('poor',cash<c);el.style.display='block'}
   else if(el.style.display!=='none')el.style.display='none';

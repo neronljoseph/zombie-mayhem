@@ -4,6 +4,9 @@
    EVERY entry needs at: (date and time). Players see which ones are missing it.
    Give it at:'YYYY-MM-DDTHH:MMZ' (UTC, when it goes live; `date -u +%Y-%m-%dT%H:%MZ`); players see it in their own time zone. */
 const NOTES=[
+{id:'2027-01-01-wallbuy',title:'No more buying through walls',date:'January 1, 2027',at:'2027-01-02T00:42Z',items:[
+  'Guns, machines and other things to use no longer offer themselves from the other side of a wall.',
+  'The escape pod on the Space Shuttle has proper round windows.']},
 {id:'2027-01-01-biscuit',title:'Find Mr Biscuit',date:'January 1, 2027',at:'2027-01-01T22:17Z',items:[
   'The cat on the MISSING poster is hiding out on every map. Follow his meows.',
   'He bolts when you get close. Buy treats from the cat treat machine to win him over, and watch your fingers.',
